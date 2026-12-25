@@ -282,6 +282,166 @@
       }
     }
 
+    /* High Contrast Mode (pitch-black ocean, sharp borders, bold UI & WCAG AAA text) */
+    html.high-contrast,
+    html.high-contrast body,
+    html.high-contrast #stats-view,
+    html.high-contrast #stats-map-container,
+    html.high-contrast #loading-overlay {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+    }
+    html.high-contrast .sphere {
+      fill: #000000;
+    }
+    html.high-contrast .graticule {
+      stroke: rgba(255, 255, 255, 0.16);
+      stroke-width: 0.75px;
+    }
+    html.high-contrast .glass {
+      background: #000000;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #000000, 0 10px 28px rgba(0, 0, 0, 0.92);
+    }
+    html.high-contrast .text-slate-400 { color: #e2e8f0 !important; }
+    html.high-contrast .text-slate-500 { color: #cbd5e1 !important; }
+    html.high-contrast .text-slate-300 { color: #f8fafc !important; }
+    html.high-contrast [class*="bg-slate-800"],
+    html.high-contrast [class*="bg-slate-900"] {
+      background-color: #09090b !important;
+    }
+    html.high-contrast [class*="border-slate-700"],
+    html.high-contrast [class*="border-slate-800"] {
+      border-color: #94a3b8 !important;
+    }
+    html.high-contrast input[type="text"],
+    html.high-contrast input[type="password"],
+    html.high-contrast input[type="number"],
+    html.high-contrast select {
+      border-width: 1.5px !important;
+      border-color: #ffffff !important;
+      color: #ffffff !important;
+    }
+    html.high-contrast button:focus-visible,
+    html.high-contrast input:focus-visible,
+    html.high-contrast select:focus-visible {
+      outline: 2px solid #ffea00 !important;
+      outline-offset: 2px;
+    }
+    html.high-contrast #stats-table-body > tr {
+      border-color: rgba(255, 255, 255, 0.3) !important;
+    }
+    html.high-contrast #stats-table-body > tr:hover {
+      background-color: #18181b !important;
+    }
+    html.high-contrast .country-neutral {
+      fill: #11161f;
+      stroke: #64748b;
+      stroke-width: 0.9px;
+    }
+    html.high-contrast .country-path {
+      fill: #243042;
+      stroke: #f8fafc;
+      stroke-width: 1.15px;
+    }
+    html.high-contrast .country-path.dimmed {
+      fill: #10151e;
+      stroke: #475569;
+      stroke-width: 0.85px;
+      opacity: 0.82;
+    }
+    html.high-contrast .country-pin {
+      fill: rgba(0, 229, 255, 0.45);
+      stroke: #00e5ff;
+      stroke-width: 2px;
+    }
+    html.high-contrast .country-pin.dimmed {
+      opacity: 0.25;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.high-contrast .country-neutral:hover {
+        fill: #1f2937;
+      }
+      html.high-contrast .country-path:hover {
+        fill: #00e5ff;
+        stroke: #ffffff;
+        stroke-width: 1.8px;
+      }
+      html.high-contrast .country-path.dimmed:hover {
+        fill: #1e293b;
+        stroke: #94a3b8;
+      }
+      html.high-contrast .country-pin:hover,
+      html.high-contrast .country-pin-hit:hover + .country-pin {
+        fill: #00e5ff;
+        stroke: #ffffff;
+        stroke-width: 2.2px;
+      }
+    }
+    html.high-contrast:not(.colorblind) .country-path.state-correct,
+    html.high-contrast:not(.colorblind) .country-pin.state-correct {
+      fill: #00e676 !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+    }
+    html.high-contrast:not(.colorblind) .country-path.state-prev-amber,
+    html.high-contrast:not(.colorblind) .country-pin.state-prev-amber {
+      fill: #ff9100 !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+    }
+    html.high-contrast:not(.colorblind) .country-path.state-wrong,
+    html.high-contrast:not(.colorblind) .country-pin.state-wrong {
+      fill: #ff1744 !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+      stroke-dasharray: 4 2;
+    }
+    html.high-contrast:not(.colorblind) .country-path.state-target,
+    html.high-contrast:not(.colorblind) .country-pin.state-target {
+      fill: #ffea00 !important;
+      stroke: #ffffff !important;
+      stroke-width: 2.4px;
+    }
+    html.high-contrast.colorblind .country-path.state-correct,
+    html.high-contrast.colorblind .country-pin.state-correct {
+      fill: #0099ff !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+    }
+    html.high-contrast.colorblind .country-path.state-wrong,
+    html.high-contrast.colorblind .country-pin.state-wrong {
+      fill: #ff6d00 !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+      stroke-dasharray: 4 2;
+    }
+    html.high-contrast.colorblind .country-path.state-target,
+    html.high-contrast.colorblind .country-pin.state-target {
+      fill: #ffee00 !important;
+      stroke: #ffffff !important;
+      stroke-width: 2.4px;
+    }
+    html.high-contrast.colorblind .country-path.state-prev-amber,
+    html.high-contrast.colorblind .country-pin.state-prev-amber {
+      fill: #e879c5 !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8px;
+    }
+    html.high-contrast .stats-map-path {
+      stroke-width: 1.05px;
+    }
+    html.high-contrast .stats-map-path.stats-dimmed {
+      fill: #10151e !important;
+      stroke: #475569 !important;
+      opacity: 0.72;
+    }
+    html.high-contrast .stats-map-pin {
+      stroke-width: 1.6px;
+    }
+
     /* Subtle scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); }
@@ -673,6 +833,10 @@
           Cloud sync is currently unavailable (offline or restricted preview). Your progress is still safely saved locally in this browser.
         </div>
 
+        <div id="account-transfer-notice" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed">
+          Your current progress will be automatically transferred when you create a new account.
+        </div>
+
         <!-- Google Sign-In -->
         <button id="btn-google-signin" type="button"
           class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer shadow-sm">
@@ -852,9 +1016,18 @@
         <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
           <div>
             <div class="text-sm font-semibold text-white">Colorblind-Safe Colors</div>
-            <div class="text-xs text-slate-400">High-contrast Okabe-Ito palette with stroke cues</div>
+            <div class="text-xs text-slate-400">Okabe-Ito palette with distinct stroke cues</div>
           </div>
           <input id="setting-colorblind" type="checkbox" class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+        </label>
+
+        <!-- High Contrast Mode Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">High Contrast Mode</div>
+            <div class="text-xs text-slate-400">Pitch-black ocean, crisp country borders &amp; bold UI</div>
+          </div>
+          <input id="setting-high-contrast" type="checkbox" class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
         </label>
 
         <hr class="border-slate-700/70" />
@@ -1358,6 +1531,20 @@
       return clamp(Math.pow(1 + FSRS_FACTOR * elapsed / stability, FSRS_DECAY), 0, 1);
     }
 
+    function getIntradayStabilityMin(card) {
+      if (!card) return 0;
+      const desired = store?.settings?.desiredRetention || 0.90;
+      const retMult = Math.max(0.01, fsrsRetentionMultiplier(desired));
+      if (card.due > 0 && card.lastReview > 0 && card.due > card.lastReview) {
+        const intervalMin = Math.max(10 / 60, (card.due - card.lastReview) / MINUTE_MS);
+        return intervalMin / retMult;
+      }
+      if (card.intradayIntervalMin > 0) {
+        return card.intradayIntervalMin / retMult;
+      }
+      return card.intradayStability > 0 ? card.intradayStability : 10 / retMult;
+    }
+
     function getCardRetrievability(card, now = Date.now()) {
       if (!card || card.state === "new") return null;
 
@@ -1370,16 +1557,9 @@
       if (card.lastRating === 1) {
         return 0;
       }
-      const sMin = card.intradayStability > 0 ? card.intradayStability : 10;
+      const sMin = getIntradayStabilityMin(card);
       const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : 0;
-      const decay = fsrsRetrievability(elapsedMin, sMin);
-
-      const needsConsolidation = Boolean(card.hadIntradayMiss || card.lapses > 0);
-      const confidence = needsConsolidation
-        ? clamp(0.65 + 0.08 * Math.max(0, (card.intradayReps || 1) - 1), 0.65, 0.96)
-        : 1.0;
-
-      return clamp(confidence * decay, 0, 1);
+      return fsrsRetrievability(elapsedMin, sMin);
     }
 
     function fsrsInitStability(rating) {
@@ -1574,7 +1754,7 @@
         const rawDue = now + Math.round(delayMin * MINUTE_MS);
         const finalDue = useFuzz ? spreadIntradayDue(rawDue, delayMin, card.id, now, allowJitter) : rawDue;
         const effectiveMin = Math.max(10 / 60, (finalDue - now) / MINUTE_MS);
-        card.intradayStability = effectiveMin;
+        card.intradayStability = effectiveMin / Math.max(0.01, retMult);
         card.intradayIntervalMin = effectiveMin;
         card.due = finalDue;
         return {
@@ -1852,7 +2032,7 @@
     function getRetentionColorClass(r) {
       const desired = store?.settings?.desiredRetention || 0.90;
       const high = Math.min(1, desired + 0.02);
-      const low = Math.max(0, desired - 0.20);
+      const low = Math.max(0, desired - 0.10);
       if (r >= high) return "text-emerald-400";
       if (r <= low) return "text-rose-400";
       const t = (r - low) / Math.max(0.01, high - low);
@@ -1893,6 +2073,7 @@
           dayRolloverHour: 4,
           enableFuzz: true,
           colorblindMode: false,
+          highContrastMode: false,
           intradayMode: "auto",
           customLearningSteps: "20s, 1m, 3m, 10m",
           customRelearningSteps: "20s, 1m, 3m, 10m",
@@ -1918,7 +2099,7 @@
           state: validStates.has(c.state) ? c.state : "new",
           stability: Number.isFinite(Number(c.stability)) ? clamp(Number(c.stability), 0, 36500) : 0,
           difficulty: Number.isFinite(Number(c.difficulty)) ? clamp(Number(c.difficulty), 0, 10) : 0,
-          intradayStability: Number.isFinite(Number(c.intradayStability)) ? clamp(Number(c.intradayStability), 0, 1440) : 0,
+          intradayStability: Number.isFinite(Number(c.intradayStability)) ? clamp(Number(c.intradayStability), 0, 10080) : 0,
           intradayIntervalMin: Number.isFinite(Number(c.intradayIntervalMin)) ? clamp(Number(c.intradayIntervalMin), 0, 1440) : 0,
           intradayReps: Math.max(0, parseInt(c.intradayReps, 10) || 0),
           consecutiveMisses: Math.max(0, parseInt(c.consecutiveMisses, 10) || 0),
@@ -1955,6 +2136,7 @@
           dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
           colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
+          highContrastMode: parsed.settings?.highContrastMode !== undefined ? Boolean(parsed.settings.highContrastMode) : baseSettings.highContrastMode,
           intradayMode: parsed.settings?.intradayMode === "custom" ? "custom" : "auto",
           customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
           customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
@@ -2117,8 +2299,24 @@
       syncStatus: "idle", // "idle" | "saving" | "synced" | "offline" | "error"
       lastSyncedAt: 0,
       dirty: false,
-      debounceTimer: null
+      debounceTimer: null,
+      pendingNewAccountTransfer: false
     };
+
+    function getLocalStudiedCount(targetStore = store) {
+      let countries = 0;
+      let states = 0;
+      for (const [id, c] of Object.entries(targetStore?.cards || {})) {
+        if (!c || c.state === "new") continue;
+        if (US_STATE_BY_ID.has(id)) states++;
+        else if (COUNTRY_BY_ID.has(id)) countries++;
+      }
+      const total = countries + states;
+      let label = total === 1 ? "item" : "items";
+      if (countries > 0 && states === 0) label = countries === 1 ? "country" : "countries";
+      else if (states > 0 && countries === 0) label = states === 1 ? "state" : "states";
+      return { total, countries, states, label };
+    }
 
     let authFormMode = "signin"; // "signin" | "signup"
 
@@ -2140,6 +2338,7 @@
       const signedOutBox = document.getElementById("account-signed-out");
       const signedInBox = document.getElementById("account-signed-in");
       const offlineNotice = document.getElementById("account-offline-notice");
+      const transferNotice = document.getElementById("account-transfer-notice");
       const modalDot = document.getElementById("modal-sync-dot");
       const modalText = document.getElementById("modal-sync-text");
       const lastSyncedEl = document.getElementById("account-last-synced");
@@ -2154,6 +2353,15 @@
         guestIcon.classList.remove("hidden");
         signedOutBox.classList.remove("hidden");
         signedInBox.classList.add("hidden");
+        if (transferNotice) {
+          const studied = getLocalStudiedCount(store);
+          if (studied.total > 0) {
+            transferNotice.textContent = `Creating a new account will automatically transfer your current progress (${studied.total} studied ${studied.label}).`;
+            transferNotice.classList.remove("hidden");
+          } else {
+            transferNotice.classList.add("hidden");
+          }
+        }
         return;
       }
 
@@ -2282,6 +2490,8 @@
     }
 
     async function handleUserSignedIn(user) {
+      const wasExplicitNewAccount = fb.pendingNewAccountTransfer;
+      fb.pendingNewAccountTransfer = false;
       fb.user = user;
       setSyncStatus("saving");
 
@@ -2292,30 +2502,43 @@
         try { lastUid = localStorage.getItem(LAST_UID_KEY); } catch (_) {}
 
         const isDifferentUserOnSameBrowser = Boolean(lastUid && lastUid !== user.uid);
+        const localStudiedBefore = getLocalStudiedCount(store);
+        let transferredNewAccount = false;
 
         if (snap.exists()) {
           const cloudData = snap.data();
-          if (isDifferentUserOnSameBrowser) {
+          const cloudStudied = getLocalStudiedCount(cloudData);
+          const shouldTransferLocal = wasExplicitNewAccount || (cloudStudied.total === 0 && localStudiedBefore.total > 0);
+
+          if (shouldTransferLocal) {
+            store = mergeStores(store, cloudData);
+            saveStore({ skipCloudSync: true });
+            await fb.fsMod.setDoc(docRef, buildCloudPayload());
+            transferredNewAccount = localStudiedBefore.total > 0;
+          } else if (isDifferentUserOnSameBrowser) {
             store = sanitizeStoreObject(cloudData);
+            saveStore({ skipCloudSync: true });
           } else {
             store = mergeStores(store, cloudData);
-          }
-          saveStore({ skipCloudSync: true });
-          if (!isDifferentUserOnSameBrowser) {
+            saveStore({ skipCloudSync: true });
             await fb.fsMod.setDoc(docRef, buildCloudPayload());
           }
         } else {
-          if (isDifferentUserOnSameBrowser) {
-            store = createDefaultStore();
-            saveStore({ skipCloudSync: true });
-          }
+          // Brand-new account (Username+Password Create Account or first-time Google sign-in):
+          // Always transfer the user's current local knowledge into the new account.
+          saveStore({ skipCloudSync: true });
           await fb.fsMod.setDoc(docRef, buildCloudPayload());
+          transferredNewAccount = localStudiedBefore.total > 0;
         }
 
         fb.dirty = false;
         fb.lastSyncedAt = Date.now();
         try { localStorage.setItem(LAST_UID_KEY, user.uid); } catch (_) {}
         setSyncStatus("synced");
+
+        if (transferredNewAccount) {
+          showToast(`Transferred ${localStudiedBefore.total} studied ${localStudiedBefore.label} to your new account`);
+        }
 
         currentDeck = store.settings.selectedDeck || "All";
         activeMapMode = store.settings.activeMapMode || "world";
@@ -2409,7 +2632,6 @@
      * 4. QUEUE & DECK SCHEDULING LOGIC
      *************************************************************************/
     const MAX_ACTIVE_MISSED_INTRADAY = 5;
-    const MAX_ACTIVE_TOTAL_INTRADAY = 12;
 
     function getIntradayLoadInfo(deckList) {
       let totalIntraday = 0;
@@ -2423,7 +2645,9 @@
           }
         }
       }
-      const atCap = missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY || totalIntraday >= MAX_ACTIVE_TOTAL_INTRADAY;
+      // Only missed/struggling intraday cards trigger the Consolidating Memory pause;
+      // clean first-try recalls never count toward the cap.
+      const atCap = missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY;
       return { totalIntraday, missedIntraday, atCap };
     }
 
@@ -3308,7 +3532,6 @@
         const prevState = card.state;
         const result = gradeCard(card, 3, now);
         store.cards[currentCardId] = result.card;
-        if (prevState === "new" && extraNewBudget > 0) extraNewBudget--;
         store.stats.totalReviews += 1;
         store.stats.totalCorrect += 1;
         recordRevlogEntry(currentCardId, 3, prevState, result.card, now);
@@ -3628,9 +3851,7 @@
         unlockNewBtn.textContent = `Introduce ${addCount} More New ${addCount === 1 ? (activeMapMode === "us" ? "State" : "Country") : (activeMapMode === "us" ? "States" : "Countries")}`;
         unlockNewBtn.classList.remove("hidden");
 
-        const focusText = loadInfo.missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY
-          ? `${loadInfo.missedIntraday} missed ${nounPlural} in short-term practice`
-          : `${loadInfo.totalIntraday} active ${nounPlural} in short-term memory`;
+        const focusText = `${loadInfo.missedIntraday} missed ${nounPlural} in short-term practice`;
         msgEl.textContent = soonestText
           ? `You have ${focusText}. Next review in ${soonestText} — pacing prevents too many coming due at once.`
           : `You have ${focusText}. Let them settle or review upcoming cards now.`;
@@ -3734,10 +3955,17 @@
      * Stats Tab Interactive Mastery Map (Retention or Stability Heatmap)
      */
     function getStatsMapStyle(card, isPin = false, now = Date.now()) {
+      const isHC = Boolean(store.settings.highContrastMode);
+      const unseenStyle = isHC
+        ? (isPin
+            ? { fill: "rgba(226, 232, 240, 0.35)", stroke: "#ffffff" }
+            : { fill: "#1f2937", stroke: "#e2e8f0" })
+        : (isPin
+            ? { fill: "rgba(100, 116, 139, 0.28)", stroke: "#475569" }
+            : { fill: "#1e293b", stroke: "#0f172a" });
+
       if (!card || card.state === "new") {
-        return isPin
-          ? { fill: "rgba(100, 116, 139, 0.28)", stroke: "#475569" }
-          : { fill: "#1e293b", stroke: "#0f172a" };
+        return unseenStyle;
       }
 
       const isCB = Boolean(store.settings.colorblindMode);
@@ -3746,17 +3974,27 @@
       if (statsMapMetric === "stability") {
         // 1. Red if wrong (lastRating === 1)
         if (card.lastRating === 1) {
-          return { fill: "#ef4444", stroke: "#fca5a5" };
+          return isHC
+            ? { fill: "#ff1744", stroke: "#ffffff" }
+            : { fill: "#ef4444", stroke: "#fca5a5" };
         }
 
         // 2. Mature / Mastered (> 21 days) -> Purple
         if (card.state === "review" && card.stability > 21) {
-          return { fill: "#a855f7", stroke: "#e9d5ff" };
+          return isHC
+            ? { fill: "#c084fc", stroke: "#000000" }
+            : { fill: "#a855f7", stroke: "#e9d5ff" };
         }
 
-        // 3. Between 1 and 21 days -> Yellow (#facc15) -> Lime (#84cc16) -> Green (#16a34a)
+        // 3. Between 1 and 21 days -> Yellow -> Lime -> Green
         if (card.state === "review" && card.stability >= 1) {
           const t = clamp((card.stability - 1) / 20, 0, 1);
+          if (isHC) {
+            const fill = t < 0.5
+              ? d3.interpolateRgb("#ffea00", "#76ff03")(t * 2)
+              : d3.interpolateRgb("#76ff03", "#00e676")((t - 0.5) * 2);
+            return { fill, stroke: "#000000" };
+          }
           const fill = t < 0.5
             ? d3.interpolateRgb("#facc15", "#84cc16")(t * 2)
             : d3.interpolateRgb("#84cc16", "#16a34a")((t - 0.5) * 2);
@@ -3764,11 +4002,17 @@
           return { fill, stroke };
         }
 
-        // 4. Within a day (< 1d intraday or review with stability < 1d) -> Light Blue (#7dd3fc) -> Medium Blue (#2563eb) -> Dark Blue (#1e3a8a)
+        // 4. Within a day (< 1d intraday or review with stability < 1d) -> Light Blue -> Medium Blue -> Dark Blue
         const mins = card.state === "review"
           ? Math.max(0.1, card.stability * 1440)
-          : Math.max(0.1, card.intradayStability || card.intradayIntervalMin || 1);
+          : Math.max(0.1, getIntradayStabilityMin(card) || 1);
         const t = clamp(Math.log1p(mins) / Math.log1p(1440), 0, 1);
+        if (isHC) {
+          const fill = t < 0.5
+            ? d3.interpolateRgb("#00e5ff", "#2979ff")(t * 2)
+            : d3.interpolateRgb("#2979ff", "#1d4ed8")((t - 0.5) * 2);
+          return { fill, stroke: "#ffffff" };
+        }
         const fill = t < 0.5
           ? d3.interpolateRgb("#7dd3fc", "#2563eb")(t * 2)
           : d3.interpolateRgb("#2563eb", "#1e3a8a")((t - 0.5) * 2);
@@ -3776,28 +4020,32 @@
         return { fill, stroke };
       }
 
-      // Retention metric: >= desired + 2% is green; desired + 2% down to desired - 20% scales green -> red
+      // Retention metric: >= desired + 2% is green; desired + 2% down to desired - 10% scales green -> red
       const r = getCardRetrievability(card, now);
       if (r === null) {
-        return isPin
-          ? { fill: "rgba(100, 116, 139, 0.28)", stroke: "#475569" }
-          : { fill: "#1e293b", stroke: "#0f172a" };
+        return unseenStyle;
       }
       const high = Math.min(1, desired + 0.02);
-      const low = Math.max(0, desired - 0.20);
+      const low = Math.max(0, desired - 0.10);
       const t = r >= high ? 1 : r <= low ? 0 : clamp((r - low) / Math.max(0.01, high - low), 0, 1);
 
       let fill;
       if (isCB) {
-        if (t >= 1) fill = "#0072b2";
-        else if (t < 0.5) fill = d3.interpolateRgb("#d55e00", "#f0e442")(t * 2);
-        else fill = d3.interpolateRgb("#f0e442", "#0072b2")((t - 0.5) * 2);
+        const cLow = isHC ? "#ff6d00" : "#d55e00";
+        const cMid = isHC ? "#ffee00" : "#f0e442";
+        const cHigh = isHC ? "#0099ff" : "#0072b2";
+        if (t >= 1) fill = cHigh;
+        else if (t < 0.5) fill = d3.interpolateRgb(cLow, cMid)(t * 2);
+        else fill = d3.interpolateRgb(cMid, cHigh)((t - 0.5) * 2);
       } else {
-        if (t >= 1) fill = "#22c55e";
-        else if (t < 0.5) fill = d3.interpolateRgb("#ef4444", "#facc15")(t * 2);
-        else fill = d3.interpolateRgb("#facc15", "#22c55e")((t - 0.5) * 2);
+        const cLow = isHC ? "#ff1744" : "#ef4444";
+        const cMid = isHC ? "#ffea00" : "#facc15";
+        const cHigh = isHC ? "#00e676" : "#22c55e";
+        if (t >= 1) fill = cHigh;
+        else if (t < 0.5) fill = d3.interpolateRgb(cLow, cMid)(t * 2);
+        else fill = d3.interpolateRgb(cMid, cHigh)((t - 0.5) * 2);
       }
-      return { fill, stroke: "#0f172a" };
+      return { fill, stroke: isHC ? "#000000" : "#0f172a" };
     }
 
     function updateStatsMapLegend() {
@@ -3811,9 +4059,10 @@
       if (!badge || !bar) return;
 
       const isCB = Boolean(store.settings.colorblindMode);
+      const isHC = Boolean(store.settings.highContrastMode);
       const desired = store.settings.desiredRetention || 0.90;
       const highPct = Math.round(Math.min(1, desired + 0.02) * 100);
-      const lowPct = Math.round(Math.max(0, desired - 0.20) * 100);
+      const lowPct = Math.round(Math.max(0, desired - 0.10) * 100);
 
       if (scopeEl) {
         scopeEl.textContent = statsScope === "us"
@@ -3844,8 +4093,12 @@
         minEl.textContent = `≤${lowPct}%`;
         maxEl.textContent = `≥${highPct}%`;
         bar.style.background = isCB
-          ? "linear-gradient(to right, #d55e00, #f0e442 50%, #0072b2)"
-          : "linear-gradient(to right, #ef4444, #facc15 50%, #22c55e)";
+          ? (isHC
+              ? "linear-gradient(to right, #ff6d00, #ffee00 50%, #0099ff)"
+              : "linear-gradient(to right, #d55e00, #f0e442 50%, #0072b2)")
+          : (isHC
+              ? "linear-gradient(to right, #ff1744, #ffea00 50%, #00e676)"
+              : "linear-gradient(to right, #ef4444, #facc15 50%, #22c55e)");
       }
     }
 
@@ -3886,8 +4139,9 @@
       let stabText = "—";
       if (card.state === "review" && card.stability > 0) {
         stabText = `${card.stability.toFixed(1)}d`;
-      } else if ((card.state === "learning" || card.state === "relearning") && card.intradayStability > 0) {
-        stabText = formatDurationMinutes(card.intradayStability);
+      } else if (card.state === "learning" || card.state === "relearning") {
+        const sMin = card.lastRating === 1 ? (card.intradayStability || card.intradayIntervalMin) : getIntradayStabilityMin(card);
+        if (sMin > 0) stabText = formatDurationMinutes(sMin);
       }
       document.getElementById("smt-stab").textContent = stabText;
 
@@ -4342,8 +4596,9 @@
         let stabText = "—";
         if (card.state === "review" && card.stability > 0) {
           stabText = `${card.stability.toFixed(1)}d`;
-        } else if ((card.state === "learning" || card.state === "relearning") && card.intradayStability > 0) {
-          stabText = formatDurationMinutes(card.intradayStability);
+        } else if (card.state === "learning" || card.state === "relearning") {
+          const sMin = card.lastRating === 1 ? (card.intradayStability || card.intradayIntervalMin) : getIntradayStabilityMin(card);
+          if (sMin > 0) stabText = formatDurationMinutes(sMin);
         }
 
         const dueCell = card.state === "new"
@@ -4383,6 +4638,10 @@
       document.documentElement.classList.toggle("colorblind", Boolean(store.settings.colorblindMode));
     }
 
+    function applyHighContrastMode() {
+      document.documentElement.classList.toggle("high-contrast", Boolean(store.settings.highContrastMode));
+    }
+
     function updateCustomStepsPreview() {
       const previewEl = document.getElementById("custom-steps-preview");
       if (!previewEl) return;
@@ -4402,6 +4661,7 @@
       const rolloverSelect = document.getElementById("setting-rollover-hour");
       const fuzzCheckbox = document.getElementById("setting-fuzz");
       const colorblindCheckbox = document.getElementById("setting-colorblind");
+      const highContrastCheckbox = document.getElementById("setting-high-contrast");
       const btnAuto = document.getElementById("btn-intraday-auto");
       const btnCustom = document.getElementById("btn-intraday-custom");
       const autoDesc = document.getElementById("auto-steps-desc");
@@ -4415,6 +4675,7 @@
       rolloverSelect.value = String(store.settings.dayRolloverHour ?? 4);
       fuzzCheckbox.checked = Boolean(store.settings.enableFuzz);
       colorblindCheckbox.checked = Boolean(store.settings.colorblindMode);
+      if (highContrastCheckbox) highContrastCheckbox.checked = Boolean(store.settings.highContrastMode);
 
       const isCustom = store.settings.intradayMode === "custom";
       const activeCls = "px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
@@ -4428,6 +4689,7 @@
       updateCustomStepsPreview();
 
       applyColorblindMode();
+      applyHighContrastMode();
     }
 
     function exportBackup() {
@@ -4485,6 +4747,7 @@
     function resetAllProgress() {
       clearAllFades();
       const keepColorblind = store.settings.colorblindMode;
+      const keepHighContrast = store.settings.highContrastMode;
       const keepIntradayMode = store.settings.intradayMode;
       const keepCustomLearn = store.settings.customLearningSteps;
       const keepCustomRelearn = store.settings.customRelearningSteps;
@@ -4492,6 +4755,7 @@
       const keepMode = activeMapMode;
       store = createDefaultStore();
       store.settings.colorblindMode = keepColorblind;
+      store.settings.highContrastMode = keepHighContrast;
       store.settings.intradayMode = keepIntradayMode;
       store.settings.customLearningSteps = keepCustomLearn;
       store.settings.customRelearningSteps = keepCustomRelearn;
@@ -4716,16 +4980,20 @@
 
         try {
           if (authFormMode === "signup") {
+            fb.pendingNewAccountTransfer = true;
             const cred = await fb.authMod.createUserWithEmailAndPassword(fb.auth, email, password);
             await fb.authMod.updateProfile(cred.user, { displayName: rawUser });
+            updateAccountUI();
             showToast(`Account created for ${rawUser}`);
           } else {
+            fb.pendingNewAccountTransfer = false;
             await fb.authMod.signInWithEmailAndPassword(fb.auth, email, password);
             showToast(`Signed in as ${rawUser}`);
           }
           document.getElementById("auth-password").value = "";
           accountModal.classList.add("hidden");
         } catch (err) {
+          fb.pendingNewAccountTransfer = false;
           showAuthError(friendlyAuthError(err));
         } finally {
           submitBtn.disabled = false;
@@ -4841,6 +5109,17 @@
       document.getElementById("setting-colorblind").addEventListener("change", e => {
         store.settings.colorblindMode = e.target.checked;
         applyColorblindMode();
+        saveStore();
+        if (activeTab === "stats" && statsShowMap) {
+          updateStatsMapLegend();
+          updateStatsMapColors();
+        }
+      });
+
+      // High Contrast Mode Toggle
+      document.getElementById("setting-high-contrast").addEventListener("change", e => {
+        store.settings.highContrastMode = e.target.checked;
+        applyHighContrastMode();
         saveStore();
         if (activeTab === "stats" && statsShowMap) {
           updateStatsMapLegend();
