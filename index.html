@@ -315,19 +315,6 @@
         <h1 id="prompt-country-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
           —
         </h1>
-
-        <!-- Current Card FSRS Stats Strip (VISIBLE ONLY WHEN STATISTICS CHECKBOX IS ON) -->
-        <div id="card-stats-strip" class="hidden mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-center gap-4 text-[11px] sm:text-xs text-slate-300">
-          <div class="flex items-center gap-1.5" title="Current FSRS Retrievability R(t, S)">
-            <span class="text-slate-400">Retention:</span>
-            <span id="card-stat-retention" class="mono font-bold text-sky-300">New</span>
-          </div>
-          <span class="text-slate-700">|</span>
-          <div class="flex items-center gap-1.5" title="Predicted next review time">
-            <span class="text-slate-400">Shown again:</span>
-            <span id="card-stat-next" class="mono font-bold text-emerald-300">—</span>
-          </div>
-        </div>
       </div>
 
       <!-- Minimal Guidance / Notice Pill -->
@@ -346,7 +333,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
-      <h2 class="text-2xl font-extrabold text-white mb-1">All Caught Up!</h2>
+      <h2 id="caught-up-title" class="text-2xl font-extrabold text-white mb-1">All Caught Up!</h2>
       <p id="caught-up-msg" class="text-sm text-slate-400 mb-4">
         Every country in this deck is scheduled for future review. You can keep reviewing upcoming cards right now.
       </p>
@@ -364,9 +351,14 @@
         </div>
       </div>
 
-      <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-        Keep Playing (Study Ahead)
-      </button>
+      <div class="space-y-2">
+        <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+          Keep Playing (Study Ahead)
+        </button>
+        <button id="btn-unlock-new" class="hidden w-full py-2 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700/80 font-semibold text-xs transition cursor-pointer">
+          Introduce 5 More New Countries
+        </button>
+      </div>
     </div>
 
     <!-- Floating Bottom-Right Map Controls -->
@@ -615,29 +607,20 @@
         </select>
       </div>
 
-      <!-- Center: Live FSRS HUD (ALWAYS visible: Known, Due & Lowest Retention show even when Statistics is OFF) -->
+      <!-- Center: Live FSRS HUD (Known, Lowest Retention & Due) -->
       <div id="hud-stats-group" class="flex items-center gap-2.5 sm:gap-4 text-xs sm:text-sm font-semibold">
-        <!-- Visible ALWAYS (even when Statistics is OFF) -->
         <div id="hud-known-wrap" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60"
              title="Expected number of remembered countries in this deck (ΣR across all studied cards)">
           <span class="text-slate-400 text-xs">Known:</span>
           <span id="hud-known-decimal" class="mono text-indigo-300 font-bold">0.00 / 195</span>
         </div>
 
-        <!-- Visible ONLY when Statistics is ON AND newCount > 0 -->
-        <div id="hud-new-wrap" class="hidden items-center gap-1.5" title="Unseen New cards">
-          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-          <span class="text-slate-400 hidden sm:inline">New</span>
-          <span id="count-new" class="mono text-sky-400">0</span>
-        </div>
-
-        <!-- Visible ALWAYS whenever newCount === 0 and at least 1 card is studied (even when Statistics is OFF) -->
+        <!-- Visible whenever all cards in the deck have been added -->
         <div id="hud-lowest-wrap" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60" title="Lowest retention in this deck">
           <span class="text-slate-400 text-xs">Lowest:</span>
           <span id="hud-lowest-val" class="mono text-emerald-300 font-bold">—</span>
         </div>
 
-        <!-- Visible ALWAYS (even when Statistics is OFF) -->
         <div id="hud-due-wrap" class="flex items-center gap-1.5" title="Cards due now (Learning + Review + Low Retention)">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span class="text-slate-400 hidden sm:inline">Due</span>
@@ -645,14 +628,8 @@
         </div>
       </div>
 
-      <!-- Right: Statistics Checkbox + Account / Sign In + Settings Gear -->
+      <!-- Right: Account / Sign In + Settings Gear -->
       <div class="flex items-center gap-2">
-        <label class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition select-none">
-          <input id="toggle-statistics" type="checkbox"
-            class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
-          <span class="text-xs sm:text-sm font-semibold text-slate-200">Statistics</span>
-        </label>
-
         <button id="btn-account"
           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border border-slate-700/70 text-xs sm:text-sm font-semibold transition cursor-pointer"
           title="Account & Cloud Sync">
@@ -815,22 +792,22 @@
           </div>
 
           <div id="auto-steps-desc" class="text-xs text-slate-400 leading-relaxed">
-            Intraday spacing adapts continuously to difficulty, lapses (~20s first retry), timing, and desired retention.
+            Missed countries use smaller, progressive steps (~20s → 1m → 3m → 8m → 20m → FSRS) with automatic load-spreading and pacing so reviews don't pile up at once.
           </div>
 
           <div id="custom-steps-panel" class="hidden space-y-2.5 pt-1">
             <div>
-              <label for="setting-learning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Learning steps <span class="text-slate-500 font-normal">(e.g. 20s, 10m)</span></label>
-              <input id="setting-learning-steps" type="text" value="20s, 10m" placeholder="20s, 10m"
+              <label for="setting-learning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Learning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
+              <input id="setting-learning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
                 class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
             </div>
             <div>
-              <label for="setting-relearning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Relearning steps <span class="text-slate-500 font-normal">(e.g. 20s, 10m)</span></label>
-              <input id="setting-relearning-steps" type="text" value="20s, 10m" placeholder="20s, 10m"
+              <label for="setting-relearning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Relearning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
+              <input id="setting-relearning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
                 class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
             </div>
             <div id="custom-steps-preview" class="text-[11px] mono text-sky-300/90 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
-              Active: 20s → 10m → FSRS (1d+)
+              Active: 20s → 1m → 3m → 10m → FSRS (1d+)
             </div>
           </div>
         </div>
@@ -1393,13 +1370,13 @@
       if (card.lastRating === 1) {
         return 0;
       }
-
-      const sMin = card.intradayStability > 0 ? card.intradayStability : 12;
+      const sMin = card.intradayStability > 0 ? card.intradayStability : 10;
       const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : 0;
       const decay = fsrsRetrievability(elapsedMin, sMin);
 
-      const confidence = card.lapses > 0
-        ? clamp(0.70 + 0.12 * Math.max(0, (card.intradayReps || 1) - 1), 0.70, 0.94)
+      const needsConsolidation = Boolean(card.hadIntradayMiss || card.lapses > 0);
+      const confidence = needsConsolidation
+        ? clamp(0.65 + 0.08 * Math.max(0, (card.intradayReps || 1) - 1), 0.65, 0.96)
         : 1.0;
 
       return clamp(confidence * decay, 0, 1);
@@ -1531,6 +1508,7 @@
         intradayReps: 0,       // Consecutive successful intraday recalls
         consecutiveMisses: 0,  // Consecutive misses for tightening short-term delay
         intradayStepIndex: 0,  // Active step index when Custom Intraday Steps are enabled
+        hadIntradayMiss: false,// Tracks whether card missed intraday (uses smaller, more consolidation steps)
         reps: 0,
         lapses: 0,
         due: 0,
@@ -1540,8 +1518,44 @@
     }
 
     /**
+     * Load-spread intraday due times so fast bursts of new/missed cards trickle back smoothly
+     * instead of colliding in a single due avalanche.
+     */
+    function spreadIntradayDue(proposedDue, delayMin, cardId, now, allowRandomJitter = true) {
+      const isShort = delayMin < 2;
+      const minGapMs = isShort ? 15 * 1000 : (delayMin < 6 ? 35 * 1000 : 60 * 1000);
+      const jitterFrac = allowRandomJitter ? (isShort ? 0.08 : 0.14) : 0;
+      const jitterMs = jitterFrac > 0 ? (Math.random() * 2 - 1) * delayMin * MINUTE_MS * jitterFrac : 0;
+
+      let candidate = Math.max(now + 10 * 1000, proposedDue + jitterMs);
+      const maxShiftMs = Math.max(30 * 1000, delayMin * MINUTE_MS * 0.45);
+      const maxCandidate = proposedDue + maxShiftMs;
+
+      const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
+      const occupied = [];
+      for (const e of deckList) {
+        if (e.id === cardId) continue;
+        const c = store.cards[e.id];
+        if (c && (c.state === "learning" || c.state === "relearning") && c.due > now) {
+          occupied.push(c.due);
+        }
+      }
+      occupied.sort((a, b) => a - b);
+
+      let guard = 0;
+      while (guard < 25 && candidate < maxCandidate) {
+        const clash = occupied.find(t => Math.abs(t - candidate) < minGapMs);
+        if (!clash) break;
+        candidate = clash + minGapMs;
+        guard++;
+      }
+
+      return Math.round(Math.min(candidate, maxCandidate));
+    }
+
+    /**
      * Grade a card (rating: 1 = Again / Wrong, 3 = Good / Right)
-     * - Intraday: Continuous adaptive short-term scheduler OR Custom Anki-style steps
+     * - Intraday: Smaller, multi-step recovery ladder on misses + load-spreading OR Custom Anki-style steps
      * - Interday: Strict authentic Anki FSRS-4.5/5 with day-boundary rollover & interval fuzzing
      */
     function gradeCard(rawCard, rating, now = Date.now(), options = {}) {
@@ -1556,10 +1570,24 @@
       const prevState = card.state;
       const prevRating = card.lastRating;
 
+      const scheduleIntraday = (delayMin, allowJitter) => {
+        const rawDue = now + Math.round(delayMin * MINUTE_MS);
+        const finalDue = useFuzz ? spreadIntradayDue(rawDue, delayMin, card.id, now, allowJitter) : rawDue;
+        const effectiveMin = Math.max(10 / 60, (finalDue - now) / MINUTE_MS);
+        card.intradayStability = effectiveMin;
+        card.intradayIntervalMin = effectiveMin;
+        card.due = finalDue;
+        return {
+          card,
+          intervalLabel: formatDurationMinutes(effectiveMin),
+          nextDue: card.due
+        };
+      };
+
       card.reps = (card.reps || 0) + 1;
 
       if (rating === 1) {
-        // WRONG / REVEALED -> Always enter/stay intraday with short retry step
+        // WRONG / REVEALED -> Always enter/stay intraday with short retry step & full multi-step recovery
         if (prevState === "new") {
           card.difficulty = fsrsInitDifficulty(1);
           card.stability = Math.min(1.0, fsrsInitStability(1));
@@ -1580,6 +1608,7 @@
           card.state = "relearning";
         }
 
+        card.hadIntradayMiss = true;
         card.consecutiveMisses = (card.consecutiveMisses || 0) + 1;
         card.intradayReps = 0;
         card.intradayStepIndex = 0;
@@ -1593,25 +1622,18 @@
         } else {
           // Adaptive short-term recovery: ~20s on 1st miss, ~15s on 2nd, ~12s on 3rd+
           const missBaseMin = card.consecutiveMisses === 1 ? (20 / 60) : card.consecutiveMisses === 2 ? (15 / 60) : (12 / 60);
-          const diffFactor = clamp(1.12 - 0.025 * card.difficulty, 0.85, 1.08);
-          delayMin = clamp(missBaseMin * diffFactor * Math.sqrt(retMult), 10 / 60, 45 / 60);
+          const diffFactor = clamp(1.10 - 0.02 * card.difficulty, 0.85, 1.06);
+          delayMin = clamp(missBaseMin * diffFactor * Math.sqrt(retMult), 10 / 60, 35 / 60);
         }
 
-        card.intradayStability = delayMin;
-        card.intradayIntervalMin = delayMin;
-        card.due = now + Math.round(delayMin * MINUTE_MS);
-
-        return {
-          card,
-          intervalLabel: formatDurationMinutes(delayMin),
-          nextDue: card.due
-        };
+        return scheduleIntraday(delayMin, !isCustomSteps);
       }
 
       // RIGHT (rating === 3)
       if (prevState === "new") {
         card.difficulty = fsrsInitDifficulty(3);
         card.stability = 1.0;
+        card.hadIntradayMiss = false;
         card.consecutiveMisses = 0;
         card.intradayReps = 1;
         card.lastRating = 3;
@@ -1632,39 +1654,26 @@
               nextDue: card.due
             };
           }
-          const idx = customLearnSteps.length >= 2 ? 1 : 0;
+          // Clean 1st-try recall skips tiny retry rungs and uses the final intraday confirmation step
+          const idx = customLearnSteps.length - 1;
           const stepMin = customLearnSteps[idx];
           card.state = "learning";
           card.intradayStepIndex = idx;
-          card.intradayStability = stepMin;
-          card.intradayIntervalMin = stepMin;
-          card.due = now + Math.round(stepMin * MINUTE_MS);
-          return {
-            card,
-            intervalLabel: formatDurationMinutes(stepMin),
-            nextDue: card.due
-          };
+          return scheduleIntraday(stepMin, false);
         }
 
-        // Automatic first-time correct: adaptive intraday confirmation step (~10–14m at 90% retention)
+        // Automatic first-time right: confirmation step (~10m at 90% retention), staggered to avoid pileups
         card.state = "learning";
         card.intradayStepIndex = 0;
-        const firstStepMin = clamp(12 * retMult, 5, 30);
-        card.intradayStability = firstStepMin;
-        card.intradayIntervalMin = firstStepMin;
-        card.due = now + Math.round(firstStepMin * MINUTE_MS);
-
-        return {
-          card,
-          intervalLabel: formatDurationMinutes(firstStepMin),
-          nextDue: card.due
-        };
+        const firstStepMin = clamp(10 * retMult, 5, 25);
+        return scheduleIntraday(firstStepMin, true);
       }
 
       if (prevState === "learning" || prevState === "relearning") {
         const plannedMin = Math.max(10 / 60, card.intradayIntervalMin || card.intradayStability || 10);
         const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : plannedMin;
         const waitRatio = clamp(elapsedMin / plannedMin, 0, 2.5);
+        const waitedFullStep = waitRatio >= 0.85;
 
         const targetD = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
         card.difficulty = clamp((card.difficulty || targetD) * 0.75 + targetD * 0.25, 1, 10);
@@ -1679,29 +1688,16 @@
           if (nextIdx < steps.length) {
             const stepMin = steps[nextIdx];
             card.intradayStepIndex = nextIdx;
-            card.intradayStability = stepMin;
-            card.intradayIntervalMin = stepMin;
-            card.due = now + Math.round(stepMin * MINUTE_MS);
-            return {
-              card,
-              intervalLabel: formatDurationMinutes(stepMin),
-              nextDue: card.due
-            };
+            return scheduleIntraday(stepMin, false);
           }
 
-          if (waitRatio < 0.85 && plannedMin >= 5) {
+          if (!waitedFullStep && plannedMin >= 5) {
             const earlyMin = clamp(plannedMin * (1.25 + 0.35 * waitRatio), 3, 720);
-            card.intradayStability = earlyMin;
-            card.intradayIntervalMin = earlyMin;
-            card.due = now + Math.round(earlyMin * MINUTE_MS);
-            return {
-              card,
-              intervalLabel: formatDurationMinutes(earlyMin),
-              nextDue: card.due
-            };
+            return scheduleIntraday(earlyMin, false);
           }
 
           card.state = "review";
+          card.hadIntradayMiss = false;
           card.intradayStepIndex = 0;
           card.intradayStability = 0;
           card.intradayIntervalMin = 0;
@@ -1720,39 +1716,40 @@
           };
         }
 
-        if (prevRating === 1) {
-          const diffScale = clamp(1.32 - 0.06 * card.difficulty, 0.72, 1.25);
-          const timingBoost = clamp(0.85 + 0.2 * Math.min(waitRatio, 1.5), 0.85, 1.15);
-          const recoveryMin = clamp(8.5 * diffScale * timingBoost * retMult, 4, 20);
+        // Automatic Intraday Mode:
+        // If this card was missed (or lapsed), walk through smaller, more frequent consolidation steps
+        // (~20s -> ~1m -> ~3m -> ~8m -> ~20m -> FSRS 1d+) instead of jumping straight from 20s to 8.5m.
+        const isRecoveryPath = Boolean(card.hadIntradayMiss || card.lapses > 0 || prevRating === 1);
+        if (isRecoveryPath) {
+          const diffScale = clamp(1.26 - 0.05 * card.difficulty, 0.72, 1.18);
+          const timingBoost = clamp(0.88 + 0.16 * Math.min(waitRatio, 1.5), 0.88, 1.12);
+          const recoveryLadder = [1.0, 3.0, 8.0, 20.0]; // Progressive minutes after the ~20s miss step
 
-          card.intradayStability = recoveryMin;
-          card.intradayIntervalMin = recoveryMin;
-          card.due = now + Math.round(recoveryMin * MINUTE_MS);
+          // If reviewed early (Study Ahead) before waiting out a >= 1m step, nudge gently without skipping rungs
+          if (!waitedFullStep && plannedMin >= 0.9) {
+            card.intradayReps = Math.max(1, card.intradayReps - 1);
+            const earlyMin = clamp(plannedMin * (1.2 + 0.3 * waitRatio), 0.8, 30);
+            return scheduleIntraday(earlyMin, true);
+          }
 
-          return {
-            card,
-            intervalLabel: formatDurationMinutes(recoveryMin),
-            nextDue: card.due
-          };
-        }
+          const rungIdx = card.intradayReps - 1;
+          if (rungIdx < recoveryLadder.length) {
+            const baseMin = recoveryLadder[rungIdx];
+            const minClamp = baseMin * 0.65;
+            const maxClamp = baseMin * 1.6;
+            const nextMin = clamp(baseMin * diffScale * timingBoost * retMult, minClamp, maxClamp);
+            return scheduleIntraday(nextMin, true);
+          }
 
-        const waitedFullStep = waitRatio >= 0.85;
-        const readyToGraduate =
-          waitedFullStep &&
-          plannedMin >= 8 &&
-          (card.lapses === 0 || card.intradayReps >= 2 || elapsedMin >= 15);
-
-        if (readyToGraduate) {
+          // Completed all recovery rungs & waited out the final ~20m consolidation step -> Graduate to FSRS!
           card.state = "review";
+          card.hadIntradayMiss = false;
           card.intradayStepIndex = 0;
           card.intradayStability = 0;
           card.intradayIntervalMin = 0;
-
-          if (card.lapses === 0) {
-            card.stability = Math.max(1.0, card.stability || 1.0);
-          } else {
-            card.stability = clamp(card.stability || 1.0, 0.5, 30);
-          }
+          card.stability = card.lapses === 0
+            ? Math.max(1.0, card.stability || 1.0)
+            : clamp(card.stability || 1.0, 0.5, 30);
 
           const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
           const intervalDays = applyFuzz(rawDays, useFuzz);
@@ -1765,25 +1762,34 @@
           };
         }
 
-        let nextMin;
-        if (!waitedFullStep) {
-          const earlyMultiplier = 1.25 + 0.35 * waitRatio;
-          nextMin = plannedMin * earlyMultiplier;
-        } else {
-          const growth = clamp((2.5 - 0.11 * card.difficulty) * (0.9 + 0.2 * Math.min(waitRatio, 1.5)), 1.6, 3.0);
-          nextMin = plannedMin * growth;
+        // Clean card path (never missed): graduate to FSRS 1d+ once the ~10m confirmation step elapses
+        if (waitedFullStep && plannedMin >= 6) {
+          card.state = "review";
+          card.hadIntradayMiss = false;
+          card.intradayStepIndex = 0;
+          card.intradayStability = 0;
+          card.intradayIntervalMin = 0;
+          card.stability = Math.max(1.0, card.stability || 1.0);
+
+          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+          const intervalDays = applyFuzz(rawDays, useFuzz);
+          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+
+          return {
+            card,
+            intervalLabel: formatIntervalDays(intervalDays),
+            nextDue: card.due
+          };
         }
 
-        nextMin = clamp(nextMin, 3, 720);
-        card.intradayStability = nextMin;
-        card.intradayIntervalMin = nextMin;
-        card.due = now + Math.round(nextMin * MINUTE_MS);
-
-        return {
-          card,
-          intervalLabel: formatDurationMinutes(nextMin),
-          nextDue: card.due
-        };
+        const nextMin = clamp(
+          waitedFullStep
+            ? plannedMin * clamp((2.4 - 0.1 * card.difficulty) * (0.9 + 0.2 * Math.min(waitRatio, 1.5)), 1.6, 2.8)
+            : plannedMin * (1.25 + 0.35 * waitRatio),
+          3,
+          720
+        );
+        return scheduleIntraday(nextMin, true);
       }
 
       // INTERDAY REVIEW -> 100% authentic Anki FSRS-4.5/5 with day-boundary rollover + fuzzing
@@ -1791,6 +1797,7 @@
       const r = fsrsRetrievability(elapsedDays, Math.max(0.1, card.stability));
       card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
       card.stability = fsrsStabilityAfterRecall(card.difficulty, Math.max(0.1, card.stability), r, 3);
+      card.hadIntradayMiss = false;
       card.consecutiveMisses = 0;
       card.lastRating = 3;
       card.lastReview = now;
@@ -1855,16 +1862,15 @@
     }
 
     /**
-     * If strictly more than 3 studied cards in deckList are below desiredRetention
-     * (excluding freshly missed cards still in their ~20s retry cooldown), mark them all as due.
+     * If strictly more than 3 interday review cards in deckList are below desiredRetention,
+     * mark them all as due. Intraday cards follow their own scheduled step timers so they don't pile up early.
      */
     function getBelowRetentionDueSet(deckList, now = Date.now()) {
       const desired = store.settings.desiredRetention || 0.90;
       const belowIds = new Set();
       for (const c of deckList) {
         const card = store.cards[c.id];
-        if (!card || card.state === "new") continue;
-        if (card.lastRating === 1 && card.due > now) continue;
+        if (!card || card.state !== "review") continue;
         const r = getCardRetrievability(card, now);
         if (r !== null && r < desired) {
           belowIds.add(c.id);
@@ -1887,10 +1893,9 @@
           dayRolloverHour: 4,
           enableFuzz: true,
           colorblindMode: false,
-          showStatistics: false,
           intradayMode: "auto",
-          customLearningSteps: "20s, 10m",
-          customRelearningSteps: "20s, 10m",
+          customLearningSteps: "20s, 1m, 3m, 10m",
+          customRelearningSteps: "20s, 1m, 3m, 10m",
           selectedDeck: "All",
           activeMapMode: "world"
         },
@@ -1918,6 +1923,7 @@
           intradayReps: Math.max(0, parseInt(c.intradayReps, 10) || 0),
           consecutiveMisses: Math.max(0, parseInt(c.consecutiveMisses, 10) || 0),
           intradayStepIndex: Math.max(0, parseInt(c.intradayStepIndex ?? c.learningStepIndex, 10) || 0),
+          hadIntradayMiss: Boolean(c.hadIntradayMiss),
           reps: Math.max(0, parseInt(c.reps, 10) || 0),
           lapses: Math.max(0, parseInt(c.lapses, 10) || 0),
           due: Number.isFinite(Number(c.due)) ? Number(c.due) : 0,
@@ -1949,7 +1955,6 @@
           dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
           colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
-          showStatistics: parsed.settings?.showStatistics !== undefined ? Boolean(parsed.settings.showStatistics) : baseSettings.showStatistics,
           intradayMode: parsed.settings?.intradayMode === "custom" ? "custom" : "auto",
           customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
           customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
@@ -2042,6 +2047,7 @@
     let lastWrongClickedId = null;
     let lastAnsweredId = null;
     let studyAheadMode = false;
+    let extraNewBudget = 0;
     let undoStack = [];
 
     // Independent per-country fade lifecycles: id -> { cls, phase: 'hold' | 'fading', holdTimer, fadeTimer }
@@ -2315,14 +2321,12 @@
         activeMapMode = store.settings.activeMapMode || "world";
         document.getElementById("deck-select").value = currentDeck;
         syncSettingsUI();
-        applyStatisticsVisibility();
         updateTabButtonsUI();
         if (mapReady) {
           if (renderedMapMode !== activeMapMode) {
             await loadMapMode(activeMapMode);
           } else {
             updateStudyHUD();
-            updateCardStatsStrip();
             updateMapVisuals();
             if (activeTab === "stats") renderStatsTab();
           }
@@ -2404,6 +2408,25 @@
     /*************************************************************************
      * 4. QUEUE & DECK SCHEDULING LOGIC
      *************************************************************************/
+    const MAX_ACTIVE_MISSED_INTRADAY = 5;
+    const MAX_ACTIVE_TOTAL_INTRADAY = 12;
+
+    function getIntradayLoadInfo(deckList) {
+      let totalIntraday = 0;
+      let missedIntraday = 0;
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (card && (card.state === "learning" || card.state === "relearning")) {
+          totalIntraday++;
+          if (card.hadIntradayMiss || card.lapses > 0 || card.lastRating === 1) {
+            missedIntraday++;
+          }
+        }
+      }
+      const atCap = missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY || totalIntraday >= MAX_ACTIVE_TOTAL_INTRADAY;
+      return { totalIntraday, missedIntraday, atCap };
+    }
+
     function isCardDue(card, now = Date.now(), includeLearnAhead = true, forcedDueSet = null) {
       if (!card || card.state === "new") return false;
       if (forcedDueSet && forcedDueSet.has(card.id)) return true;
@@ -2446,10 +2469,12 @@
       if (deckList.length === 0) return null;
 
       const forcedDueSet = getBelowRetentionDueSet(deckList, now);
+      const loadInfo = getIntradayLoadInfo(deckList);
       const dueIntraday = [];
       const dueReview = [];
       const newIds = [];
-      const futureCards = [];
+      const futureIntraday = [];
+      const futureReview = [];
 
       for (const c of deckList) {
         const card = store.cards[c.id];
@@ -2461,8 +2486,10 @@
           } else {
             dueReview.push(card);
           }
+        } else if (card.state === "learning" || card.state === "relearning") {
+          futureIntraday.push(card);
         } else {
-          futureCards.push(card);
+          futureReview.push(card);
         }
       }
 
@@ -2470,7 +2497,7 @@
         dueIntraday.sort((a, b) => a.due - b.due);
         const nonRepeat = dueIntraday.find(c => c.id !== lastAnsweredId);
         if (nonRepeat) return nonRepeat.id;
-        if (dueReview.length === 0 && newIds.length === 0) {
+        if (dueReview.length === 0 && (newIds.length === 0 || (loadInfo.atCap && extraNewBudget <= 0))) {
           return dueIntraday[0].id;
         }
       }
@@ -2486,7 +2513,8 @@
         return (nonRepeat || dueReview[0]).id;
       }
 
-      if (newIds.length > 0) {
+      // Introduce new cards only when active intraday load is under the working-memory cap (or user requested more)
+      if (newIds.length > 0 && (!loadInfo.atCap || extraNewBudget > 0)) {
         const candidates = newIds.length > 1 ? newIds.filter(id => id !== lastAnsweredId) : newIds;
         return candidates[Math.floor(Math.random() * candidates.length)];
       }
@@ -2495,10 +2523,13 @@
         return dueIntraday[0].id;
       }
 
-      if (studyAheadMode && futureCards.length > 0) {
-        futureCards.sort((a, b) => a.due - b.due);
-        const nonRepeat = futureCards.find(c => c.id !== lastAnsweredId);
-        return (nonRepeat || futureCards[0]).id;
+      if (studyAheadMode) {
+        const upcomingPool = futureIntraday.length > 0 ? futureIntraday : futureReview;
+        if (upcomingPool.length > 0) {
+          upcomingPool.sort((a, b) => a.due - b.due);
+          const nonRepeat = upcomingPool.find(c => c.id !== lastAnsweredId);
+          return (nonRepeat || upcomingPool[0]).id;
+        }
       }
 
       return null;
@@ -3277,6 +3308,7 @@
         const prevState = card.state;
         const result = gradeCard(card, 3, now);
         store.cards[currentCardId] = result.card;
+        if (prevState === "new" && extraNewBudget > 0) extraNewBudget--;
         store.stats.totalReviews += 1;
         store.stats.totalCorrect += 1;
         recordRevlogEntry(currentCardId, 3, prevState, result.card, now);
@@ -3308,6 +3340,7 @@
       const prevState = card.state;
       const result = gradeCard(card, 1, now);
       store.cards[currentCardId] = result.card;
+      if (prevState === "new" && extraNewBudget > 0) extraNewBudget--;
       store.stats.totalReviews += 1;
       recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
       saveStore();
@@ -3327,7 +3360,6 @@
       zoomToEntity(currentCardId, true);
       updateMapVisuals();
       updateStudyHUD();
-      updateCardStatsStrip();
     }
 
     async function performUndo() {
@@ -3469,18 +3501,6 @@
       btn.disabled = undoStack.length === 0;
     }
 
-    function applyStatisticsVisibility() {
-      const show = Boolean(store.settings.showStatistics);
-      const cardStrip = document.getElementById("card-stats-strip");
-      const checkbox = document.getElementById("toggle-statistics");
-
-      checkbox.checked = show;
-      cardStrip.classList.toggle("hidden", !show);
-
-      updateStudyHUD();
-      updateCardStatsStrip();
-    }
-
     function updatePromptCard() {
       const promptWrap = document.getElementById("prompt-wrapper");
       const nameEl = document.getElementById("prompt-country-name");
@@ -3498,61 +3518,21 @@
       revealBtn.classList.toggle("pointer-events-none", Boolean(failedTargetId));
 
       updateRedoButton();
-      updateCardStatsStrip();
-    }
-
-    function updateCardStatsStrip() {
-      if (!store.settings.showStatistics || !currentCardId) return;
-      const retEl = document.getElementById("card-stat-retention");
-      const nextEl = document.getElementById("card-stat-next");
-      const card = store.cards[currentCardId] || createNewCard(currentCardId);
-      const now = Date.now();
-
-      const r = getCardRetrievability(card, now);
-      if (r === null) {
-        retEl.textContent = "New";
-        retEl.className = "mono font-bold text-sky-300";
-      } else {
-        const pct = (r * 100).toFixed(1) + "%";
-        retEl.textContent = pct;
-        retEl.className = `mono font-bold ${getRetentionColorClass(r)}`;
-      }
-
-      if (failedTargetId === currentCardId) {
-        nextEl.textContent = formatDurationMinutes(card.intradayIntervalMin || (20 / 60));
-        nextEl.className = "mono font-bold text-amber-300";
-      } else {
-        nextEl.textContent = predictNextRightIntervalLabel(card, now);
-        nextEl.className = "mono font-bold text-emerald-300";
-      }
     }
 
     function updateStudyHUD() {
       const now = Date.now();
-      const showStats = Boolean(store.settings.showStatistics);
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
       const knownDec = computeKnownCountriesDecimal(deckList, now);
 
       document.getElementById("hud-known-decimal").textContent = `${knownDec.toFixed(2)} / ${deckList.length}`;
-      document.getElementById("count-new").textContent = counts.newCount;
       document.getElementById("count-due").textContent = counts.dueCount;
 
-      const knownWrap = document.getElementById("hud-known-wrap");
-      const newWrap = document.getElementById("hud-new-wrap");
       const lowestWrap = document.getElementById("hud-lowest-wrap");
       const lowestValEl = document.getElementById("hud-lowest-val");
 
-      // 1. Known: visible ALWAYS (even when Statistics is OFF)
-      knownWrap.classList.remove("hidden");
-      knownWrap.classList.add("flex");
-
-      // 2. New: visible ONLY when Statistics is ON AND newCount > 0
-      const showNew = showStats && counts.newCount > 0;
-      newWrap.classList.toggle("hidden", !showNew);
-      newWrap.classList.toggle("flex", showNew);
-
-      // 3. Lowest Retention: visible ALWAYS when newCount === 0 and at least 1 card is studied (even when Statistics is OFF)
+      // Show Lowest Retention once all cards in the deck have been added
       const lowest = counts.newCount === 0 && deckList.length > 0 ? getLowestRetentionInfo(deckList, now) : null;
       if (lowest) {
         const pctStr = `${(lowest.value * 100).toFixed(1)}%`;
@@ -3565,8 +3545,6 @@
         lowestWrap.classList.add("hidden");
         lowestWrap.classList.remove("flex");
       }
-
-      // 4. Due (#hud-due-wrap) stays ALWAYS visible
     }
 
     function showCaughtUpView() {
@@ -3590,14 +3568,25 @@
       const now = Date.now();
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
-      if (counts.dueCount > 0 || counts.newCount > 0) {
+      const loadInfo = getIntradayLoadInfo(deckList);
+      const canIntroduceNew = counts.newCount > 0 && (!loadInfo.atCap || extraNewBudget > 0);
+
+      if (counts.dueCount > 0 || canIntroduceNew) {
         hideCaughtUpView();
         startNextCard();
         return;
       }
 
-      // Show Known Countries + Lowest Retention summary when all items in deck have been added
+      const titleEl = document.getElementById("caught-up-title");
+      const msgEl = document.getElementById("caught-up-msg");
       const summaryBox = document.getElementById("caught-up-summary");
+      const studyAheadBtn = document.getElementById("btn-study-ahead");
+      const unlockNewBtn = document.getElementById("btn-unlock-new");
+      const noun = activeMapMode === "us" ? "state" : "country";
+      const nounPlural = activeMapMode === "us" ? "states" : "countries";
+      const isPacingPause = counts.newCount > 0 && loadInfo.atCap;
+
+      // Show Known Countries + Lowest Retention summary when all items in deck have been added
       if (counts.newCount === 0 && deckList.length > 0) {
         const knownDec = computeKnownCountriesDecimal(deckList, now);
         const lowest = getLowestRetentionInfo(deckList, now);
@@ -3620,19 +3609,46 @@
       }
 
       const soonest = getSoonestDueMs(now, activeMapMode, currentDeck);
-      const msgEl = document.getElementById("caught-up-msg");
-      const noun = activeMapMode === "us" ? "state" : "country";
+      let soonestText = "";
       if (soonest) {
         const diffMs = Math.max(0, soonest - now);
         if (diffMs < 60 * 60 * 1000) {
           const mins = Math.floor(diffMs / 60000);
           const secs = Math.floor((diffMs % 60000) / 1000);
-          msgEl.textContent = `Next card due in ${mins}m ${String(secs).padStart(2, "0")}s. It will appear automatically, or you can study ahead now.`;
+          soonestText = mins > 0 ? `${mins}m ${String(secs).padStart(2, "0")}s` : `${secs}s`;
         } else {
-          msgEl.textContent = `Next review is ${formatRelativeDue(soonest, now)} (${formatExactDueDate(soonest, diffMs >= 12 * 60 * 60 * 1000)}). You can keep reviewing upcoming cards right now.`;
+          soonestText = `${formatRelativeDue(soonest, now)} (${formatExactDueDate(soonest, diffMs >= 12 * 60 * 60 * 1000)})`;
         }
+      }
+
+      if (isPacingPause) {
+        titleEl.textContent = "Consolidating Memory";
+        studyAheadBtn.textContent = "Review Active Cards Now";
+        const addCount = Math.min(5, counts.newCount);
+        unlockNewBtn.textContent = `Introduce ${addCount} More New ${addCount === 1 ? (activeMapMode === "us" ? "State" : "Country") : (activeMapMode === "us" ? "States" : "Countries")}`;
+        unlockNewBtn.classList.remove("hidden");
+
+        const focusText = loadInfo.missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY
+          ? `${loadInfo.missedIntraday} missed ${nounPlural} in short-term practice`
+          : `${loadInfo.totalIntraday} active ${nounPlural} in short-term memory`;
+        msgEl.textContent = soonestText
+          ? `You have ${focusText}. Next review in ${soonestText} — pacing prevents too many coming due at once.`
+          : `You have ${focusText}. Let them settle or review upcoming cards now.`;
       } else {
-        msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+        titleEl.textContent = "All Caught Up!";
+        studyAheadBtn.textContent = "Keep Playing (Study Ahead)";
+        unlockNewBtn.classList.add("hidden");
+
+        if (soonest) {
+          const diffMs = Math.max(0, soonest - now);
+          if (diffMs < 60 * 60 * 1000) {
+            msgEl.textContent = `Next card due in ${soonestText}. It will appear automatically, or you can study ahead now.`;
+          } else {
+            msgEl.textContent = `Next review is ${soonestText}. You can keep reviewing upcoming cards right now.`;
+          }
+        } else {
+          msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+        }
       }
     }
 
@@ -3698,12 +3714,12 @@
         lastWrongClickedId = null;
         lastAnsweredId = null;
         studyAheadMode = false;
+        extraNewBudget = 0;
         hideStatusPill();
         hideReviewPopup();
         await loadMapMode(tab);
       } else {
         updateStudyHUD();
-        updateCardStatsStrip();
         updateMapVisuals();
       }
     }
@@ -4407,8 +4423,8 @@
       btnCustom.className = isCustom ? activeCls : idleCls;
       autoDesc.classList.toggle("hidden", isCustom);
       customPanel.classList.toggle("hidden", !isCustom);
-      learnStepsInput.value = store.settings.customLearningSteps || "20s, 10m";
-      relearnStepsInput.value = store.settings.customRelearningSteps || "20s, 10m";
+      learnStepsInput.value = store.settings.customLearningSteps || "20s, 1m, 3m, 10m";
+      relearnStepsInput.value = store.settings.customRelearningSteps || "20s, 1m, 3m, 10m";
       updateCustomStepsPreview();
 
       applyColorblindMode();
@@ -4451,8 +4467,8 @@
           document.getElementById("deck-select").value = currentDeck;
           undoStack = [];
           studyAheadMode = false;
+          extraNewBudget = 0;
           syncSettingsUI();
-          applyStatisticsVisibility();
           updateTabButtonsUI();
           loadMapMode(activeMapMode).then(() => {
             if (activeTab === "stats") renderStatsTab();
@@ -4468,7 +4484,6 @@
 
     function resetAllProgress() {
       clearAllFades();
-      const keepStatsToggle = store.settings.showStatistics;
       const keepColorblind = store.settings.colorblindMode;
       const keepIntradayMode = store.settings.intradayMode;
       const keepCustomLearn = store.settings.customLearningSteps;
@@ -4476,7 +4491,6 @@
       const keepDeck = currentDeck;
       const keepMode = activeMapMode;
       store = createDefaultStore();
-      store.settings.showStatistics = keepStatsToggle;
       store.settings.colorblindMode = keepColorblind;
       store.settings.intradayMode = keepIntradayMode;
       store.settings.customLearningSteps = keepCustomLearn;
@@ -4491,6 +4505,7 @@
       lastWrongClickedId = null;
       lastAnsweredId = null;
       studyAheadMode = false;
+      extraNewBudget = 0;
 
       document.getElementById("reset-confirm-box").classList.add("hidden");
       document.getElementById("settings-modal").classList.add("hidden");
@@ -4517,6 +4532,7 @@
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         studyAheadMode = false;
+        extraNewBudget = 0;
         hideStatusPill();
         hideReviewPopup();
 
@@ -4530,22 +4546,20 @@
       document.getElementById("tab-us").addEventListener("click", () => switchTab("us"));
       document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
 
-      // Statistics Checkbox
-      document.getElementById("toggle-statistics").addEventListener("change", e => {
-        store.settings.showStatistics = e.target.checked;
-        saveStore();
-        applyStatisticsVisibility();
-      });
-
       // Redo & Reveal
       document.getElementById("btn-redo").addEventListener("click", performUndo);
       document.getElementById("btn-reveal").addEventListener("click", () => {
         enterFailedState(null, null, true);
       });
 
-      // Study Ahead button
+      // Study Ahead & Working-Memory Cap Override buttons
       document.getElementById("btn-study-ahead").addEventListener("click", () => {
         studyAheadMode = true;
+        startNextCard();
+      });
+      document.getElementById("btn-unlock-new").addEventListener("click", () => {
+        extraNewBudget = 5;
+        studyAheadMode = false;
         startNextCard();
       });
 
@@ -4774,7 +4788,6 @@
         document.getElementById("retention-val").textContent = `${Math.round(val * 100)}%`;
         saveStore();
         updateStudyHUD();
-        updateCardStatsStrip();
         if (activeTab === "stats") renderStatsTab();
       });
 
@@ -4783,25 +4796,21 @@
         store.settings.intradayMode = "auto";
         saveStore();
         syncSettingsUI();
-        updateCardStatsStrip();
       });
       document.getElementById("btn-intraday-custom").addEventListener("click", () => {
         store.settings.intradayMode = "custom";
         saveStore();
         syncSettingsUI();
-        updateCardStatsStrip();
       });
       document.getElementById("setting-learning-steps").addEventListener("input", e => {
         store.settings.customLearningSteps = e.target.value;
         updateCustomStepsPreview();
         saveStore();
-        updateCardStatsStrip();
       });
       document.getElementById("setting-relearning-steps").addEventListener("input", e => {
         store.settings.customRelearningSteps = e.target.value;
         updateCustomStepsPreview();
         saveStore();
-        updateCardStatsStrip();
       });
 
       // Learn-Ahead Input
@@ -4819,7 +4828,6 @@
       rolloverSelect.addEventListener("change", () => {
         store.settings.dayRolloverHour = clamp(parseInt(rolloverSelect.value, 10) || 0, 0, 6);
         saveStore();
-        updateCardStatsStrip();
         if (activeTab === "stats") renderStatsTab();
       });
 
@@ -4893,7 +4901,6 @@
     window.onload = function () {
       bindEvents();
       syncSettingsUI();
-      applyStatisticsVisibility();
       updateTabButtonsUI();
       updateAccountUI();
       loadMapMode(activeMapMode);
@@ -4902,7 +4909,6 @@
       // Refresh live FSRS retrievability & due counts every 2 seconds (prompt 20s retry & low-R due updates)
       liveStatsTimer = setInterval(() => {
         updateStudyHUD();
-        updateCardStatsStrip();
         if (activeTab === "stats") renderStatsTab();
       }, 2000);
     };
