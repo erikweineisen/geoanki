@@ -10,6 +10,9 @@
   <meta property="og:type" content="website" />
   <title>GeoAnki — FSRS Edition</title>
 
+  <!-- Inline SVG Globe Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M7 13h18M7 19h18M16 6.5a13 13 0 0 0 0 19M16 6.5a13 13 0 0 1 0 19' fill='none' stroke='%23ffffff' stroke-width='1.7'/%3E%3C/svg%3E" />
+
   <!-- Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -118,10 +121,10 @@
       cursor: pointer;
     }
 
-    /* Smooth 4s fadeout after 5s hold on previously clicked country/state */
+    /* Independent 2.0s smooth fadeout after 1.5s hold per clicked country/state */
     .country-path.prev-fading,
     .country-pin.prev-fading {
-      transition: fill 4s ease, stroke 4s ease !important;
+      transition: fill 2s ease, stroke 2s ease !important;
     }
 
     /* Microstate / Island clickable pins + expanded invisible touch hit-targets */
@@ -162,6 +165,10 @@
     .country-pin.dimmed {
       opacity: 0.14;
       pointer-events: none;
+    }
+    .pin-group.pin-zoom-hidden,
+    .pin-group.pin-zoom-hidden * {
+      pointer-events: none !important;
     }
 
     /* Apply hover states ONLY on fine pointer devices (prevents sticky hover on mobile touchscreens) */
@@ -218,7 +225,7 @@
     #review-popup {
       opacity: 0;
       transform: translateY(6px) scale(0.96);
-      transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+      transition: opacity 0.12s ease-out, transform 0.12s ease-out;
     }
     #review-popup.popup-visible {
       opacity: 1;
@@ -228,6 +235,51 @@
       opacity: 0;
       transform: translateY(-4px) scale(0.98);
       transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+    }
+
+    /* Stats Mastery Map Styling */
+    #stats-map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stats-map-svg:active { cursor: grabbing; }
+
+    .stats-map-path {
+      stroke: #0f172a;
+      stroke-width: 0.5px;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .stats-map-path.stats-dimmed {
+      fill: #131d2e !important;
+      stroke: #1e293b;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .stats-map-pin {
+      stroke: #0f172a;
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .stats-map-pin.stats-dimmed {
+      opacity: 0.12;
+      pointer-events: none;
+    }
+    .stats-map-pin.pin-zoom-hidden {
+      pointer-events: none !important;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .stats-map-path:hover,
+      .stats-map-pin:hover {
+        stroke: #f8fafc !important;
+        stroke-width: 1.4px !important;
+      }
     }
 
     /* Subtle scrollbars */
@@ -342,13 +394,19 @@
   <!-- DEDICATED STATS TAB VIEW -->
   <section id="stats-view" class="hidden fixed inset-0 z-20 pt-[4.9rem] pb-6 px-3 sm:px-6 overflow-y-auto bg-ocean/95">
     <div class="max-w-6xl mx-auto space-y-5">
-      <!-- Scope Toggle + KPI Summary Cards -->
+      <!-- Scope Toggle + Show Map Checkbox -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-extrabold text-white tracking-tight">FSRS Schedule &amp; Mastery</h2>
-        <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
-          <button id="stats-scope-deck" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World Deck</button>
-          <button id="stats-scope-all" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">All World</button>
-          <button id="stats-scope-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/70 cursor-pointer transition select-none text-xs font-semibold text-slate-200">
+            <input id="stats-show-map-toggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer" />
+            <span>Show Map</span>
+          </label>
+          <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
+            <button id="stats-scope-deck" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World Deck</button>
+            <button id="stats-scope-all" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">All World</button>
+            <button id="stats-scope-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
+          </div>
         </div>
       </div>
 
@@ -373,6 +431,100 @@
         <div class="glass rounded-2xl p-3.5">
           <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-300">Accuracy</div>
           <div id="kpi-accuracy" class="mono text-2xl font-extrabold text-slate-100 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Interactive Stats Mastery Map Card -->
+      <div id="stats-map-card" class="glass rounded-2xl overflow-hidden">
+        <!-- Map Header Bar -->
+        <div class="px-4 py-2.5 border-b border-slate-700/60 bg-slate-900/50 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs sm:text-sm font-bold text-white">Mastery Map</span>
+            <span id="stats-map-scope-label" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700/70">World (All)</span>
+            <span id="stats-map-metric-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">Retention</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition select-none text-xs font-semibold text-slate-200">
+              <input id="stats-map-stability-toggle" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer" />
+              <span>Color by Stability</span>
+            </label>
+            <button id="btn-stats-map-reset" type="button"
+              class="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 text-xs font-semibold transition cursor-pointer"
+              title="Reset Stats Map Zoom">
+              Reset Zoom
+            </button>
+          </div>
+        </div>
+
+        <!-- Map Viewport -->
+        <div id="stats-map-container" class="relative w-full h-64 sm:h-80 md:h-96 bg-ocean">
+          <svg id="stats-map-svg" aria-label="Mastery Heatmap"></svg>
+
+          <!-- Loading indicator (when US map is fetched on-demand from Stats) -->
+          <div id="stats-map-loading" class="hidden absolute inset-0 flex items-center justify-center bg-ocean/80 backdrop-blur-sm z-10">
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-300">
+              <div class="w-5 h-5 rounded-full border-2 border-slate-600 border-t-sky-400 animate-spin"></div>
+              <span>Loading map geometry...</span>
+            </div>
+          </div>
+
+          <!-- Interactive Hover / Tap Tooltip -->
+          <div id="stats-map-tooltip" class="hidden absolute z-20 pointer-events-none glass rounded-xl px-3 py-2 text-xs shadow-xl min-w-[155px] max-w-[220px]">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="smt-name" class="font-bold text-white truncate">—</span>
+              <span id="smt-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0">New</span>
+            </div>
+            <div class="space-y-0.5 text-[11px] text-slate-300">
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400">Retention:</span>
+                <span id="smt-ret" class="mono font-bold">—</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400">Stability:</span>
+                <span id="smt-stab" class="mono font-semibold text-slate-200">—</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400">Next Due:</span>
+                <span id="smt-due" class="mono font-semibold text-slate-200">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Legend Bar -->
+        <div class="px-4 py-2 border-t border-slate-700/60 bg-slate-900/40 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-300">
+          <!-- Retention Gradient Legend -->
+          <div id="stats-legend-retention" class="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
+            <span id="stats-legend-min" class="mono font-semibold text-slate-400 shrink-0">0%</span>
+            <div id="stats-legend-bar" class="h-2.5 flex-1 rounded-full border border-slate-700/70"></div>
+            <span id="stats-legend-max" class="mono font-semibold text-slate-400 shrink-0">100%</span>
+          </div>
+
+          <!-- Stability Multi-Tier Legend -->
+          <div id="stats-legend-stability" class="hidden flex-wrap items-center gap-x-4 gap-y-1.5 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] border border-[#fca5a5] inline-block shrink-0"></span>
+              <span>Wrong</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-12 h-2.5 rounded-full border border-slate-700/70 inline-block shrink-0" style="background: linear-gradient(to right, #7dd3fc, #2563eb, #1e3a8a);"></span>
+              <span class="mono">&lt; 1d</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-14 h-2.5 rounded-full border border-slate-700/70 inline-block shrink-0" style="background: linear-gradient(to right, #facc15, #84cc16, #16a34a);"></span>
+              <span class="mono">1–21d</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7] border border-[#e9d5ff] inline-block shrink-0"></span>
+              <span>Mature (&gt;21d)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-slate-400">
+            <span class="w-3 h-3 rounded-sm bg-[#1e293b] border border-slate-600/80 inline-block"></span>
+            <span>Unseen</span>
+          </div>
         </div>
       </div>
 
@@ -448,11 +600,12 @@
           <button id="tab-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
           <button id="tab-stats" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Stats</button>
         </div>
-
         <!-- Deck Dropdown (World Regions) -->
         <select id="deck-select" aria-label="Select Deck"
           class="bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
           <option value="All">World (All)</option>
+          <option value="Nordics">Nordics (5)</option>
+          <option value="Middle East">Middle East (17)</option>
           <option value="Europe">Europe</option>
           <option value="Asia">Asia</option>
           <option value="Africa">Africa</option>
@@ -462,23 +615,30 @@
         </select>
       </div>
 
-      <!-- Center: Live FSRS HUD (HIDDEN WHEN STATISTICS CHECKBOX IS OFF) -->
-      <div id="hud-stats-group" class="hidden items-center gap-3 sm:gap-4 text-xs sm:text-sm font-semibold">
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60"
+      <!-- Center: Live FSRS HUD (ALWAYS visible: Known, Due & Lowest Retention show even when Statistics is OFF) -->
+      <div id="hud-stats-group" class="flex items-center gap-2.5 sm:gap-4 text-xs sm:text-sm font-semibold">
+        <!-- Visible ALWAYS (even when Statistics is OFF) -->
+        <div id="hud-known-wrap" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60"
              title="Expected number of remembered countries in this deck (ΣR across all studied cards)">
           <span class="text-slate-400 text-xs">Known:</span>
           <span id="hud-known-decimal" class="mono text-indigo-300 font-bold">0.00 / 195</span>
         </div>
-        <div id="hud-new-item" class="flex items-center gap-1.5" title="Unseen New cards">
+
+        <!-- Visible ONLY when Statistics is ON AND newCount > 0 -->
+        <div id="hud-new-wrap" class="hidden items-center gap-1.5" title="Unseen New cards">
           <span class="w-2 h-2 rounded-full bg-sky-400"></span>
           <span class="text-slate-400 hidden sm:inline">New</span>
           <span id="count-new" class="mono text-sky-400">0</span>
         </div>
-        <div id="hud-lowest-item" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60" title="Lowest retention in this deck">
+
+        <!-- Visible ALWAYS whenever newCount === 0 and at least 1 card is studied (even when Statistics is OFF) -->
+        <div id="hud-lowest-wrap" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60" title="Lowest retention in this deck">
           <span class="text-slate-400 text-xs">Lowest:</span>
           <span id="hud-lowest-val" class="mono text-emerald-300 font-bold">—</span>
         </div>
-        <div class="flex items-center gap-1.5" title="Cards due now (Learning + Review + Low Retention)">
+
+        <!-- Visible ALWAYS (even when Statistics is OFF) -->
+        <div id="hud-due-wrap" class="flex items-center gap-1.5" title="Cards due now (Learning + Review + Low Retention)">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span class="text-slate-400 hidden sm:inline">Due</span>
           <span id="count-due" class="mono text-amber-400">0</span>
@@ -760,8 +920,14 @@
 
   <script>
     /*************************************************************************
-     * 1. CURATED DATASETS: WORLD COUNTRIES (~195) & 50 US STATES
+     * 1. CURATED DATASETS: WORLD COUNTRIES (~195 + Nordics & Middle East) & 50 US STATES
      *************************************************************************/
+    const NORDIC_IDS = new Set(["208", "246", "352", "578", "752"]); // Denmark, Finland, Iceland, Norway, Sweden
+    const MIDDLE_EAST_IDS = new Set([
+      "048", "196", "818", "364", "368", "376", "400", "414", "422",
+      "512", "275", "634", "682", "760", "792", "784", "887"
+    ]); // Bahrain, Cyprus, Egypt, Iran, Iraq, Israel, Jordan, Kuwait, Lebanon, Oman, Palestine, Qatar, Saudi Arabia, Syria, Turkey, UAE, Yemen
+
     const COUNTRIES = [
       // EUROPE
       { id: "008", name: "Albania", region: "Europe", lat: 41.15, lon: 20.17, isSmall: false },
@@ -1032,6 +1198,8 @@
 
     const REGION_VIEWS = {
       "All":           { lon: 10,   lat: 15,  k: 1.0 },
+      "Nordics":       { lon: 8,    lat: 63.5, k: 4.3 },
+      "Middle East":   { lon: 44,   lat: 28,  k: 3.5 },
       "Europe":        { lon: 15,   lat: 52,  k: 3.8 },
       "Asia":          { lon: 92,   lat: 30,  k: 2.3 },
       "Africa":        { lon: 20,   lat: 2,   k: 2.4 },
@@ -1064,6 +1232,8 @@
     function isInDeck(country, deck) {
       if (!country) return false;
       if (deck === "All") return true;
+      if (deck === "Nordics") return NORDIC_IDS.has(country.id);
+      if (deck === "Middle East") return MIDDLE_EAST_IDS.has(country.id);
       return country.region === deck;
     }
 
@@ -1674,9 +1844,14 @@
 
     function getRetentionColorClass(r) {
       const desired = store?.settings?.desiredRetention || 0.90;
-      if (r >= desired) return "text-emerald-300";
-      if (r >= 0.55) return "text-amber-300";
-      return "text-rose-400";
+      const high = Math.min(1, desired + 0.02);
+      const low = Math.max(0, desired - 0.20);
+      if (r >= high) return "text-emerald-400";
+      if (r <= low) return "text-rose-400";
+      const t = (r - low) / Math.max(0.01, high - low);
+      if (t >= 0.65) return "text-lime-300";
+      if (t >= 0.35) return "text-amber-300";
+      return "text-orange-400";
     }
 
     /**
@@ -1778,7 +1953,7 @@
           intradayMode: parsed.settings?.intradayMode === "custom" ? "custom" : "auto",
           customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
           customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
-          selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : baseSettings.selectedDeck,
+          selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : "All",
           activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world"
         },
         stats: {
@@ -1865,11 +2040,12 @@
     let failedTargetId = null;
     let pendingFailedIntervalLabel = null;
     let lastWrongClickedId = null;
-    let prevHighlightId = null;
-    let prevHighlightClass = null;
     let lastAnsweredId = null;
     let studyAheadMode = false;
     let undoStack = [];
+
+    // Independent per-country fade lifecycles: id -> { cls, phase: 'hold' | 'fading', holdTimer, fadeTimer }
+    const activeFades = new Map();
 
     // Stats Tab State
     let statsScope = activeMapMode === "us" ? "us" : "deck";
@@ -1877,12 +2053,19 @@
     let statsSortKey = "due";
     let statsSortDir = "asc";
     let statsSearchQuery = "";
+    let statsShowMap = true;
+    let statsMapMetric = "retention"; // "retention" | "stability"
+    let statsMapSvg = null;
+    let statsMapGroup = null;
+    let statsMapProj = null;
+    let statsMapPathGen = null;
+    let statsMapZoom = null;
+    let statsMapRenderedMode = null;  // "world" | "us"
+    let statsMapWidth = 0;
 
     // Timers
     let reviewPopupTimer = null;
     let reviewPopupFadeTimer = null;
-    let prevFadeDelayTimer = null;
-    let prevFadeCompleteTimer = null;
     let toastTimer = null;
     let caughtUpTimer = null;
     let liveStatsTimer = null;
@@ -1985,7 +2168,7 @@
         synced:  { dot: "bg-emerald-400", text: "Synced" },
         saving:  { dot: "bg-amber-400 animate-pulse", text: "Saving..." },
         offline: { dot: "bg-slate-400", text: "Offline" },
-        error:   { dot: "bg-rose-400", text: "Sync Error" },
+        error:   { dot: "bg-rose-400", text: "Sync error" },
         idle:    { dot: "bg-emerald-400", text: "Synced" }
       };
       const cfg = statusConfig[fb.syncStatus] || statusConfig.idle;
@@ -2293,7 +2476,6 @@
       }
 
       if (dueReview.length > 0) {
-        // Prioritize lowest retrievability first, then earliest due
         dueReview.sort((a, b) => {
           const rA = getCardRetrievability(a, now) ?? 1;
           const rB = getCardRetrievability(b, now) ?? 1;
@@ -2513,6 +2695,49 @@
       svg.call(zoomBehavior);
     }
 
+    /**
+     * Compute equivalent radius (in unzoomed SVG px) of a country/state polygon
+     * while ignoring antimeridian-wrapping sub-polygons. Returns 0 if no polygon exists.
+     */
+    function getFeatureEquivalentRadius(feat, pg, viewportWidth) {
+      if (!feat || !pg) return 0;
+      try {
+        let area = 0;
+        const geom = feat.geometry;
+        if (geom && geom.type === "MultiPolygon") {
+          for (const coords of geom.coordinates) {
+            const sub = { type: "Feature", geometry: { type: "Polygon", coordinates: coords } };
+            const b = pg.bounds(sub);
+            const bw = b[1][0] - b[0][0];
+            if (Number.isFinite(bw) && bw > 0 && bw < viewportWidth * 0.35) {
+              const a = pg.area(sub);
+              if (Number.isFinite(a) && a > 0) area += a;
+            }
+          }
+        } else {
+          const b = pg.bounds(feat);
+          const bw = b[1][0] - b[0][0];
+          if (Number.isFinite(bw) && bw > 0 && bw < viewportWidth * 0.35) {
+            const a = pg.area(feat);
+            if (Number.isFinite(a) && a > 0) area = a;
+          }
+        }
+        if (!Number.isFinite(area) || area <= 0.05) return 0;
+        return Math.sqrt(area / Math.PI);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function refreshPinFeatureRadii() {
+      if (!mapGroup || !pathGen) return;
+      const vw = window.innerWidth || 1200;
+      const featMap = renderedMapMode === "us" ? usFeatureById : worldFeatureById;
+      mapGroup.selectAll("g.pin-group").each(function (d) {
+        d._featRadius = getFeatureEquivalentRadius(featMap.get(d.id), pathGen, vw);
+      });
+    }
+
     function setupWorldMapSvg(allFeatures) {
       const svgEl = document.getElementById("map-svg");
       svgEl.setAttribute("aria-label", "Interactive World Map");
@@ -2598,6 +2823,8 @@
           handleMapInteraction(d.id, event);
         });
 
+      refreshPinFeatureRadii();
+      updatePinRadii(1);
       attachMapZoomBehavior();
     }
 
@@ -2688,40 +2915,29 @@
           handleMapInteraction(d.id, event);
         });
 
+      refreshPinFeatureRadii();
+      updatePinRadii(1);
       attachMapZoomBehavior();
     }
 
     function updatePinRadii(k = 1) {
       if (!mapGroup) return;
-      const pinRadius = clamp(4.8 / Math.pow(k, 0.72), 0.75, 5.2);
-      const hitRadius = clamp(10.5 / Math.pow(k, 0.78), 1.6, 11.5);
+      const pinRadius = clamp(4.8 / Math.pow(k, 0.78), 0.35, 5.2);
+      const hitRadius = clamp(10.5 / Math.pow(k, 0.82), 1.0, 11.5);
       mapGroup.selectAll(".country-pin").attr("r", pinRadius);
       mapGroup.selectAll(".country-pin-hit").attr("r", hitRadius);
-    }
 
-    function updateMapVisuals() {
-      if (!mapReady || !mapGroup) return;
-
-      const applyClasses = (sel) => {
-        sel.each(function (d) {
-          const id = d._normId || d.id;
-          const entity = ENTITY_BY_ID.get(id);
-          const inDeck = isInActiveDeck(entity, activeMapMode, currentDeck);
-          const el = d3.select(this);
-
-          el.classed("dimmed", !inDeck);
-          el.classed("state-target", id === failedTargetId);
-          el.classed("state-wrong", id === lastWrongClickedId && id !== failedTargetId);
-          el.classed("state-correct", id === prevHighlightId && prevHighlightClass === "state-correct" && id !== failedTargetId && id !== lastWrongClickedId);
-          el.classed("state-prev-amber", id === prevHighlightId && prevHighlightClass === "state-prev-amber" && id !== failedTargetId && id !== lastWrongClickedId);
-        });
-      };
-
-      applyClasses(mapGroup.selectAll(".country-path"));
-      applyClasses(mapGroup.selectAll(".country-pin"));
-      mapGroup.selectAll(".country-pin-hit").each(function (d) {
-        const entity = ENTITY_BY_ID.get(d.id);
-        d3.select(this).classed("dimmed", !isInActiveDeck(entity, activeMapMode, currentDeck));
+      // Fade out a small-country circle as you zoom in and the circle becomes smaller than the country polygon
+      mapGroup.selectAll("g.pin-group").each(function (d) {
+        const featRadius = d._featRadius || 0;
+        let fadeOpacity = 1;
+        if (featRadius > 0) {
+          const ratio = pinRadius / featRadius;
+          fadeOpacity = clamp((ratio - 0.65) / (1.15 - 0.65), 0, 1);
+        }
+        d3.select(this)
+          .style("opacity", fadeOpacity)
+          .classed("pin-zoom-hidden", fadeOpacity <= 0.05);
       });
     }
 
@@ -2853,9 +3069,12 @@
               return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
             });
         }
-
+        refreshPinFeatureRadii();
         zoomToRegion(currentDeck, false);
         updatePinRadii(currentTransform ? currentTransform.k : 1);
+        if (activeTab === "stats" && statsShowMap) {
+          renderStatsMap(true);
+        }
       }, 120);
     }
 
@@ -2902,6 +3121,100 @@
       handleEntityClick(clickedId, coords);
     }
 
+    function cancelFadeForId(id) {
+      const entry = activeFades.get(id);
+      if (!entry) return;
+      if (entry.holdTimer) clearTimeout(entry.holdTimer);
+      if (entry.fadeTimer) clearTimeout(entry.fadeTimer);
+      activeFades.delete(id);
+
+      if (mapGroup) {
+        mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`)
+          .classed("prev-fading", false)
+          .classed("state-correct", false)
+          .classed("state-prev-amber", false);
+      }
+    }
+
+    function clearAllFades() {
+      for (const id of Array.from(activeFades.keys())) {
+        cancelFadeForId(id);
+      }
+    }
+
+    /**
+     * Independent per-country highlight lifecycle:
+     * Holds for 1.5s, then fades smoothly over 2.0s without being sped up by subsequent clicks.
+     */
+    function startFadeForId(id, cls) {
+      cancelFadeForId(id);
+      if (!id) return;
+
+      const entry = { cls, phase: "hold", holdTimer: null, fadeTimer: null };
+      activeFades.set(id, entry);
+
+      if (mapGroup) {
+        mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`)
+          .classed("prev-fading", false)
+          .classed("state-correct", cls === "state-correct")
+          .classed("state-prev-amber", cls === "state-prev-amber");
+      }
+
+      entry.holdTimer = setTimeout(() => {
+        if (activeFades.get(id) !== entry) return;
+        entry.phase = "fading";
+
+        if (mapGroup) {
+          const sel = mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`);
+          sel.classed("prev-fading", true);
+          // Force reflow so the 2.0s CSS transition starts smoothly from the highlighted color
+          sel.each(function () {
+            this.getBoundingClientRect();
+          });
+          sel.classed("state-correct", false).classed("state-prev-amber", false);
+        }
+
+        entry.fadeTimer = setTimeout(() => {
+          if (activeFades.get(id) !== entry) return;
+          activeFades.delete(id);
+          if (mapGroup) {
+            mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`)
+              .classed("prev-fading", false);
+          }
+        }, 2050);
+      }, 1500);
+    }
+
+    function updateMapVisuals() {
+      if (!mapReady || !mapGroup) return;
+
+      const applyClasses = (sel) => {
+        sel.each(function (d) {
+          const id = d._normId || d.id;
+          const entity = ENTITY_BY_ID.get(id);
+          const inDeck = isInActiveDeck(entity, activeMapMode, currentDeck);
+          const el = d3.select(this);
+          const fade = activeFades.get(id);
+          const isTarget = id === failedTargetId;
+          const isWrong = id === lastWrongClickedId && !isTarget;
+
+          el.classed("dimmed", !inDeck);
+          el.classed("state-target", isTarget);
+          el.classed("state-wrong", isWrong);
+          el.classed("state-correct", !isTarget && !isWrong && fade?.phase === "hold" && fade.cls === "state-correct");
+          el.classed("state-prev-amber", !isTarget && !isWrong && fade?.phase === "hold" && fade.cls === "state-prev-amber");
+          el.classed("prev-fading", !isTarget && !isWrong && fade?.phase === "fading");
+        });
+      };
+
+      applyClasses(mapGroup.selectAll(".country-path"));
+      applyClasses(mapGroup.selectAll(".country-pin"));
+      mapGroup.selectAll(".country-pin-hit").each(function (d) {
+        const entity = ENTITY_BY_ID.get(d.id);
+        d3.select(this).classed("dimmed", !isInActiveDeck(entity, activeMapMode, currentDeck));
+      });
+    }
+
     function pushUndoSnapshot(gradedCardId) {
       const cardBefore = store.cards[gradedCardId] ? { ...store.cards[gradedCardId] } : null;
       undoStack.push({
@@ -2912,8 +3225,6 @@
         revlogLengthBefore: store.revlog.length,
         statsBefore: { ...store.stats },
         prevCurrentCardId: currentCardId,
-        prevHighlightId,
-        prevHighlightClass,
         lastAnsweredId
       });
       if (undoStack.length > 40) undoStack.shift();
@@ -2926,27 +3237,22 @@
       const targetEntity = ENTITY_BY_ID.get(currentCardId);
       if (!clickedEntity || !targetEntity) return;
 
-      // Clear previous item (n) highlight & cancel any pending 5s+4s fade immediately
-      cancelPrevHighlightFade();
-      prevHighlightId = null;
-      prevHighlightClass = null;
-
+      // If currently locked on a failed item, user MUST click the target item to advance
       if (failedTargetId) {
         if (clickedId === failedTargetId) {
-          // Now that the user clicked the right country, show the delayed retry interval popup
-          const confirmedCard = store.cards[failedTargetId];
-          const retryLabel = pendingFailedIntervalLabel || formatDurationMinutes(confirmedCard?.intradayIntervalMin || (20 / 60));
-          pendingFailedIntervalLabel = null;
-          showReviewPopup(retryLabel, false, clickCoords || getEntityScreenCoords(failedTargetId));
-
-          prevHighlightId = failedTargetId;
-          prevHighlightClass = "state-prev-amber";
-          lastAnsweredId = failedTargetId;
+          const confirmedId = failedTargetId;
+          const retryLabel = pendingFailedIntervalLabel;
           failedTargetId = null;
+          pendingFailedIntervalLabel = null;
           lastWrongClickedId = null;
+          lastAnsweredId = confirmedId;
+
           hideStatusPill();
+          startFadeForId(confirmedId, "state-prev-amber");
+          if (retryLabel) {
+            showReviewPopup(retryLabel, false, clickCoords || getEntityScreenCoords(confirmedId));
+          }
           startNextCard();
-          schedulePrevHighlightFade();
         } else {
           lastWrongClickedId = clickedId;
           const outOfDeckNote = !isInActiveDeck(clickedEntity) ? " (outside deck)" : "";
@@ -2956,6 +3262,7 @@
         return;
       }
 
+      // First attempt on current card
       if (!isInActiveDeck(clickedEntity)) {
         lastWrongClickedId = clickedId;
         showStatusPill(`${clickedEntity.name} is outside the ${currentDeck} deck`, "slate");
@@ -2975,15 +3282,14 @@
         recordRevlogEntry(currentCardId, 3, prevState, result.card, now);
         saveStore();
 
-        prevHighlightId = currentCardId;
-        prevHighlightClass = "state-correct";
-        lastAnsweredId = currentCardId;
+        const answeredId = currentCardId;
+        lastAnsweredId = answeredId;
         lastWrongClickedId = null;
         hideStatusPill();
 
+        startFadeForId(answeredId, "state-correct");
         showReviewPopup(result.intervalLabel, true, clickCoords);
         startNextCard();
-        schedulePrevHighlightFade();
       } else {
         enterFailedState(clickedId, clickCoords, false);
       }
@@ -2995,7 +3301,6 @@
       const wrongEntity = wrongClickedId ? ENTITY_BY_ID.get(wrongClickedId) : null;
       if (!targetEntity) return;
 
-      cancelPrevHighlightFade();
       const now = Date.now();
       pushUndoSnapshot(currentCardId);
 
@@ -3007,11 +3312,10 @@
       recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
       saveStore();
 
+      cancelFadeForId(currentCardId);
       failedTargetId = currentCardId;
       pendingFailedIntervalLabel = result.intervalLabel;
       lastWrongClickedId = wrongClickedId || null;
-      prevHighlightId = null;
-      prevHighlightClass = null;
 
       if (wasReveal) {
         showStatusPill(`Click ${targetEntity.name} on the map to continue`, "amber");
@@ -3019,7 +3323,7 @@
         showStatusPill(`You clicked ${wrongEntity.name} — click ${targetEntity.name} to continue`, "rose");
       }
 
-      // Do NOT show review popup yet — wait until the user clicks the highlighted right country
+      // Hold the retry interval popup until the user clicks the highlighted right country
       zoomToEntity(currentCardId, true);
       updateMapVisuals();
       updateStudyHUD();
@@ -3028,8 +3332,10 @@
 
     async function performUndo() {
       if (undoStack.length === 0) return;
-      cancelPrevHighlightFade();
       const snap = undoStack.pop();
+
+      // Cancel fade only on the undone country ID
+      cancelFadeForId(snap.gradedCardId);
 
       if (snap.cardBefore) {
         store.cards[snap.gradedCardId] = { ...snap.cardBefore };
@@ -3044,12 +3350,14 @@
       const targetMapMode = snap.mapMode === "us" ? "us" : "world";
       const mapModeChanged = targetMapMode !== activeMapMode;
       if (mapModeChanged) {
+        clearAllFades();
         activeMapMode = targetMapMode;
         activeTab = targetMapMode;
         store.settings.activeMapMode = targetMapMode;
       }
 
       if (snap.deck && snap.deck !== currentDeck && REGION_VIEWS[snap.deck]) {
+        clearAllFades();
         currentDeck = snap.deck;
         store.settings.selectedDeck = currentDeck;
         document.getElementById("deck-select").value = currentDeck;
@@ -3060,8 +3368,6 @@
       failedTargetId = null;
       pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
-      prevHighlightId = snap.prevHighlightId;
-      prevHighlightClass = snap.prevHighlightClass;
       lastAnsweredId = snap.lastAnsweredId;
 
       if (mapModeChanged) {
@@ -3082,51 +3388,8 @@
     }
 
     /*************************************************************************
-     * 7. FLOATING REVIEW POPUP, 5s+4s PREVIOUS-HIGHLIGHT FADEOUT & UI UPDATES
+     * 7. FLOATING REVIEW POPUP, STATUS PILL & UI UPDATES
      *************************************************************************/
-    function cancelPrevHighlightFade() {
-      if (prevFadeDelayTimer) {
-        clearTimeout(prevFadeDelayTimer);
-        prevFadeDelayTimer = null;
-      }
-      if (prevFadeCompleteTimer) {
-        clearTimeout(prevFadeCompleteTimer);
-        prevFadeCompleteTimer = null;
-      }
-      if (mapGroup) {
-        mapGroup.selectAll(".country-path.prev-fading, .country-pin.prev-fading")
-          .classed("prev-fading", false);
-      }
-    }
-
-    function schedulePrevHighlightFade() {
-      cancelPrevHighlightFade();
-      const targetId = prevHighlightId;
-      if (!targetId) return;
-
-      // Hold highlight for 5 seconds, then smoothly fade fill/stroke back to normal over 4 seconds
-      prevFadeDelayTimer = setTimeout(() => {
-        prevFadeDelayTimer = null;
-        if (prevHighlightId !== targetId || !mapGroup) return;
-
-        const selector = `.country-path[data-id="${targetId}"], .country-pin[data-id="${targetId}"]`;
-        const els = mapGroup.selectAll(selector);
-        els.classed("prev-fading", true);
-        els.classed("state-correct", false).classed("state-prev-amber", false);
-
-        prevFadeCompleteTimer = setTimeout(() => {
-          prevFadeCompleteTimer = null;
-          if (mapGroup) {
-            mapGroup.selectAll(selector).classed("prev-fading", false);
-          }
-          if (prevHighlightId === targetId) {
-            prevHighlightId = null;
-            prevHighlightClass = null;
-          }
-        }, 4000);
-      }, 5000);
-    }
-
     function showReviewPopup(intervalText, isCorrect, clickCoords) {
       const popup = document.getElementById("review-popup");
       const dot = document.getElementById("review-popup-dot");
@@ -3208,21 +3471,12 @@
 
     function applyStatisticsVisibility() {
       const show = Boolean(store.settings.showStatistics);
-      const hudGroup = document.getElementById("hud-stats-group");
       const cardStrip = document.getElementById("card-stats-strip");
       const checkbox = document.getElementById("toggle-statistics");
 
       checkbox.checked = show;
+      cardStrip.classList.toggle("hidden", !show);
 
-      if (show) {
-        hudGroup.classList.remove("hidden");
-        hudGroup.classList.add("flex");
-        cardStrip.classList.remove("hidden");
-      } else {
-        hudGroup.classList.add("hidden");
-        hudGroup.classList.remove("flex");
-        cardStrip.classList.add("hidden");
-      }
       updateStudyHUD();
       updateCardStatsStrip();
     }
@@ -3265,7 +3519,7 @@
       }
 
       if (failedTargetId === currentCardId) {
-        nextEl.textContent = pendingFailedIntervalLabel || formatDurationMinutes(card.intradayIntervalMin || (20 / 60));
+        nextEl.textContent = formatDurationMinutes(card.intradayIntervalMin || (20 / 60));
         nextEl.className = "mono font-bold text-amber-300";
       } else {
         nextEl.textContent = predictNextRightIntervalLabel(card, now);
@@ -3275,6 +3529,7 @@
 
     function updateStudyHUD() {
       const now = Date.now();
+      const showStats = Boolean(store.settings.showStatistics);
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
       const knownDec = computeKnownCountriesDecimal(deckList, now);
@@ -3283,33 +3538,35 @@
       document.getElementById("count-new").textContent = counts.newCount;
       document.getElementById("count-due").textContent = counts.dueCount;
 
-      const newItem = document.getElementById("hud-new-item");
-      const lowestItem = document.getElementById("hud-lowest-item");
+      const knownWrap = document.getElementById("hud-known-wrap");
+      const newWrap = document.getElementById("hud-new-wrap");
+      const lowestWrap = document.getElementById("hud-lowest-wrap");
       const lowestValEl = document.getElementById("hud-lowest-val");
 
-      if (counts.newCount === 0 && deckList.length > 0) {
-        newItem.classList.add("hidden");
-        newItem.classList.remove("flex");
-        lowestItem.classList.remove("hidden");
-        lowestItem.classList.add("flex");
+      // 1. Known: visible ALWAYS (even when Statistics is OFF)
+      knownWrap.classList.remove("hidden");
+      knownWrap.classList.add("flex");
 
-        const lowest = getLowestRetentionInfo(deckList, now);
-        if (lowest) {
-          const pctStr = `${(lowest.value * 100).toFixed(1)}%`;
-          lowestValEl.textContent = pctStr;
-          lowestValEl.className = `mono font-bold ${getRetentionColorClass(lowest.value)}`;
-          lowestItem.title = `Lowest retention: ${lowest.entity.name} (${pctStr})`;
-        } else {
-          lowestValEl.textContent = "—";
-          lowestValEl.className = "mono font-bold text-slate-400";
-          lowestItem.title = "Lowest retention in this deck";
-        }
+      // 2. New: visible ONLY when Statistics is ON AND newCount > 0
+      const showNew = showStats && counts.newCount > 0;
+      newWrap.classList.toggle("hidden", !showNew);
+      newWrap.classList.toggle("flex", showNew);
+
+      // 3. Lowest Retention: visible ALWAYS when newCount === 0 and at least 1 card is studied (even when Statistics is OFF)
+      const lowest = counts.newCount === 0 && deckList.length > 0 ? getLowestRetentionInfo(deckList, now) : null;
+      if (lowest) {
+        const pctStr = `${(lowest.value * 100).toFixed(1)}%`;
+        lowestValEl.textContent = pctStr;
+        lowestValEl.className = `mono font-bold ${getRetentionColorClass(lowest.value)}`;
+        lowestWrap.title = `Lowest retention: ${lowest.entity.name} (${pctStr})`;
+        lowestWrap.classList.remove("hidden");
+        lowestWrap.classList.add("flex");
       } else {
-        newItem.classList.remove("hidden");
-        newItem.classList.add("flex");
-        lowestItem.classList.add("hidden");
-        lowestItem.classList.remove("flex");
+        lowestWrap.classList.add("hidden");
+        lowestWrap.classList.remove("flex");
       }
+
+      // 4. Due (#hud-due-wrap) stays ALWAYS visible
     }
 
     function showCaughtUpView() {
@@ -3435,12 +3692,10 @@
       updateTabButtonsUI();
 
       if (modeChanged || renderedMapMode !== tab) {
-        cancelPrevHighlightFade();
+        clearAllFades();
         failedTargetId = null;
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
-        prevHighlightId = null;
-        prevHighlightClass = null;
         lastAnsweredId = null;
         studyAheadMode = false;
         hideStatusPill();
@@ -3457,6 +3712,452 @@
       if (!card || card.state === "new") return "new";
       if (isCardDue(card, now, true, forcedDueSet)) return "due";
       return "scheduled";
+    }
+
+    /**
+     * Stats Tab Interactive Mastery Map (Retention or Stability Heatmap)
+     */
+    function getStatsMapStyle(card, isPin = false, now = Date.now()) {
+      if (!card || card.state === "new") {
+        return isPin
+          ? { fill: "rgba(100, 116, 139, 0.28)", stroke: "#475569" }
+          : { fill: "#1e293b", stroke: "#0f172a" };
+      }
+
+      const isCB = Boolean(store.settings.colorblindMode);
+      const desired = store.settings.desiredRetention || 0.90;
+
+      if (statsMapMetric === "stability") {
+        // 1. Red if wrong (lastRating === 1)
+        if (card.lastRating === 1) {
+          return { fill: "#ef4444", stroke: "#fca5a5" };
+        }
+
+        // 2. Mature / Mastered (> 21 days) -> Purple
+        if (card.state === "review" && card.stability > 21) {
+          return { fill: "#a855f7", stroke: "#e9d5ff" };
+        }
+
+        // 3. Between 1 and 21 days -> Yellow (#facc15) -> Lime (#84cc16) -> Green (#16a34a)
+        if (card.state === "review" && card.stability >= 1) {
+          const t = clamp((card.stability - 1) / 20, 0, 1);
+          const fill = t < 0.5
+            ? d3.interpolateRgb("#facc15", "#84cc16")(t * 2)
+            : d3.interpolateRgb("#84cc16", "#16a34a")((t - 0.5) * 2);
+          const stroke = d3.interpolateRgb("#fef08a", "#86efac")(t);
+          return { fill, stroke };
+        }
+
+        // 4. Within a day (< 1d intraday or review with stability < 1d) -> Light Blue (#7dd3fc) -> Medium Blue (#2563eb) -> Dark Blue (#1e3a8a)
+        const mins = card.state === "review"
+          ? Math.max(0.1, card.stability * 1440)
+          : Math.max(0.1, card.intradayStability || card.intradayIntervalMin || 1);
+        const t = clamp(Math.log1p(mins) / Math.log1p(1440), 0, 1);
+        const fill = t < 0.5
+          ? d3.interpolateRgb("#7dd3fc", "#2563eb")(t * 2)
+          : d3.interpolateRgb("#2563eb", "#1e3a8a")((t - 0.5) * 2);
+        const stroke = d3.interpolateRgb("#e0f2fe", "#93c5fd")(t);
+        return { fill, stroke };
+      }
+
+      // Retention metric: >= desired + 2% is green; desired + 2% down to desired - 20% scales green -> red
+      const r = getCardRetrievability(card, now);
+      if (r === null) {
+        return isPin
+          ? { fill: "rgba(100, 116, 139, 0.28)", stroke: "#475569" }
+          : { fill: "#1e293b", stroke: "#0f172a" };
+      }
+      const high = Math.min(1, desired + 0.02);
+      const low = Math.max(0, desired - 0.20);
+      const t = r >= high ? 1 : r <= low ? 0 : clamp((r - low) / Math.max(0.01, high - low), 0, 1);
+
+      let fill;
+      if (isCB) {
+        if (t >= 1) fill = "#0072b2";
+        else if (t < 0.5) fill = d3.interpolateRgb("#d55e00", "#f0e442")(t * 2);
+        else fill = d3.interpolateRgb("#f0e442", "#0072b2")((t - 0.5) * 2);
+      } else {
+        if (t >= 1) fill = "#22c55e";
+        else if (t < 0.5) fill = d3.interpolateRgb("#ef4444", "#facc15")(t * 2);
+        else fill = d3.interpolateRgb("#facc15", "#22c55e")((t - 0.5) * 2);
+      }
+      return { fill, stroke: "#0f172a" };
+    }
+
+    function updateStatsMapLegend() {
+      const badge = document.getElementById("stats-map-metric-badge");
+      const retLegend = document.getElementById("stats-legend-retention");
+      const stabLegend = document.getElementById("stats-legend-stability");
+      const bar = document.getElementById("stats-legend-bar");
+      const minEl = document.getElementById("stats-legend-min");
+      const maxEl = document.getElementById("stats-legend-max");
+      const scopeEl = document.getElementById("stats-map-scope-label");
+      if (!badge || !bar) return;
+
+      const isCB = Boolean(store.settings.colorblindMode);
+      const desired = store.settings.desiredRetention || 0.90;
+      const highPct = Math.round(Math.min(1, desired + 0.02) * 100);
+      const lowPct = Math.round(Math.max(0, desired - 0.20) * 100);
+
+      if (scopeEl) {
+        scopeEl.textContent = statsScope === "us"
+          ? "US States (50)"
+          : statsScope === "all"
+            ? "All World (195)"
+            : currentDeck === "All"
+              ? "World (All)"
+              : currentDeck;
+      }
+
+      if (statsMapMetric === "stability") {
+        badge.textContent = "Stability";
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30";
+        if (retLegend) retLegend.classList.add("hidden");
+        if (stabLegend) {
+          stabLegend.classList.remove("hidden");
+          stabLegend.classList.add("flex");
+        }
+      } else {
+        badge.textContent = "Retention";
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30";
+        if (stabLegend) {
+          stabLegend.classList.add("hidden");
+          stabLegend.classList.remove("flex");
+        }
+        if (retLegend) retLegend.classList.remove("hidden");
+        minEl.textContent = `≤${lowPct}%`;
+        maxEl.textContent = `≥${highPct}%`;
+        bar.style.background = isCB
+          ? "linear-gradient(to right, #d55e00, #f0e442 50%, #0072b2)"
+          : "linear-gradient(to right, #ef4444, #facc15 50%, #22c55e)";
+      }
+    }
+
+    function showStatsMapTooltip(entityId, event) {
+      const tooltip = document.getElementById("stats-map-tooltip");
+      const container = document.getElementById("stats-map-container");
+      const entity = ENTITY_BY_ID.get(entityId);
+      if (!tooltip || !container || !entity) return;
+
+      const now = Date.now();
+      const card = store.cards[entityId] || createNewCard(entityId);
+      const baseList = statsScope === "us"
+        ? US_STATES
+        : statsScope === "deck"
+          ? getDeckCountries(currentDeck)
+          : COUNTRIES;
+      const forcedDueSet = getBelowRetentionDueSet(baseList, now);
+      const status = getStatsCountryStatus(card, now, forcedDueSet);
+      const isForcedLowR = forcedDueSet.has(entityId) && card.due > now;
+
+      const badgeMap = {
+        new: { cls: "bg-sky-500/15 text-sky-300 border-sky-500/30", label: "New" },
+        due: { cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", label: isForcedLowR ? "Due · Low R" : "Due" },
+        scheduled: { cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", label: "Scheduled" }
+      };
+      const badge = badgeMap[status];
+
+      document.getElementById("smt-name").textContent = entity.name;
+      const badgeEl = document.getElementById("smt-badge");
+      badgeEl.textContent = badge.label;
+      badgeEl.className = `px-1.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.cls}`;
+
+      const r = getCardRetrievability(card, now);
+      const retEl = document.getElementById("smt-ret");
+      retEl.textContent = r === null ? "—" : `${(r * 100).toFixed(1)}%`;
+      retEl.className = `mono font-bold ${r === null ? "text-slate-500" : getRetentionColorClass(r)}`;
+
+      let stabText = "—";
+      if (card.state === "review" && card.stability > 0) {
+        stabText = `${card.stability.toFixed(1)}d`;
+      } else if ((card.state === "learning" || card.state === "relearning") && card.intradayStability > 0) {
+        stabText = formatDurationMinutes(card.intradayStability);
+      }
+      document.getElementById("smt-stab").textContent = stabText;
+
+      document.getElementById("smt-due").textContent = card.state === "new"
+        ? "Unseen"
+        : isForcedLowR
+          ? "Due now"
+          : formatRelativeDue(card.due, now);
+
+      tooltip.classList.remove("hidden");
+
+      const cRect = container.getBoundingClientRect();
+      const tRect = tooltip.getBoundingClientRect();
+      const relX = (event?.clientX ?? cRect.left + cRect.width / 2) - cRect.left;
+      const relY = (event?.clientY ?? cRect.top + cRect.height / 2) - cRect.top;
+
+      const left = clamp(relX + 12, 8, cRect.width - tRect.width - 8);
+      const top = clamp(relY - tRect.height - 10, 8, cRect.height - tRect.height - 8);
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    function hideStatsMapTooltip() {
+      const tooltip = document.getElementById("stats-map-tooltip");
+      if (tooltip) tooltip.classList.add("hidden");
+    }
+
+    function resetStatsMapZoom(animate = true) {
+      if (!statsMapSvg || !statsMapZoom || !statsMapProj) return;
+      const container = document.getElementById("stats-map-container");
+      const width = container?.clientWidth || 640;
+      const height = container?.clientHeight || 320;
+
+      let target = d3.zoomIdentity;
+      if (statsScope === "deck" && currentDeck !== "All") {
+        const view = REGION_VIEWS[currentDeck] || REGION_VIEWS["All"];
+        const pt = statsMapProj([view.lon, view.lat]);
+        if (pt) {
+          const k = view.k;
+          const tx = width / 2 - pt[0] * k;
+          const ty = height / 2 - pt[1] * k;
+          target = d3.zoomIdentity.translate(tx, ty).scale(k);
+        }
+      }
+
+      if (animate) {
+        statsMapSvg.transition().duration(450).call(statsMapZoom.transform, target);
+      } else {
+        statsMapSvg.call(statsMapZoom.transform, target);
+      }
+    }
+
+    function updateStatsMapPinRadii(k = 1) {
+      if (!statsMapGroup) return;
+      const pinRadius = clamp(3.8 / Math.pow(k, 0.78), 0.35, 4.2);
+      statsMapGroup.selectAll(".stats-map-pin").each(function (d) {
+        const el = d3.select(this);
+        el.attr("r", pinRadius);
+        const featRadius = d._statsFeatRadius || 0;
+        let fadeOpacity = 1;
+        if (featRadius > 0) {
+          const ratio = pinRadius / featRadius;
+          fadeOpacity = clamp((ratio - 0.65) / (1.15 - 0.65), 0, 1);
+        }
+        const isDimmed = el.classed("stats-dimmed");
+        el.style("opacity", isDimmed ? 0.12 * fadeOpacity : fadeOpacity);
+        el.classed("pin-zoom-hidden", fadeOpacity <= 0.05);
+      });
+    }
+
+    function updateStatsMapColors() {
+      if (!statsMapGroup) return;
+      const now = Date.now();
+      const isUs = statsScope === "us";
+      const isDeckScope = statsScope === "deck";
+
+      const colorize = (sel, isPin) => {
+        sel.each(function (d) {
+          const id = d._normId || d.id;
+          const entity = ENTITY_BY_ID.get(id);
+          const inScope = isUs
+            ? US_STATE_BY_ID.has(id)
+            : isDeckScope
+              ? isInDeck(entity, currentDeck)
+              : COUNTRY_BY_ID.has(id);
+
+          const el = d3.select(this);
+          el.classed("stats-dimmed", !inScope);
+          if (inScope) {
+            const card = store.cards[id];
+            const style = getStatsMapStyle(card, isPin, now);
+            el.style("fill", style.fill).style("stroke", style.stroke);
+          } else {
+            el.style("fill", null).style("stroke", null);
+          }
+        });
+      };
+
+      colorize(statsMapGroup.selectAll(".stats-map-path"), false);
+      colorize(statsMapGroup.selectAll(".stats-map-pin"), true);
+
+      const k = statsMapSvg && statsMapSvg.node() ? (d3.zoomTransform(statsMapSvg.node()).k || 1) : 1;
+      updateStatsMapPinRadii(k);
+    }
+
+    async function renderStatsMap(forceRebuild = false) {
+      const cardEl = document.getElementById("stats-map-card");
+      const container = document.getElementById("stats-map-container");
+      const loadingEl = document.getElementById("stats-map-loading");
+      if (!cardEl || !container) return;
+
+      cardEl.classList.toggle("hidden", !statsShowMap);
+      if (!statsShowMap) {
+        hideStatsMapTooltip();
+        return;
+      }
+
+      updateStatsMapLegend();
+
+      const targetMode = statsScope === "us" ? "us" : "world";
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 320;
+
+      // Ensure geometry is available (auto-fetch US or World if not yet loaded)
+      const needsData = targetMode === "us" ? !usFeatures : !worldFeatures;
+      if (needsData || !window.d3 || !window.topojson) {
+        loadingEl.classList.remove("hidden");
+        try {
+          await ensureGlobalLibrary("d3", [
+            "https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js",
+            "https://unpkg.com/d3@7/dist/d3.min.js",
+            "https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"
+          ]);
+          await ensureGlobalLibrary("topojson", [
+            "https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js",
+            "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js",
+            "https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"
+          ]);
+          if (targetMode === "us" && !usFeatures) {
+            const usData = await fetchUsTopoJson();
+            const geo = topojson.feature(usData, usData.objects.states);
+            usFeatureById.clear();
+            for (const f of geo.features) {
+              const normId = "US-" + String(f.id ?? "").padStart(2, "0");
+              f._normId = normId;
+              if (US_STATE_BY_ID.has(normId)) usFeatureById.set(normId, f);
+            }
+            usFeatures = geo.features;
+          } else if (targetMode === "world" && !worldFeatures) {
+            const worldData = await fetchWorldTopoJson();
+            const geo = topojson.feature(worldData, worldData.objects.countries);
+            worldFeatureById.clear();
+            for (const f of geo.features) {
+              const normId = String(f.id ?? "").padStart(3, "0");
+              if (normId && normId !== "000") {
+                f._normId = normId;
+                worldFeatureById.set(normId, f);
+              }
+            }
+            worldFeatures = geo.features;
+          }
+        } catch (err) {
+          console.warn("Stats map geometry load failed:", err);
+          loadingEl.classList.add("hidden");
+          return;
+        }
+        loadingEl.classList.add("hidden");
+      }
+
+      const needsRebuild = forceRebuild || statsMapRenderedMode !== targetMode || Math.abs(statsMapWidth - width) > 40 || !statsMapGroup;
+      if (needsRebuild) {
+        statsMapWidth = width;
+        statsMapRenderedMode = targetMode;
+
+        statsMapSvg = d3.select("#stats-map-svg");
+        statsMapSvg.selectAll("*").remove();
+        statsMapSvg.on("mouseleave", hideStatsMapTooltip);
+
+        statsMapGroup = statsMapSvg.append("g");
+
+        if (targetMode === "us") {
+          const stateFeatures = usFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
+          statsMapProj = d3.geoAlbersUsa().fitExtent([[12, 12], [width - 12, height - 12]], {
+            type: "FeatureCollection",
+            features: stateFeatures
+          });
+          statsMapPathGen = d3.geoPath(statsMapProj);
+
+          statsMapGroup.append("g")
+            .selectAll("path")
+            .data(stateFeatures, d => d._normId)
+            .join("path")
+            .attr("class", "stats-map-path")
+            .attr("d", statsMapPathGen)
+            .on("mousemove", (event, d) => showStatsMapTooltip(d._normId, event))
+            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d._normId, event); })
+            .on("mouseleave", hideStatsMapTooltip);
+
+          const pinStates = US_STATES.filter(s => s.isSmall);
+          for (const s of pinStates) {
+            s._statsFeatRadius = getFeatureEquivalentRadius(usFeatureById.get(s.id), statsMapPathGen, width);
+          }
+          statsMapGroup.append("g")
+            .selectAll("circle")
+            .data(pinStates, d => d.id)
+            .join("circle")
+            .attr("class", "stats-map-pin")
+            .attr("r", 4.2)
+            .attr("cx", d => {
+              const feat = usFeatureById.get(d.id);
+              const c = feat ? statsMapPathGen.centroid(feat) : statsMapProj([d.lon, d.lat]);
+              return c && Number.isFinite(c[0]) ? c[0] : -9999;
+            })
+            .attr("cy", d => {
+              const feat = usFeatureById.get(d.id);
+              const c = feat ? statsMapPathGen.centroid(feat) : statsMapProj([d.lon, d.lat]);
+              return c && Number.isFinite(c[1]) ? c[1] : -9999;
+            })
+            .on("mousemove", (event, d) => showStatsMapTooltip(d.id, event))
+            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
+            .on("mouseleave", hideStatsMapTooltip);
+        } else {
+          statsMapProj = d3.geoNaturalEarth1().fitExtent([[10, 10], [width - 10, height - 10]], { type: "Sphere" });
+          statsMapPathGen = d3.geoPath(statsMapProj);
+
+          statsMapGroup.append("path")
+            .datum({ type: "Sphere" })
+            .attr("class", "sphere")
+            .attr("d", statsMapPathGen);
+
+          const neutralFeats = worldFeatures.filter(f => !COUNTRY_BY_ID.has(f._normId) && f._normId !== "010");
+          statsMapGroup.append("g")
+            .selectAll("path")
+            .data(neutralFeats)
+            .join("path")
+            .attr("class", "stats-map-path stats-dimmed")
+            .attr("d", statsMapPathGen);
+
+          const sovFeats = worldFeatures.filter(f => COUNTRY_BY_ID.has(f._normId));
+          statsMapGroup.append("g")
+            .selectAll("path")
+            .data(sovFeats, d => d._normId)
+            .join("path")
+            .attr("class", "stats-map-path")
+            .attr("d", statsMapPathGen)
+            .on("mousemove", (event, d) => showStatsMapTooltip(d._normId, event))
+            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d._normId, event); })
+            .on("mouseleave", hideStatsMapTooltip);
+
+          const pinCountries = COUNTRIES.filter(c => c.isSmall || !worldFeatureById.has(c.id));
+          for (const c of pinCountries) {
+            c._statsFeatRadius = getFeatureEquivalentRadius(worldFeatureById.get(c.id), statsMapPathGen, width);
+          }
+          statsMapGroup.append("g")
+            .selectAll("circle")
+            .data(pinCountries, d => d.id)
+            .join("circle")
+            .attr("class", "stats-map-pin")
+            .attr("r", 3.6)
+            .attr("cx", d => {
+              const p = statsMapProj([d.lon, d.lat]);
+              return p ? p[0] : -9999;
+            })
+            .attr("cy", d => {
+              const p = statsMapProj([d.lon, d.lat]);
+              return p ? p[1] : -9999;
+            })
+            .on("mousemove", (event, d) => showStatsMapTooltip(d.id, event))
+            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
+            .on("mouseleave", hideStatsMapTooltip);
+        }
+
+        statsMapZoom = d3.zoom()
+          .scaleExtent([0.9, 18])
+          .on("zoom", event => {
+            statsMapGroup.attr("transform", event.transform);
+            updateStatsMapPinRadii(event.transform.k || 1);
+          });
+
+        statsMapSvg.call(statsMapZoom);
+        resetStatsMapZoom(false);
+        const initK = statsMapSvg.node() ? (d3.zoomTransform(statsMapSvg.node()).k || 1) : 1;
+        updateStatsMapPinRadii(initK);
+      }
+
+      updateStatsMapColors();
     }
 
     function renderStatsTab() {
@@ -3508,6 +4209,9 @@
       document.getElementById("kpi-known").textContent = `${knownDec.toFixed(2)} / ${baseList.length}`;
       document.getElementById("kpi-due").textContent = dueCount;
       document.getElementById("kpi-scheduled").textContent = scheduledCount;
+
+      // Refresh Mastery Map colors & scope framing
+      renderStatsMap(false);
 
       // Transform 2nd KPI card from "New" to "Lowest Retention" when all items have been added
       const kpiSecondLabel = document.getElementById("kpi-second-label");
@@ -3738,7 +4442,7 @@
           if (!parsed || typeof parsed.cards !== "object") {
             throw new Error("Invalid backup structure");
           }
-          cancelPrevHighlightFade();
+          clearAllFades();
           pendingFailedIntervalLabel = null;
           store = sanitizeStoreObject(parsed);
           saveStore({ immediateCloudSync: true });
@@ -3763,7 +4467,7 @@
     }
 
     function resetAllProgress() {
-      cancelPrevHighlightFade();
+      clearAllFades();
       const keepStatsToggle = store.settings.showStatistics;
       const keepColorblind = store.settings.colorblindMode;
       const keepIntradayMode = store.settings.intradayMode;
@@ -3785,8 +4489,6 @@
       failedTargetId = null;
       pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
-      prevHighlightId = null;
-      prevHighlightClass = null;
       lastAnsweredId = null;
       studyAheadMode = false;
 
@@ -3806,7 +4508,7 @@
       const deckSelect = document.getElementById("deck-select");
       deckSelect.value = currentDeck;
       deckSelect.addEventListener("change", () => {
-        cancelPrevHighlightFade();
+        clearAllFades();
         currentDeck = deckSelect.value;
         store.settings.selectedDeck = currentDeck;
         saveStore();
@@ -3814,8 +4516,6 @@
         failedTargetId = null;
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
-        prevHighlightId = null;
-        prevHighlightClass = null;
         studyAheadMode = false;
         hideStatusPill();
         hideReviewPopup();
@@ -3868,16 +4568,38 @@
         statsScope = "deck";
         updateStatsScopeButtonsUI();
         renderStatsTab();
+        if (statsShowMap) resetStatsMapZoom(true);
       });
       document.getElementById("stats-scope-all").addEventListener("click", () => {
         statsScope = "all";
         updateStatsScopeButtonsUI();
         renderStatsTab();
+        if (statsShowMap) resetStatsMapZoom(true);
       });
       document.getElementById("stats-scope-us").addEventListener("click", () => {
         statsScope = "us";
         updateStatsScopeButtonsUI();
         renderStatsTab();
+      });
+
+      // Stats Mastery Map Checkboxes & Reset Zoom
+      const showMapToggle = document.getElementById("stats-show-map-toggle");
+      showMapToggle.checked = statsShowMap;
+      showMapToggle.addEventListener("change", e => {
+        statsShowMap = e.target.checked;
+        renderStatsMap(false);
+      });
+
+      const stabilityToggle = document.getElementById("stats-map-stability-toggle");
+      stabilityToggle.checked = statsMapMetric === "stability";
+      stabilityToggle.addEventListener("change", e => {
+        statsMapMetric = e.target.checked ? "stability" : "retention";
+        updateStatsMapLegend();
+        updateStatsMapColors();
+      });
+
+      document.getElementById("btn-stats-map-reset").addEventListener("click", () => {
+        resetStatsMapZoom(true);
       });
 
       // Stats Search
@@ -4112,6 +4834,10 @@
         store.settings.colorblindMode = e.target.checked;
         applyColorblindMode();
         saveStore();
+        if (activeTab === "stats" && statsShowMap) {
+          updateStatsMapLegend();
+          updateStatsMapColors();
+        }
       });
 
       // Export / Import / Reset
