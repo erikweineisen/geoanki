@@ -1781,7 +1781,10 @@
           card.state = "relearning";
         } else {
           card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(1), 1);
-          card.stability = Math.max(0.25, (card.stability || 0.4) * 0.85);
+          const baseStab = prevState === "learning"
+            ? Math.min(1.0, card.stability || 0.4)
+            : (card.stability || 0.4);
+          card.stability = Math.max(0.25, baseStab * 0.85);
           if (prevRating !== 1) {
             card.lapses = (card.lapses || 0) + 1;
           }
@@ -1812,7 +1815,8 @@
       // RIGHT (rating === 3)
       if (prevState === "new") {
         card.difficulty = fsrsInitDifficulty(3);
-        card.stability = 1.0;
+        // Authentic Anki FSRS-5 initial stability for first-try Good (FSRS_W[2] = 3.173d -> ~3d, fuzzed 2-4d at 90% DR)
+        card.stability = fsrsInitStability(3);
         card.hadIntradayMiss = false;
         card.consecutiveMisses = 0;
         card.intradayReps = 1;
@@ -1876,12 +1880,15 @@
             return scheduleIntraday(earlyMin, false);
           }
 
+          const wasCleanFirstTry = !card.hadIntradayMiss && card.lapses === 0;
           card.state = "review";
           card.hadIntradayMiss = false;
           card.intradayStepIndex = 0;
           card.intradayStability = 0;
           card.intradayIntervalMin = 0;
-          if (card.lapses === 0) {
+          if (wasCleanFirstTry) {
+            card.stability = Math.max(fsrsInitStability(3), card.stability || 0);
+          } else if (card.lapses === 0) {
             card.stability = Math.max(1.0, card.stability || 1.0);
           } else {
             card.stability = clamp(card.stability || 1.0, 0.5, 30);
@@ -1942,14 +1949,14 @@
           };
         }
 
-        // Clean card path (never missed): graduate to FSRS 1d+ once the ~10m confirmation step elapses
-        if (waitedFullStep && plannedMin >= 6) {
+        // Clean card path (never missed): graduate to authentic FSRS-5 (~3d, fuzzed 2-4d at 90% DR) once confirmation elapses
+        if ((waitedFullStep || elapsedMin >= 10) && plannedMin >= 6) {
           card.state = "review";
           card.hadIntradayMiss = false;
           card.intradayStepIndex = 0;
           card.intradayStability = 0;
           card.intradayIntervalMin = 0;
-          card.stability = Math.max(1.0, card.stability || 1.0);
+          card.stability = Math.max(fsrsInitStability(3), card.stability || 0);
 
           const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
           const intervalDays = applyFuzz(rawDays, useFuzz);
@@ -2288,6 +2295,9 @@
       appId: "1:290206484615:web:1d33e5608082c4ff62d022"
     };
 
+    const CLOUD_SYNC_DEBOUNCE_MS = 60000;  // 60s idle delay before auto-syncing (reduced Firestore writes)
+    const CLOUD_SYNC_MAX_WAIT_MS = 300000; // 5m max batch window during continuous study sessions
+
     const fb = {
       available: false,
       app: null,
@@ -2296,10 +2306,12 @@
       authMod: null,
       fsMod: null,
       user: null,
-      syncStatus: "idle", // "idle" | "saving" | "synced" | "offline" | "error"
+      syncStatus: "idle", // "idle" | "pending" | "saving" | "synced" | "offline" | "error"
       lastSyncedAt: 0,
       dirty: false,
+      syncing: false,
       debounceTimer: null,
+      maxWaitTimer: null,
       pendingNewAccountTransfer: false
     };
 
@@ -2380,6 +2392,7 @@
 
       const statusConfig = {
         synced:  { dot: "bg-emerald-400", text: "Synced" },
+        pending: { dot: "bg-amber-400", text: "Pending sync" },
         saving:  { dot: "bg-amber-400 animate-pulse", text: "Saving..." },
         offline: { dot: "bg-slate-400", text: "Offline" },
         error:   { dot: "bg-rose-400", text: "Sync error" },
@@ -2409,15 +2422,35 @@
       updateAccountUI();
     }
 
+    function clearCloudSyncTimers() {
+      if (fb.debounceTimer) {
+        clearTimeout(fb.debounceTimer);
+        fb.debounceTimer = null;
+      }
+      if (fb.maxWaitTimer) {
+        clearTimeout(fb.maxWaitTimer);
+        fb.maxWaitTimer = null;
+      }
+    }
+
     function scheduleDebouncedCloudSync() {
       if (!fb.available || !fb.user) return;
       fb.dirty = true;
-      setSyncStatus("saving");
+      if (fb.syncStatus !== "pending" && fb.syncStatus !== "saving") {
+        setSyncStatus("pending");
+      }
       if (fb.debounceTimer) clearTimeout(fb.debounceTimer);
       fb.debounceTimer = setTimeout(() => {
         fb.debounceTimer = null;
         flushCloudSyncNow();
-      }, 10000);
+      }, CLOUD_SYNC_DEBOUNCE_MS);
+
+      if (!fb.maxWaitTimer) {
+        fb.maxWaitTimer = setTimeout(() => {
+          fb.maxWaitTimer = null;
+          if (fb.dirty) flushCloudSyncNow();
+        }, CLOUD_SYNC_MAX_WAIT_MS);
+      }
     }
 
     function buildCloudPayload() {
@@ -2432,27 +2465,33 @@
     }
 
     async function flushCloudSyncNow() {
-      if (!fb.available || !fb.user || !fb.db || !fb.fsMod) return;
-      if (fb.debounceTimer) {
-        clearTimeout(fb.debounceTimer);
-        fb.debounceTimer = null;
-      }
+      if (!fb.available || !fb.user || !fb.db || !fb.fsMod || fb.syncing) return;
+      clearCloudSyncTimers();
       if (!navigator.onLine) {
         setSyncStatus("offline");
         return;
       }
 
+      fb.syncing = true;
+      fb.dirty = false;
       setSyncStatus("saving");
       try {
         const docRef = fb.fsMod.doc(fb.db, "users", fb.user.uid, "sync", "state");
         await fb.fsMod.setDoc(docRef, buildCloudPayload());
-        fb.dirty = false;
         fb.lastSyncedAt = Date.now();
         try { localStorage.setItem(LAST_UID_KEY, fb.user.uid); } catch (_) {}
-        setSyncStatus("synced");
+        if (fb.dirty) {
+          // New local edits arrived while the write was in flight; schedule the next batched sync
+          scheduleDebouncedCloudSync();
+        } else {
+          setSyncStatus("synced");
+        }
       } catch (err) {
+        fb.dirty = true;
         console.warn("Firestore sync write failed:", err);
         setSyncStatus(navigator.onLine ? "error" : "offline", err?.message || "Could not save to cloud.");
+      } finally {
+        fb.syncing = false;
       }
     }
 
@@ -2581,10 +2620,8 @@
           } else {
             fb.user = null;
             fb.dirty = false;
-            if (fb.debounceTimer) {
-              clearTimeout(fb.debounceTimer);
-              fb.debounceTimer = null;
-            }
+            fb.syncing = false;
+            clearCloudSyncTimers();
             setSyncStatus("idle");
           }
         });
@@ -5019,11 +5056,14 @@
         }
       });
 
-      // Flush pending cloud sync when tab goes hidden
+      // Flush pending cloud sync when tab goes hidden or page closes
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden" && fb.dirty) {
           flushCloudSyncNow();
         }
+      });
+      window.addEventListener("pagehide", () => {
+        if (fb.dirty) flushCloudSyncNow();
       });
       window.addEventListener("online", () => {
         if (fb.user && fb.dirty) flushCloudSyncNow();
