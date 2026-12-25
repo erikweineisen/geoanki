@@ -454,13 +454,24 @@
         </div>
       </div>
 
-      <!-- Right: Prominent Statistics Checkbox + Settings Gear -->
+      <!-- Right: Statistics Checkbox + Account / Sign In + Settings Gear -->
       <div class="flex items-center gap-2">
         <label class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition select-none">
           <input id="toggle-statistics" type="checkbox"
             class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
           <span class="text-xs sm:text-sm font-semibold text-slate-200">Statistics</span>
         </label>
+
+        <!-- Account / Cloud Sync Button -->
+        <button id="btn-auth"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 text-xs sm:text-sm font-semibold transition cursor-pointer"
+          title="Account &amp; Cloud Sync">
+          <svg id="btn-auth-icon" class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+          <span id="btn-auth-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="btn-auth-label" class="max-w-[96px] truncate">Sign In</span>
+        </button>
 
         <button id="btn-settings" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 transition cursor-pointer" title="Settings & Backup">
           <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -474,6 +485,105 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-20 right-4 z-50 hidden glass px-4 py-2.5 rounded-xl text-sm font-medium text-white border-sky-400/40 shadow-xl"></div>
+
+  <!-- ACCOUNT & CLOUD SYNC MODAL -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-md rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-extrabold text-white">Account &amp; Cloud Sync</h2>
+        <button data-close-modal="auth-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Inline Error Banner -->
+      <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-medium text-rose-200"></div>
+
+      <!-- Signed-Out View -->
+      <div id="auth-signed-out" class="space-y-4">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Sign in to back up your FSRS progress and sync across devices. Playing without an account always works locally.
+        </p>
+
+        <!-- Primary Google Sign-In Button -->
+        <button id="btn-google-signin" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 shadow-sm transition cursor-pointer disabled:opacity-50">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.57.38-2.29V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.1z"/>
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3">
+          <div class="h-px flex-1 bg-slate-700/70"></div>
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">or simple username</span>
+          <div class="h-px flex-1 bg-slate-700/70"></div>
+        </div>
+
+        <!-- Mode Toggle Tabs -->
+        <div class="grid grid-cols-2 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-xs font-bold">
+          <button id="auth-tab-signin" type="button" class="py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">Sign In</button>
+          <button id="auth-tab-signup" type="button" class="py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Create Account</button>
+        </div>
+
+        <!-- Username + Password Form -->
+        <form id="auth-username-form" class="space-y-3" novalidate>
+          <div>
+            <label for="auth-username" class="block text-xs font-semibold text-slate-300 mb-1">Username</label>
+            <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. erik_geo"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+          </div>
+          <button id="btn-username-submit" type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer disabled:opacity-50">
+            Sign In
+          </button>
+        </form>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed text-center">
+          Username accounts don't require an email address. Use <span class="text-slate-300 font-semibold">Continue with Google</span> if you want automatic password recovery.
+        </p>
+      </div>
+
+      <!-- Signed-In View -->
+      <div id="auth-signed-in" class="hidden space-y-4">
+        <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="auth-user-name" class="text-base font-extrabold text-white truncate">—</div>
+            <div id="auth-user-provider" class="text-xs text-slate-400 mt-0.5">Signed in</div>
+          </div>
+          <span id="auth-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+            <span id="auth-sync-badge-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="auth-sync-badge-text">Synced</span>
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <span>Last synced</span>
+          <span id="auth-last-synced" class="mono text-slate-200 font-semibold">Not yet</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-sync-now" type="button"
+            class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-50">
+            Sync Now
+          </button>
+          <button id="btn-sign-out" type="button"
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition cursor-pointer disabled:opacity-50">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- SETTINGS & BACKUP MODAL -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
@@ -941,7 +1051,10 @@
 
     const STORAGE_KEY = "geoanki_fsrs_v4_state";
     const LEGACY_KEYS = ["geoanki_fsrs_v3_state", "geoanki_fsrs_v2_state"];
+    const LAST_UID_KEY = "geoanki_last_uid";
     const MAX_REVLOG_ENTRIES = 10000;
+    const MAX_CLOUD_REVLOG = 4000;
+    const SYNC_DEBOUNCE_MS = 10000;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1459,6 +1572,31 @@
         .slice(-MAX_REVLOG_ENTRIES);
     }
 
+    function sanitizeStoreObject(parsed, fallbackSettings = null) {
+      const def = createDefaultStore();
+      const baseSettings = fallbackSettings || def.settings;
+      if (!parsed || typeof parsed !== "object") return createDefaultStore();
+      return {
+        version: 4,
+        cards: sanitizeCardsMap(parsed.cards),
+        revlog: sanitizeRevlog(parsed.revlog),
+        settings: {
+          desiredRetention: clamp(Number(parsed.settings?.desiredRetention) || baseSettings.desiredRetention, 0.75, 0.97),
+          learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? baseSettings.learnAheadMin), 0, 120),
+          dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
+          enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
+          colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
+          showStatistics: parsed.settings?.showStatistics !== undefined ? Boolean(parsed.settings.showStatistics) : baseSettings.showStatistics,
+          selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : baseSettings.selectedDeck,
+          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : (parsed.settings?.activeMapMode === "world" ? "world" : baseSettings.activeMapMode)
+        },
+        stats: {
+          totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
+          totalCorrect: Math.max(0, Number(parsed.stats?.totalCorrect) || 0)
+        }
+      };
+    }
+
     function loadStore() {
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -1472,33 +1610,14 @@
           }
         }
         if (!raw) return createDefaultStore();
-        const parsed = JSON.parse(raw);
-        return {
-          version: 4,
-          cards: sanitizeCardsMap(parsed.cards),
-          revlog: sanitizeRevlog(parsed.revlog),
-          settings: {
-            desiredRetention: clamp(Number(parsed.settings?.desiredRetention) || 0.90, 0.75, 0.97),
-            learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? 0), 0, 120),
-            dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? 4, 10) || 0, 0, 6),
-            enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : true,
-            colorblindMode: Boolean(parsed.settings?.colorblindMode),
-            showStatistics: Boolean(parsed.settings?.showStatistics),
-            selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : "All",
-            activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world"
-          },
-          stats: {
-            totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
-            totalCorrect: Math.max(0, Number(parsed.stats?.totalCorrect) || 0)
-          }
-        };
+        return sanitizeStoreObject(JSON.parse(raw));
       } catch (err) {
         console.warn("Could not load GeoAnki state, resetting defaults:", err);
         return createDefaultStore();
       }
     }
 
-    function saveStore() {
+    function saveStore(options = {}) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
       } catch (err) {
@@ -1507,10 +1626,15 @@
           store.revlog = store.revlog.slice(-Math.floor(store.revlog.length / 2));
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-            return;
           } catch (_) { /* fall through */ }
+        } else {
+          console.warn("Could not save GeoAnki state:", err);
         }
-        console.warn("Could not save GeoAnki state:", err);
+      }
+
+      // Schedule debounced Firestore cloud write when signed in (unless suppressed during cloud pull)
+      if (!options.skipCloudSync) {
+        scheduleCloudSync(Boolean(options.immediateCloudSync));
       }
     }
 
@@ -2921,7 +3045,517 @@
     }
 
     /*************************************************************************
-     * 9. SETTINGS, JSON EXPORT / IMPORT & EVENT BINDINGS
+     * 9. FIREBASE AUTHENTICATION (GOOGLE + SIMPLE USERNAME) & CLOUD SYNC
+     *    - Dynamically imports Firebase v11 modular SDK inside try/catch
+     *    - Never blocks or breaks localStorage play if offline/sandboxed
+     *    - Debounces Firestore writes (10s) to stay well under 20k writes/day
+     *************************************************************************/
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB99t2XXvrbDR2GVVRDW3lNA-2SHuYJ3Cc",
+      authDomain: "geoanki-e5686.firebaseapp.com",
+      projectId: "geoanki-e5686",
+      storageBucket: "geoanki-e5686.firebasestorage.app",
+      messagingSenderId: "290206484615",
+      appId: "1:290206484615:web:1d33e5608082c4ff62d022"
+    };
+
+    const USERNAME_EMAIL_DOMAIN = "@geoanki.app";
+
+    let fbReady = false;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbModAuth = null;
+    let fbModFirestore = null;
+    let currentUser = null;
+    let authFormMode = "signin"; // "signin" | "signup"
+    let syncStatus = "idle";     // "idle" | "synced" | "saving" | "offline" | "error"
+    let syncDirty = false;
+    let syncDebounceTimer = null;
+    let syncInFlight = false;
+    let lastSyncedAt = 0;
+
+    function getUserDisplayLabel(user) {
+      if (!user) return "Sign In";
+      if (user.displayName && user.displayName.trim()) {
+        return user.displayName.trim();
+      }
+      if (user.email) {
+        if (user.email.endsWith(USERNAME_EMAIL_DOMAIN)) {
+          return user.email.slice(0, -USERNAME_EMAIL_DOMAIN.length);
+        }
+        return user.email.split("@")[0];
+      }
+      return "Account";
+    }
+
+    function getUserProviderLabel(user) {
+      if (!user) return "";
+      const providers = Array.isArray(user.providerData) ? user.providerData.map(p => p.providerId) : [];
+      if (providers.includes("google.com")) {
+        return user.email ? `Google · ${user.email}` : "Signed in with Google";
+      }
+      return "Simple Username account";
+    }
+
+    function mapFirebaseError(err) {
+      const code = err?.code || "";
+      switch (code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+          return "Incorrect username or password.";
+        case "auth/email-already-in-use":
+          return "That username is already taken. Try another or switch to Sign In.";
+        case "auth/weak-password":
+          return "Password must be at least 6 characters.";
+        case "auth/invalid-email":
+          return "Username can only contain letters, numbers, underscores, dots, or hyphens.";
+        case "auth/unauthorized-domain":
+          return "Google Sign-In works on your live site domain (geoanki.erik-weineisen.workers.dev).";
+        case "auth/popup-closed-by-user":
+          return "Sign-in popup was closed before finishing.";
+        case "auth/popup-blocked":
+          return "Popup was blocked by your browser. Allow popups for this site and try again.";
+        case "auth/network-request-failed":
+          return "Network error — check your internet connection and try again.";
+        case "auth/too-many-requests":
+          return "Too many attempts. Please wait a moment and try again.";
+        default:
+          return err?.message || "Something went wrong. Please try again.";
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("auth-error");
+      if (!el) return;
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    function setAuthFormMode(mode) {
+      authFormMode = mode === "signup" ? "signup" : "signin";
+      const tabSignin = document.getElementById("auth-tab-signin");
+      const tabSignup = document.getElementById("auth-tab-signup");
+      const submitBtn = document.getElementById("btn-username-submit");
+      const passInput = document.getElementById("auth-password");
+
+      const activeCls = "py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleCls = "py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+
+      tabSignin.className = authFormMode === "signin" ? activeCls : idleCls;
+      tabSignup.className = authFormMode === "signup" ? activeCls : idleCls;
+      submitBtn.textContent = authFormMode === "signup" ? "Create Account" : "Sign In";
+      passInput.autocomplete = authFormMode === "signup" ? "new-password" : "current-password";
+      showAuthError("");
+    }
+
+    function updateAuthUI() {
+      const btnIcon = document.getElementById("btn-auth-icon");
+      const btnDot = document.getElementById("btn-auth-dot");
+      const btnLabel = document.getElementById("btn-auth-label");
+      const signedOutView = document.getElementById("auth-signed-out");
+      const signedInView = document.getElementById("auth-signed-in");
+
+      if (!currentUser) {
+        btnIcon.classList.remove("hidden");
+        btnDot.classList.add("hidden");
+        btnLabel.textContent = "Sign In";
+        signedOutView.classList.remove("hidden");
+        signedInView.classList.add("hidden");
+        return;
+      }
+
+      const displayName = getUserDisplayLabel(currentUser);
+      btnIcon.classList.add("hidden");
+      btnDot.classList.remove("hidden");
+      btnLabel.textContent = displayName;
+
+      signedOutView.classList.add("hidden");
+      signedInView.classList.remove("hidden");
+      document.getElementById("auth-user-name").textContent = displayName;
+      document.getElementById("auth-user-provider").textContent = getUserProviderLabel(currentUser);
+
+      // Sync status indicator (header dot + modal badge)
+      const badge = document.getElementById("auth-sync-badge");
+      const badgeDot = document.getElementById("auth-sync-badge-dot");
+      const badgeText = document.getElementById("auth-sync-badge-text");
+
+      const status = !navigator.onLine ? "offline" : syncStatus;
+      if (status === "saving") {
+        btnDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+        badgeText.textContent = "Saving...";
+      } else if (status === "offline") {
+        btnDot.className = "w-2 h-2 rounded-full bg-slate-400 shrink-0";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/60 shrink-0";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-slate-400";
+        badgeText.textContent = "Offline";
+      } else if (status === "error") {
+        btnDot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
+        badgeText.textContent = "Sync Error";
+      } else {
+        btnDot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+        badgeText.textContent = "Synced";
+      }
+
+      const lastSyncedEl = document.getElementById("auth-last-synced");
+      if (lastSyncedAt > 0) {
+        lastSyncedEl.textContent = new Date(lastSyncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      } else {
+        lastSyncedEl.textContent = "Not yet";
+      }
+    }
+
+    function mergeStores(localStore, cloudStore) {
+      const mergedCards = {};
+      const allIds = new Set([
+        ...Object.keys(localStore.cards || {}),
+        ...Object.keys(cloudStore.cards || {})
+      ]);
+
+      for (const id of allIds) {
+        if (!ENTITY_BY_ID.has(id)) continue;
+        const a = localStore.cards?.[id];
+        const b = cloudStore.cards?.[id];
+        if (a && !b) {
+          mergedCards[id] = { ...a };
+        } else if (b && !a) {
+          mergedCards[id] = { ...b };
+        } else if (a && b) {
+          const aTime = Number(a.lastReview) || 0;
+          const bTime = Number(b.lastReview) || 0;
+          if (aTime > bTime) {
+            mergedCards[id] = { ...a };
+          } else if (bTime > aTime) {
+            mergedCards[id] = { ...b };
+          } else {
+            mergedCards[id] = (a.reps || 0) >= (b.reps || 0) ? { ...a } : { ...b };
+          }
+        }
+      }
+
+      // Deduplicate revlog entries by id (fallback: ts-cardId-rating)
+      const revMap = new Map();
+      const combinedRevlog = [...(cloudStore.revlog || []), ...(localStore.revlog || [])];
+      for (const entry of combinedRevlog) {
+        if (!entry || typeof entry !== "object" || !ENTITY_BY_ID.has(entry.cardId)) continue;
+        const key = entry.id || `${entry.ts}-${entry.cardId}-${entry.rating}`;
+        if (!revMap.has(key)) {
+          revMap.set(key, entry);
+        }
+      }
+      const mergedRevlog = Array.from(revMap.values())
+        .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0))
+        .slice(-MAX_REVLOG_ENTRIES);
+
+      return {
+        version: 4,
+        cards: mergedCards,
+        revlog: mergedRevlog,
+        settings: {
+          ...createDefaultStore().settings,
+          ...(cloudStore.settings || {}),
+          ...(localStore.settings || {})
+        },
+        stats: {
+          totalReviews: Math.max(Number(localStore.stats?.totalReviews) || 0, Number(cloudStore.stats?.totalReviews) || 0),
+          totalCorrect: Math.max(Number(localStore.stats?.totalCorrect) || 0, Number(cloudStore.stats?.totalCorrect) || 0)
+        }
+      };
+    }
+
+    function buildCloudPayload() {
+      return {
+        version: 4,
+        updatedAt: Date.now(),
+        cards: store.cards || {},
+        revlog: Array.isArray(store.revlog) ? store.revlog.slice(-MAX_CLOUD_REVLOG) : [],
+        settings: store.settings || createDefaultStore().settings,
+        stats: store.stats || { totalReviews: 0, totalCorrect: 0 }
+      };
+    }
+
+    function scheduleCloudSync(immediate = false) {
+      if (!fbReady || !currentUser) return;
+      syncDirty = true;
+
+      if (!navigator.onLine) {
+        syncStatus = "offline";
+        updateAuthUI();
+        return;
+      }
+
+      syncStatus = "saving";
+      updateAuthUI();
+
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+      }
+
+      if (immediate) {
+        flushCloudSync();
+      } else {
+        syncDebounceTimer = setTimeout(() => {
+          syncDebounceTimer = null;
+          flushCloudSync();
+        }, SYNC_DEBOUNCE_MS);
+      }
+    }
+
+    async function flushCloudSync() {
+      if (!fbReady || !currentUser || !fbDb || !fbModFirestore) return false;
+      if (!navigator.onLine) {
+        syncStatus = "offline";
+        updateAuthUI();
+        return false;
+      }
+      if (syncInFlight) return false;
+
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+      }
+
+      syncInFlight = true;
+      syncStatus = "saving";
+      updateAuthUI();
+
+      try {
+        const ref = fbModFirestore.doc(fbDb, "users", currentUser.uid, "sync", "state");
+        await fbModFirestore.setDoc(ref, buildCloudPayload());
+        syncDirty = false;
+        syncStatus = "synced";
+        lastSyncedAt = Date.now();
+        updateAuthUI();
+        return true;
+      } catch (err) {
+        console.warn("Firestore sync write failed:", err);
+        syncStatus = navigator.onLine ? "error" : "offline";
+        updateAuthUI();
+        return false;
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    async function pullAndMergeCloudState(user, options = {}) {
+      if (!fbReady || !user || !fbDb || !fbModFirestore) return;
+      if (!navigator.onLine) {
+        syncStatus = "offline";
+        updateAuthUI();
+        return;
+      }
+
+      syncStatus = "saving";
+      updateAuthUI();
+
+      try {
+        const ref = fbModFirestore.doc(fbDb, "users", user.uid, "sync", "state");
+        const snap = await fbModFirestore.getDoc(ref);
+        const lastUid = localStorage.getItem(LAST_UID_KEY);
+        const isDifferentUser = Boolean(lastUid && lastUid !== user.uid);
+
+        if (snap.exists()) {
+          const cloudStore = sanitizeStoreObject(snap.data(), store.settings);
+          if (isDifferentUser) {
+            // Different user signed in on this browser: load their cloud state cleanly without leaking previous user's local cards
+            store = cloudStore;
+          } else {
+            // Same user or guest signing in for the first time: merge local + cloud cleanly
+            store = mergeStores(store, cloudStore);
+          }
+
+          saveStore({ skipCloudSync: true });
+          localStorage.setItem(LAST_UID_KEY, user.uid);
+
+          // Apply synced settings & refresh UI
+          currentDeck = REGION_VIEWS[store.settings.selectedDeck] ? store.settings.selectedDeck : "All";
+          activeMapMode = store.settings.activeMapMode === "us" ? "us" : "world";
+          document.getElementById("deck-select").value = currentDeck;
+          undoStack = [];
+          syncSettingsUI();
+          applyStatisticsVisibility();
+          updateTabButtonsUI();
+          updatePromptCard();
+          updateStudyHUD();
+          updateMapVisuals();
+          if (activeTab === "stats") renderStatsTab();
+
+          // Push merged state back so cloud has any newly merged local progress
+          if (!isDifferentUser) {
+            await fbModFirestore.setDoc(ref, buildCloudPayload());
+          }
+        } else {
+          // Brand-new cloud account: if switching from a different user, start clean; otherwise upload local progress
+          if (isDifferentUser) {
+            store = createDefaultStore();
+            saveStore({ skipCloudSync: true });
+            currentDeck = store.settings.selectedDeck;
+            activeMapMode = store.settings.activeMapMode;
+            document.getElementById("deck-select").value = currentDeck;
+            undoStack = [];
+            syncSettingsUI();
+            applyStatisticsVisibility();
+            updateTabButtonsUI();
+            startNextCard();
+            if (activeTab === "stats") renderStatsTab();
+          }
+          localStorage.setItem(LAST_UID_KEY, user.uid);
+          await fbModFirestore.setDoc(ref, buildCloudPayload());
+        }
+
+        syncDirty = false;
+        syncStatus = "synced";
+        lastSyncedAt = Date.now();
+        updateAuthUI();
+        if (options.showToastOnSuccess) {
+          showToast("Synced with cloud");
+        }
+      } catch (err) {
+        console.warn("Firestore pull/merge failed:", err);
+        syncStatus = navigator.onLine ? "error" : "offline";
+        updateAuthUI();
+        if (options.showToastOnSuccess) {
+          showToast("Sync failed — check connection");
+        }
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      showAuthError("");
+      if (!fbReady || !fbAuth || !fbModAuth) {
+        showAuthError("Cloud sync is unavailable right now (offline or blocked). You can keep playing locally.");
+        return;
+      }
+      const btn = document.getElementById("btn-google-signin");
+      btn.disabled = true;
+      try {
+        const provider = new fbModAuth.GoogleAuthProvider();
+        await fbModAuth.signInWithPopup(fbAuth, provider);
+        showToast("Signed in with Google");
+      } catch (err) {
+        showAuthError(mapFirebaseError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleUsernameAuthSubmit(e) {
+      e.preventDefault();
+      showAuthError("");
+      if (!fbReady || !fbAuth || !fbModAuth) {
+        showAuthError("Cloud sync is unavailable right now (offline or blocked). You can keep playing locally.");
+        return;
+      }
+
+      const rawUsername = (document.getElementById("auth-username").value || "").trim();
+      const password = document.getElementById("auth-password").value || "";
+
+      if (rawUsername.length < 3) {
+        showAuthError("Username must be at least 3 characters.");
+        return;
+      }
+      if (!/^[a-zA-Z0-9._-]+$/.test(rawUsername)) {
+        showAuthError("Username can only use letters, numbers, underscores (_), dots (.), or hyphens (-).");
+        return;
+      }
+      if (password.length < 6) {
+        showAuthError("Password must be at least 6 characters.");
+        return;
+      }
+
+      const syntheticEmail = `${rawUsername.toLowerCase()}${USERNAME_EMAIL_DOMAIN}`;
+      const submitBtn = document.getElementById("btn-username-submit");
+      submitBtn.disabled = true;
+
+      try {
+        if (authFormMode === "signup") {
+          const cred = await fbModAuth.createUserWithEmailAndPassword(fbAuth, syntheticEmail, password);
+          try {
+            await fbModAuth.updateProfile(cred.user, { displayName: rawUsername });
+          } catch (_) { /* non-fatal */ }
+          showToast(`Account created: ${rawUsername}`);
+        } else {
+          await fbModAuth.signInWithEmailAndPassword(fbAuth, syntheticEmail, password);
+          showToast(`Signed in as ${rawUsername}`);
+        }
+        document.getElementById("auth-password").value = "";
+        updateAuthUI();
+      } catch (err) {
+        showAuthError(mapFirebaseError(err));
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function handleSignOut() {
+      if (!fbReady || !fbAuth || !fbModAuth) return;
+      const btn = document.getElementById("btn-sign-out");
+      btn.disabled = true;
+      try {
+        if (syncDirty) {
+          await flushCloudSync();
+        }
+        await fbModAuth.signOut(fbAuth);
+        showToast("Signed out");
+      } catch (err) {
+        showAuthError(mapFirebaseError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function initFirebaseSync() {
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js")
+        ]);
+
+        const app = appMod.initializeApp(FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(app);
+        fbDb = fsMod.getFirestore(app);
+        fbModAuth = authMod;
+        fbModFirestore = fsMod;
+        fbReady = true;
+
+        authMod.onAuthStateChanged(fbAuth, async (user) => {
+          currentUser = user || null;
+          if (currentUser) {
+            updateAuthUI();
+            await pullAndMergeCloudState(currentUser);
+          } else {
+            syncDirty = false;
+            syncStatus = "idle";
+            lastSyncedAt = 0;
+            if (syncDebounceTimer) {
+              clearTimeout(syncDebounceTimer);
+              syncDebounceTimer = null;
+            }
+            updateAuthUI();
+          }
+        });
+      } catch (err) {
+        // Offline or sandbox blocked gstatic.com — stay 100% playable in localStorage mode
+        console.warn("Firebase cloud sync unavailable (running in local mode):", err);
+        fbReady = false;
+      }
+    }
+
+    /*************************************************************************
+     * 10. SETTINGS, JSON EXPORT / IMPORT & EVENT BINDINGS
      *************************************************************************/
     function applyColorblindMode() {
       document.documentElement.classList.toggle("colorblind", Boolean(store.settings.colorblindMode));
@@ -2972,29 +3606,12 @@
           if (!parsed || typeof parsed.cards !== "object") {
             throw new Error("Invalid backup structure");
           }
-          const def = createDefaultStore();
-          store = {
-            version: 4,
-            cards: sanitizeCardsMap(parsed.cards),
-            revlog: sanitizeRevlog(parsed.revlog),
-            settings: {
-              ...def.settings,
-              ...(parsed.settings || {}),
-              desiredRetention: clamp(Number(parsed.settings?.desiredRetention) || 0.90, 0.75, 0.97),
-              learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? 0), 0, 120),
-              dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? 4, 10) || 0, 0, 6),
-              enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : true,
-              colorblindMode: Boolean(parsed.settings?.colorblindMode),
-              showStatistics: Boolean(parsed.settings?.showStatistics),
-              selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : currentDeck,
-              activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : activeMapMode
-            },
-            stats: {
-              totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
-              totalCorrect: Math.max(0, Number(parsed.stats?.totalCorrect) || 0)
-            }
-          };
-          saveStore();
+          store = sanitizeStoreObject(parsed, {
+            ...createDefaultStore().settings,
+            selectedDeck: currentDeck,
+            activeMapMode
+          });
+          saveStore({ immediateCloudSync: true });
           currentDeck = store.settings.selectedDeck;
           activeMapMode = store.settings.activeMapMode;
           document.getElementById("deck-select").value = currentDeck;
@@ -3025,7 +3642,7 @@
       store.settings.colorblindMode = keepColorblind;
       store.settings.selectedDeck = keepDeck;
       store.settings.activeMapMode = keepMode;
-      saveStore();
+      saveStore({ immediateCloudSync: true });
 
       undoStack = [];
       failedTargetId = null;
@@ -3067,6 +3684,7 @@
         startNextCard();
         if (activeTab === "stats") renderStatsTab();
       });
+
       // Tabs: World | US States | Stats
       document.getElementById("tab-world").addEventListener("click", () => switchTab("world"));
       document.getElementById("tab-us").addEventListener("click", () => switchTab("us"));
@@ -3157,6 +3775,52 @@
         });
       });
 
+      // Auth Modal Open / Close & Actions
+      const authModal = document.getElementById("auth-modal");
+      document.getElementById("btn-auth").addEventListener("click", () => {
+        showAuthError("");
+        updateAuthUI();
+        authModal.classList.remove("hidden");
+      });
+      authModal.addEventListener("click", e => {
+        if (e.target === authModal) authModal.classList.add("hidden");
+      });
+      document.getElementById("auth-tab-signin").addEventListener("click", () => setAuthFormMode("signin"));
+      document.getElementById("auth-tab-signup").addEventListener("click", () => setAuthFormMode("signup"));
+      document.getElementById("btn-google-signin").addEventListener("click", handleGoogleSignIn);
+      document.getElementById("auth-username-form").addEventListener("submit", handleUsernameAuthSubmit);
+      document.getElementById("btn-sync-now").addEventListener("click", async () => {
+        const btn = document.getElementById("btn-sync-now");
+        btn.disabled = true;
+        try {
+          if (syncDirty) {
+            const ok = await flushCloudSync();
+            showToast(ok ? "Synced with cloud" : "Sync failed — check connection");
+          } else if (currentUser) {
+            await pullAndMergeCloudState(currentUser, { showToastOnSuccess: true });
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      document.getElementById("btn-sign-out").addEventListener("click", handleSignOut);
+
+      // Flush pending cloud sync on tab hide & reconnect automatically when back online
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && syncDirty && currentUser) {
+          flushCloudSync();
+        }
+      });
+      window.addEventListener("online", () => {
+        updateAuthUI();
+        if (syncDirty && currentUser) {
+          flushCloudSync();
+        }
+      });
+      window.addEventListener("offline", () => {
+        updateAuthUI();
+      });
+
       // Settings Modal Open / Close
       const settingsModal = document.getElementById("settings-modal");
       document.getElementById("btn-settings").addEventListener("click", () => {
@@ -3233,10 +3897,15 @@
       // Keyboard Shortcuts
       window.addEventListener("keydown", e => {
         if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
+          if (e.key === "Escape") {
+            settingsModal.classList.add("hidden");
+            authModal.classList.add("hidden");
+          }
           return;
         }
         if (e.key === "Escape") {
           settingsModal.classList.add("hidden");
+          authModal.classList.add("hidden");
           return;
         }
         if (activeTab === "stats") return;
@@ -3271,7 +3940,11 @@
       syncSettingsUI();
       applyStatisticsVisibility();
       updateTabButtonsUI();
+      updateAuthUI();
       loadMapMode(activeMapMode);
+
+      // Initialize Firebase Auth + Firestore sync in the background (never blocks local play)
+      initFirebaseSync();
 
       // Refresh live FSRS retrievability & due counts every 5 seconds
       liveStatsTimer = setInterval(() => {
