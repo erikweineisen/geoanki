@@ -10,8 +10,8 @@
   <meta property="og:type" content="website" />
   <title>GeoAnki — FSRS Edition</title>
 
-  <!-- Inline SVG Globe Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M7 13h18M7 19h18M16 6.5a13 13 0 0 0 0 19M16 6.5a13 13 0 0 1 0 19' fill='none' stroke='%23ffffff' stroke-width='1.7'/%3E%3C/svg%3E" />
+  <!-- Inline SVG Globe + Pin + Anki Star Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2040%2040%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27bg%27%20x1=%272%27%20y1=%272%27%20x2=%2738%27%20y2=%2738%27%20gradientUnits=%27userSpaceOnUse%27%3E%3Cstop%20offset=%270%25%27%20stop-color=%27%230ea5e9%27/%3E%3Cstop%20offset=%2755%25%27%20stop-color=%27%234f46e5%27/%3E%3Cstop%20offset=%27100%25%27%20stop-color=%27%237c3aed%27/%3E%3C/linearGradient%3E%3CradialGradient%20id=%27oc%27%20cx=%2735%25%27%20cy=%2730%25%27%20r=%2772%25%27%3E%3Cstop%20offset=%270%25%27%20stop-color=%27%2338bdf8%27/%3E%3Cstop%20offset=%2765%25%27%20stop-color=%27%230284c7%27/%3E%3Cstop%20offset=%27100%25%27%20stop-color=%27%231e3a8a%27/%3E%3C/radialGradient%3E%3CclipPath%20id=%27gc%27%3E%3Ccircle%20cx=%2719%27%20cy=%2722%27%20r=%2711.2%27/%3E%3C/clipPath%3E%3C/defs%3E%3Crect%20x=%271%27%20y=%271%27%20width=%2738%27%20height=%2738%27%20rx=%2711%27%20fill=%27url(%23bg)%27/%3E%3Ccircle%20cx=%2719%27%20cy=%2722%27%20r=%2711.2%27%20fill=%27url(%23oc)%27/%3E%3Cg%20clip-path=%27url(%23gc)%27%3E%3Cpath%20d=%27M8.5%2014.5C11%2013.5%2014.2%2014.2%2015.2%2016.4C15.9%2018%2014.4%2019.6%2014.9%2021.4C15.5%2023.4%2017.6%2024.4%2016.9%2026.8C16.2%2029.2%2014.1%2031.8%2012.2%2031.5C10.5%2031.2%2010.6%2027.9%209.5%2025.4C8.2%2022.6%206.8%2018.2%208.5%2014.5Z%27%20fill=%27%2334d399%27/%3E%3Cpath%20d=%27M21%2012.8C24.2%2012.2%2028.4%2013.4%2029.8%2016.4C30.8%2018.5%2028.9%2021%2027.6%2022.3C26.2%2023.7%2026.8%2026.2%2025.1%2028.2C23.5%2030%2021.3%2029.5%2020.6%2027.4C20%2025.5%2021.4%2023.8%2020.5%2022.1C19.4%2020.1%2017.8%2018.6%2018.5%2016.1C19%2014.3%2019.6%2013.1%2021%2012.8Z%27%20fill=%27%2334d399%27/%3E%3C/g%3E%3Ccircle%20cx=%2719%27%20cy=%2722%27%20r=%2711.2%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-opacity=%270.5%27%20stroke-width=%271.2%27/%3E%3Cg%20transform=%27rotate(10%2027.5%2017.5)%27%3E%3Cpath%20d=%27M27.5%2017.5C27.5%2017.5%2032.8%2013%2032.8%209.4C32.8%206.5%2030.4%204.2%2027.5%204.2C24.6%204.2%2022.2%206.5%2022.2%209.4C22.2%2013%2027.5%2017.5%2027.5%2017.5Z%27%20fill=%27%23f43f5e%27%20stroke=%27%23ffffff%27%20stroke-width=%271.4%27%20stroke-linejoin=%27round%27/%3E%3Ccircle%20cx=%2727.5%27%20cy=%279.3%27%20r=%272.1%27%20fill=%27%23ffffff%27/%3E%3C/g%3E%3Cpath%20d=%27M9.8%204.8L11.2%207.8L14.5%208.2L12.1%2010.4L12.7%2013.7L9.8%2012.1L6.9%2013.7L7.5%2010.4L5.1%208.2L8.4%207.8L9.8%204.8Z%27%20fill=%27%23fde047%27%20stroke=%27%23fef9c3%27%20stroke-width=%270.9%27%20stroke-linejoin=%27round%27/%3E%3C/svg%3E" />
 
   <!-- Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -442,6 +442,46 @@
       stroke-width: 1.6px;
     }
 
+    /* Playful GeoAnki Logo Micro-Animations */
+    .brand-logo .logo-badge {
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+    }
+    .brand-logo:hover .logo-badge {
+      transform: scale(1.08) rotate(-4deg);
+      filter: brightness(1.06);
+    }
+    .brand-logo:hover .logo-pin,
+    .brand-logo.logo-pop .logo-pin {
+      animation: logoPinHop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .brand-logo:hover .logo-star,
+    .brand-logo.logo-pop .logo-star {
+      animation: logoStarSpin 0.65s ease-in-out;
+    }
+    .brand-logo.logo-pop .logo-badge {
+      animation: logoBadgePop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes logoPinHop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-4px) scale(1.12); }
+      65% { transform: translateY(0.8px) scale(0.95); }
+      82% { transform: translateY(-1.5px) scale(1.04); }
+    }
+    @keyframes logoStarSpin {
+      0% { transform: scale(1) rotate(0deg); }
+      45% { transform: scale(1.3) rotate(95deg); }
+      100% { transform: scale(1) rotate(180deg); }
+    }
+    @keyframes logoBadgePop {
+      0% { transform: scale(1) rotate(0deg); }
+      40% { transform: scale(1.16) rotate(-8deg); }
+      75% { transform: scale(0.96) rotate(4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    html.high-contrast .brand-logo .logo-badge {
+      filter: contrast(1.15);
+    }
+
     /* Subtle scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); }
@@ -733,15 +773,59 @@
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 glass rounded-2xl px-3 py-2 sm:px-4 pointer-events-auto">
       <!-- Left: Brand + Study/Stats Tabs + Deck Selector -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"></path>
-            </svg>
-          </div>
-          <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">Geo<span class="text-sky-400">Anki</span></span>
-        </div>
+        <button id="brand-logo" type="button" class="brand-logo group flex items-center gap-2 focus:outline-none cursor-pointer" title="GeoAnki — Click for a spin!">
+          <svg class="w-9 h-9 logo-badge drop-shadow-[0_4px_12px_rgba(56,189,248,0.32)] shrink-0" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="nav-logo-bg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="55%" stop-color="#4f46e5"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+              <radialGradient id="nav-logo-ocean" cx="35%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="65%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </radialGradient>
+              <linearGradient id="nav-logo-land" x1="10" y1="12" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+              <linearGradient id="nav-logo-pin" x1="24" y1="4" x2="33" y2="18" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="100%" stop-color="#e11d48"/>
+              </linearGradient>
+              <clipPath id="nav-logo-globe-clip">
+                <circle cx="19" cy="22" r="11.2"/>
+              </clipPath>
+            </defs>
+            <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#nav-logo-bg)"/>
+            <rect x="1.6" y="1.6" width="36.8" height="36.8" rx="10.4" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+            <ellipse cx="19" cy="22" rx="15.5" ry="6.2" transform="rotate(-24 19 22)" stroke="rgba(224,242,254,0.34)" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+            <circle cx="19" cy="22" r="11.2" fill="url(#nav-logo-ocean)"/>
+            <g clip-path="url(#nav-logo-globe-clip)">
+              <path d="M8.5 14.5C11 13.5 14.2 14.2 15.2 16.4C15.9 18 14.4 19.6 14.9 21.4C15.5 23.4 17.6 24.4 16.9 26.8C16.2 29.2 14.1 31.8 12.2 31.5C10.5 31.2 10.6 27.9 9.5 25.4C8.2 22.6 6.8 18.2 8.5 14.5Z" fill="url(#nav-logo-land)"/>
+              <path d="M21 12.8C24.2 12.2 28.4 13.4 29.8 16.4C30.8 18.5 28.9 21 27.6 22.3C26.2 23.7 26.8 26.2 25.1 28.2C23.5 30 21.3 29.5 20.6 27.4C20 25.5 21.4 23.8 20.5 22.1C19.4 20.1 17.8 18.6 18.5 16.1C19 14.3 19.6 13.1 21 12.8Z" fill="url(#nav-logo-land)"/>
+              <circle cx="28.3" cy="27.4" r="1.4" fill="#6ee7b7"/>
+              <path d="M11.6 15.8A8.5 8.5 0 0 1 20.8 12.4" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <circle cx="19" cy="22" r="11.2" stroke="rgba(255,255,255,0.48)" stroke-width="1.2"/>
+            <g class="logo-pin" style="transform-origin: 27.5px 17px;">
+              <ellipse cx="27.2" cy="18" rx="2.6" ry="0.95" fill="rgba(15,23,42,0.42)"/>
+              <g transform="rotate(10 27.5 17.5)">
+                <path d="M27.5 17.5C27.5 17.5 32.8 13 32.8 9.4C32.8 6.5 30.4 4.2 27.5 4.2C24.6 4.2 22.2 6.5 22.2 9.4C22.2 13 27.5 17.5 27.5 17.5Z" fill="url(#nav-logo-pin)" stroke="#ffffff" stroke-width="1.35" stroke-linejoin="round"/>
+                <circle cx="27.5" cy="9.3" r="2.1" fill="#ffffff"/>
+              </g>
+            </g>
+            <g class="logo-star" style="transform-origin: 9.8px 9.8px;">
+              <path d="M9.8 4.8L11.2 7.8L14.5 8.2L12.1 10.4L12.7 13.7L9.8 12.1L6.9 13.7L7.5 10.4L5.1 8.2L8.4 7.8L9.8 4.8Z" fill="#fde047" stroke="#fef9c3" stroke-width="0.9" stroke-linejoin="round"/>
+            </g>
+            <circle cx="5.8" cy="15.2" r="1.05" fill="#bae6fd" opacity="0.9"/>
+            <circle cx="33.8" cy="25.2" r="0.95" fill="#fde047" opacity="0.85"/>
+          </svg>
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none">
+            Geo<span class="bg-gradient-to-r from-sky-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">Anki</span>
+          </span>
+        </button>
 
         <!-- Tab Switcher: World | US States | Stats -->
         <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
@@ -829,15 +913,57 @@
   <div id="info-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
     <div class="glass w-full max-w-lg rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"></path>
-            </svg>
-          </div>
+        <div class="brand-logo flex items-center gap-3">
+          <svg class="w-11 h-11 logo-badge drop-shadow-[0_4px_12px_rgba(56,189,248,0.32)] shrink-0" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="modal-logo-bg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="55%" stop-color="#4f46e5"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+              <radialGradient id="modal-logo-ocean" cx="35%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="65%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </radialGradient>
+              <linearGradient id="modal-logo-land" x1="10" y1="12" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+              <linearGradient id="modal-logo-pin" x1="24" y1="4" x2="33" y2="18" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="100%" stop-color="#e11d48"/>
+              </linearGradient>
+              <clipPath id="modal-logo-globe-clip">
+                <circle cx="19" cy="22" r="11.2"/>
+              </clipPath>
+            </defs>
+            <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#modal-logo-bg)"/>
+            <rect x="1.6" y="1.6" width="36.8" height="36.8" rx="10.4" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+            <ellipse cx="19" cy="22" rx="15.5" ry="6.2" transform="rotate(-24 19 22)" stroke="rgba(224,242,254,0.34)" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+            <circle cx="19" cy="22" r="11.2" fill="url(#modal-logo-ocean)"/>
+            <g clip-path="url(#modal-logo-globe-clip)">
+              <path d="M8.5 14.5C11 13.5 14.2 14.2 15.2 16.4C15.9 18 14.4 19.6 14.9 21.4C15.5 23.4 17.6 24.4 16.9 26.8C16.2 29.2 14.1 31.8 12.2 31.5C10.5 31.2 10.6 27.9 9.5 25.4C8.2 22.6 6.8 18.2 8.5 14.5Z" fill="url(#modal-logo-land)"/>
+              <path d="M21 12.8C24.2 12.2 28.4 13.4 29.8 16.4C30.8 18.5 28.9 21 27.6 22.3C26.2 23.7 26.8 26.2 25.1 28.2C23.5 30 21.3 29.5 20.6 27.4C20 25.5 21.4 23.8 20.5 22.1C19.4 20.1 17.8 18.6 18.5 16.1C19 14.3 19.6 13.1 21 12.8Z" fill="url(#modal-logo-land)"/>
+              <circle cx="28.3" cy="27.4" r="1.4" fill="#6ee7b7"/>
+              <path d="M11.6 15.8A8.5 8.5 0 0 1 20.8 12.4" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <circle cx="19" cy="22" r="11.2" stroke="rgba(255,255,255,0.48)" stroke-width="1.2"/>
+            <g class="logo-pin" style="transform-origin: 27.5px 17px;">
+              <ellipse cx="27.2" cy="18" rx="2.6" ry="0.95" fill="rgba(15,23,42,0.42)"/>
+              <g transform="rotate(10 27.5 17.5)">
+                <path d="M27.5 17.5C27.5 17.5 32.8 13 32.8 9.4C32.8 6.5 30.4 4.2 27.5 4.2C24.6 4.2 22.2 6.5 22.2 9.4C22.2 13 27.5 17.5 27.5 17.5Z" fill="url(#modal-logo-pin)" stroke="#ffffff" stroke-width="1.35" stroke-linejoin="round"/>
+                <circle cx="27.5" cy="9.3" r="2.1" fill="#ffffff"/>
+              </g>
+            </g>
+            <g class="logo-star" style="transform-origin: 9.8px 9.8px;">
+              <path d="M9.8 4.8L11.2 7.8L14.5 8.2L12.1 10.4L12.7 13.7L9.8 12.1L6.9 13.7L7.5 10.4L5.1 8.2L8.4 7.8L9.8 4.8Z" fill="#fde047" stroke="#fef9c3" stroke-width="0.9" stroke-linejoin="round"/>
+            </g>
+            <circle cx="5.8" cy="15.2" r="1.05" fill="#bae6fd" opacity="0.9"/>
+            <circle cx="33.8" cy="25.2" r="0.95" fill="#fde047" opacity="0.85"/>
+          </svg>
           <div>
-            <h2 class="text-xl font-extrabold text-white leading-tight">Welcome to Geo<span class="text-sky-400">Anki</span></h2>
+            <h2 class="text-xl font-extrabold text-white leading-tight">Welcome to Geo<span class="bg-gradient-to-r from-sky-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">Anki</span></h2>
             <p class="text-xs text-slate-400">Anki FSRS spaced repetition on an interactive map</p>
           </div>
         </div>
@@ -1948,8 +2074,10 @@
       if (prevState === "learning" || prevState === "relearning") {
         const plannedMin = Math.max(10 / 60, card.intradayIntervalMin || card.intradayStability || 10);
         const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : plannedMin;
+        const elapsedDays = elapsedMin / 1440;
         const waitRatio = clamp(elapsedMin / plannedMin, 0, 2.5);
         const waitedFullStep = waitRatio >= 0.85;
+        const prevStability = card.stability || 0;
 
         const targetD = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
         card.difficulty = clamp((card.difficulty || targetD) * 0.75 + targetD * 0.25, 1, 10);
@@ -1958,11 +2086,47 @@
         card.lastRating = 3;
         card.lastReview = now;
 
+        // Graduate an intraday card to FSRS interday review, factoring in actual elapsed time
+        // when the card was recalled many hours or days late (authentic FSRS late-recall spacing bonus).
+        const graduateToFsrs = (defaultGradStability) => {
+          card.state = "review";
+          card.hadIntradayMiss = false;
+          card.intradayStepIndex = 0;
+          card.intradayStability = 0;
+          card.intradayIntervalMin = 0;
+
+          let nextS = defaultGradStability;
+          if (elapsedDays >= 0.25) {
+            const refS = Math.max(0.25, prevStability || 0.4);
+            const rLate = fsrsRetrievability(elapsedDays, refS);
+            const lateS = fsrsStabilityAfterRecall(card.difficulty, refS, rLate, 3);
+            nextS = Math.max(nextS, lateS);
+          }
+          card.stability = clamp(nextS, 0.5, 36500);
+
+          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+          const intervalDays = Math.max(1, applyFuzz(rawDays, useFuzz));
+          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+          return {
+            card,
+            intervalLabel: formatIntervalDays(intervalDays),
+            nextDue: card.due
+          };
+        };
+
         if (isCustomSteps) {
           const steps = prevState === "relearning" ? customRelearnSteps : customLearnSteps;
-          const nextIdx = (card.intradayStepIndex ?? 0) + 1;
+          let nextIdx = (card.intradayStepIndex ?? 0) + 1;
+
+          // If reviewed late, skip past any custom steps already outlasted by elapsedMin
+          while (nextIdx < steps.length && elapsedMin >= steps[nextIdx] * 0.85) {
+            nextIdx++;
+          }
+
           if (nextIdx < steps.length) {
-            const stepMin = steps[nextIdx];
+            const stepMin = elapsedMin > plannedMin
+              ? Math.max(steps[nextIdx], Math.min(steps[steps.length - 1] * 1.5, elapsedMin * 1.4))
+              : steps[nextIdx];
             card.intradayStepIndex = nextIdx;
             return scheduleIntraday(stepMin, false);
           }
@@ -1973,36 +2137,26 @@
           }
 
           const wasCleanFirstTry = !card.hadIntradayMiss && card.lapses === 0;
-          card.state = "review";
-          card.hadIntradayMiss = false;
-          card.intradayStepIndex = 0;
-          card.intradayStability = 0;
-          card.intradayIntervalMin = 0;
-          if (wasCleanFirstTry) {
-            card.stability = Math.max(fsrsInitStability(3), card.stability || 0);
-          } else if (card.lapses === 0) {
-            card.stability = Math.max(1.0, card.stability || 1.0);
-          } else {
-            card.stability = clamp(card.stability || 1.0, 0.5, 30);
-          }
-          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
-          const intervalDays = applyFuzz(rawDays, useFuzz);
-          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
-          return {
-            card,
-            intervalLabel: formatIntervalDays(intervalDays),
-            nextDue: card.due
-          };
+          const defaultGradS = wasCleanFirstTry
+            ? Math.max(fsrsInitStability(3), prevStability)
+            : card.lapses === 0
+              ? Math.max(1.0, prevStability || 1.0)
+              : clamp(prevStability || 1.0, 0.5, 30);
+          return graduateToFsrs(defaultGradS);
         }
 
         // Automatic Intraday Mode:
-        // If this card was missed (or lapsed), walk through smaller, more frequent consolidation steps
-        // (~20s -> ~1m -> ~3m -> ~8m -> ~20m -> FSRS 1d+) instead of jumping straight from 20s to 8.5m.
+        // Missed/lapsed cards progress through (~20s -> ~1m -> ~3m -> ~8m -> ~20m -> FSRS 1d+),
+        // skipping rungs already outlasted when reviewed late.
         const isRecoveryPath = Boolean(card.hadIntradayMiss || card.lapses > 0 || prevRating === 1);
         if (isRecoveryPath) {
           const diffScale = clamp(1.26 - 0.05 * card.difficulty, 0.72, 1.18);
           const timingBoost = clamp(0.88 + 0.16 * Math.min(waitRatio, 1.5), 0.88, 1.12);
           const recoveryLadder = [1.0, 3.0, 8.0, 20.0]; // Progressive minutes after the ~20s miss step
+          const getRungMin = (idx) => {
+            const base = recoveryLadder[idx];
+            return clamp(base * diffScale * timingBoost * retMult, base * 0.65, base * 1.6);
+          };
 
           // If reviewed early (Study Ahead) before waiting out a >= 1m step, nudge gently without skipping rungs
           if (!waitedFullStep && plannedMin >= 0.9) {
@@ -2011,59 +2165,40 @@
             return scheduleIntraday(earlyMin, true);
           }
 
-          const rungIdx = card.intradayReps - 1;
+          // Advance past any ladder rungs whose duration the user already exceeded since last review
+          let rungIdx = card.intradayReps - 1;
+          while (rungIdx < recoveryLadder.length && elapsedMin >= getRungMin(rungIdx) * 0.85) {
+            rungIdx++;
+          }
+
           if (rungIdx < recoveryLadder.length) {
-            const baseMin = recoveryLadder[rungIdx];
-            const minClamp = baseMin * 0.65;
-            const maxClamp = baseMin * 1.6;
-            const nextMin = clamp(baseMin * diffScale * timingBoost * retMult, minClamp, maxClamp);
+            card.intradayReps = rungIdx + 1;
+            let nextMin = getRungMin(rungIdx);
+            if (elapsedMin > plannedMin) {
+              const maxIntradayMin = recoveryLadder[recoveryLadder.length - 1] * 1.6 * retMult;
+              nextMin = Math.max(nextMin, Math.min(maxIntradayMin, elapsedMin * 1.5));
+            }
             return scheduleIntraday(nextMin, true);
           }
 
-          // Completed all recovery rungs & waited out the final ~20m consolidation step -> Graduate to FSRS!
-          card.state = "review";
-          card.hadIntradayMiss = false;
-          card.intradayStepIndex = 0;
-          card.intradayStability = 0;
-          card.intradayIntervalMin = 0;
-          card.stability = card.lapses === 0
-            ? Math.max(1.0, card.stability || 1.0)
-            : clamp(card.stability || 1.0, 0.5, 30);
-
-          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
-          const intervalDays = applyFuzz(rawDays, useFuzz);
-          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
-
-          return {
-            card,
-            intervalLabel: formatIntervalDays(intervalDays),
-            nextDue: card.due
-          };
+          // Completed or outlasted all recovery rungs -> Graduate to FSRS (with late-recall bonus if hours/days late)
+          const defaultGradS = card.lapses === 0
+            ? Math.max(1.0, prevStability || 1.0)
+            : clamp(prevStability || 1.0, 0.5, 30);
+          return graduateToFsrs(defaultGradS);
         }
 
-        // Clean card path (never missed): graduate to authentic FSRS-5 (~3d, fuzzed 2-4d at 90% DR) once confirmation elapses
+        // Clean card path (never missed): graduate to authentic FSRS-5 once confirmation elapses
         if ((waitedFullStep || elapsedMin >= 10) && plannedMin >= 6) {
-          card.state = "review";
-          card.hadIntradayMiss = false;
-          card.intradayStepIndex = 0;
-          card.intradayStability = 0;
-          card.intradayIntervalMin = 0;
-          card.stability = Math.max(fsrsInitStability(3), card.stability || 0);
-
-          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
-          const intervalDays = applyFuzz(rawDays, useFuzz);
-          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
-
-          return {
-            card,
-            intervalLabel: formatIntervalDays(intervalDays),
-            nextDue: card.due
-          };
+          return graduateToFsrs(Math.max(fsrsInitStability(3), prevStability));
         }
 
         const nextMin = clamp(
           waitedFullStep
-            ? plannedMin * clamp((2.4 - 0.1 * card.difficulty) * (0.9 + 0.2 * Math.min(waitRatio, 1.5)), 1.6, 2.8)
+            ? Math.max(
+                plannedMin * clamp((2.4 - 0.1 * card.difficulty) * (0.9 + 0.2 * Math.min(waitRatio, 1.5)), 1.6, 2.8),
+                elapsedMin * 1.5
+              )
             : plannedMin * (1.25 + 0.35 * waitRatio),
           3,
           720
@@ -2329,6 +2464,9 @@
     let pendingFailedIntervalLabel = null;
     let lastWrongClickedId = null;
     let lastAnsweredId = null;
+    let lastCorrectClickedId = null;
+    let lastCorrectClickedAt = 0;
+    const DOUBLE_CLICK_GRACE_MS = 2000;
     let studyAheadMode = false;
     let undoStack = [];
 
@@ -2882,9 +3020,20 @@
       }
 
       if (studyAheadMode) {
-        const upcomingPool = futureIntraday.length > 0 ? futureIntraday : futureReview;
+        // Option B: Always respect freshly-missed cards' short-term retry timers (lastRating === 1)
+        // and pick the lowest-retention card among all other scheduled upcoming cards.
+        const eligibleUpcoming = [
+          ...futureIntraday.filter(c => c.lastRating !== 1),
+          ...futureReview
+        ];
+        const upcomingPool = eligibleUpcoming.length > 0 ? eligibleUpcoming : futureIntraday;
         if (upcomingPool.length > 0) {
-          upcomingPool.sort((a, b) => a.due - b.due);
+          upcomingPool.sort((a, b) => {
+            const rA = getCardRetrievability(a, now) ?? 1;
+            const rB = getCardRetrievability(b, now) ?? 1;
+            if (Math.abs(rA - rB) > 0.0005) return rA - rB;
+            return a.due - b.due;
+          });
           const nonRepeat = upcomingPool.find(c => c.id !== lastAnsweredId);
           return (nonRepeat || upcomingPool[0]).id;
         }
@@ -3722,6 +3871,8 @@
           pendingFailedIntervalLabel = null;
           lastWrongClickedId = null;
           lastAnsweredId = confirmedId;
+          lastCorrectClickedId = confirmedId;
+          lastCorrectClickedAt = Date.now();
 
           hideStatusPill();
           startFadeForId(confirmedId, "state-prev-amber");
@@ -3738,6 +3889,17 @@
         return;
       }
 
+      const now = Date.now();
+
+      // Ignore accidental double-clicks on the country just answered correctly within 2 seconds
+      if (
+        clickedId !== currentCardId &&
+        clickedId === lastCorrectClickedId &&
+        now - lastCorrectClickedAt < DOUBLE_CLICK_GRACE_MS
+      ) {
+        return;
+      }
+
       // First attempt on current card
       if (!isInActiveDeck(clickedEntity)) {
         lastWrongClickedId = clickedId;
@@ -3746,7 +3908,6 @@
         return;
       }
 
-      const now = Date.now();
       if (clickedId === currentCardId) {
         pushUndoSnapshot(currentCardId);
         const card = getCard(currentCardId);
@@ -3760,6 +3921,8 @@
 
         const answeredId = currentCardId;
         lastAnsweredId = answeredId;
+        lastCorrectClickedId = answeredId;
+        lastCorrectClickedAt = now;
         lastWrongClickedId = null;
         hideStatusPill();
 
@@ -3846,6 +4009,8 @@
       pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
       lastAnsweredId = snap.lastAnsweredId;
+      lastCorrectClickedId = null;
+      lastCorrectClickedAt = 0;
 
       if (mapModeChanged) {
         updateTabButtonsUI();
@@ -4155,6 +4320,8 @@
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         lastAnsweredId = null;
+        lastCorrectClickedId = null;
+        lastCorrectClickedAt = 0;
         studyAheadMode = false;
         hideStatusPill();
         hideReviewPopup();
@@ -5014,6 +5181,8 @@
       pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
       lastAnsweredId = null;
+      lastCorrectClickedId = null;
+      lastCorrectClickedAt = 0;
       studyAheadMode = false;
 
       document.getElementById("reset-confirm-box").classList.add("hidden");
@@ -5040,6 +5209,8 @@
         failedTargetId = null;
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
+        lastCorrectClickedId = null;
+        lastCorrectClickedAt = 0;
         studyAheadMode = false;
         hideStatusPill();
         hideReviewPopup();
@@ -5048,6 +5219,17 @@
         startNextCard();
         if (activeTab === "stats") renderStatsTab();
       });
+
+      // Playful click bounce on brand logo
+      const brandLogoBtn = document.getElementById("brand-logo");
+      if (brandLogoBtn) {
+        brandLogoBtn.addEventListener("click", () => {
+          brandLogoBtn.classList.remove("logo-pop");
+          void brandLogoBtn.offsetWidth;
+          brandLogoBtn.classList.add("logo-pop");
+          setTimeout(() => brandLogoBtn.classList.remove("logo-pop"), 700);
+        });
+      }
 
       // Tabs: World | US States | Stats
       document.getElementById("tab-world").addEventListener("click", () => switchTab("world"));
