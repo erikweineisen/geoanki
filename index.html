@@ -118,6 +118,12 @@
       cursor: pointer;
     }
 
+    /* Smooth 4s fadeout after 5s hold on previously clicked country/state */
+    .country-path.prev-fading,
+    .country-pin.prev-fading {
+      transition: fill 4s ease, stroke 4s ease !important;
+    }
+
     /* Microstate / Island clickable pins + expanded invisible touch hit-targets */
     .country-pin-hit {
       fill: transparent;
@@ -208,14 +214,20 @@
       50% { opacity: 0.62; stroke-width: 2.6px; }
     }
 
-    @keyframes popupFadeIn {
-      from { opacity: 0; transform: translateY(6px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
+    /* Always-visible floating next-review pill with crisp, short fadeout */
     #review-popup {
-      animation: popupFadeIn 0.16s ease-out forwards;
-      transition: opacity 0.25s ease;
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+      transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+    }
+    #review-popup.popup-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    #review-popup.popup-fading {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+      transition: opacity 0.3s ease-out, transform 0.3s ease-out;
     }
 
     /* Subtle scrollbars */
@@ -247,7 +259,7 @@
           </button>
         </div>
 
-        <!-- Target Country Name (NO continent/region tag) -->
+        <!-- Target Country/State Name -->
         <h1 id="prompt-country-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
           —
         </h1>
@@ -275,7 +287,7 @@
       </div>
     </div>
 
-    <!-- All Caught Up Overlay (Study Ahead — No Dead Ends, No Cram Mode) -->
+    <!-- All Caught Up Overlay (Study Ahead — No Dead Ends) -->
     <div id="caught-up-card" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-[92%] max-w-md glass rounded-3xl p-6 text-center">
       <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -283,9 +295,23 @@
         </svg>
       </div>
       <h2 class="text-2xl font-extrabold text-white mb-1">All Caught Up!</h2>
-      <p id="caught-up-msg" class="text-sm text-slate-400 mb-5">
+      <p id="caught-up-msg" class="text-sm text-slate-400 mb-4">
         Every country in this deck is scheduled for future review. You can keep reviewing upcoming cards right now.
       </p>
+
+      <!-- Known Countries + Lowest Retention Summary (shown when all cards in deck have been added) -->
+      <div id="caught-up-summary" class="hidden grid grid-cols-2 gap-2.5 mb-4 text-left">
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-2xl p-3">
+          <div id="caught-up-known-label" class="text-[10px] uppercase tracking-wider font-bold text-indigo-300">Known Countries</div>
+          <div id="caught-up-known-val" class="mono text-lg font-extrabold text-white mt-0.5">0.00 / 195</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Lowest Retention</div>
+          <div id="caught-up-lowest-val" class="mono text-lg font-extrabold text-emerald-300 mt-0.5">—</div>
+          <div id="caught-up-lowest-name" class="text-[11px] text-slate-400 truncate mt-0.5">—</div>
+        </div>
+      </div>
+
       <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
         Keep Playing (Study Ahead)
       </button>
@@ -304,7 +330,7 @@
       </button>
     </div>
 
-    <!-- Floating Next-Review Popup (Compact pill, visible ONLY when Statistics checkbox is ON) -->
+    <!-- Floating Next-Review Popup (Compact bare duration pill, always visible with crisp short fadeout) -->
     <div id="review-popup" class="hidden fixed z-30 pointer-events-none glass rounded-lg px-2.5 py-1 text-[11px] font-semibold shadow-lg whitespace-nowrap">
       <div class="flex items-center gap-1.5">
         <span id="review-popup-dot" class="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-400"></span>
@@ -331,9 +357,10 @@
           <div id="kpi-known-label" class="text-[11px] uppercase tracking-wider font-semibold text-indigo-300">Known Countries</div>
           <div id="kpi-known" class="mono text-xl sm:text-2xl font-extrabold text-white mt-0.5">0.00 / 195</div>
         </div>
-        <div class="glass rounded-2xl p-3.5">
-          <div class="text-[11px] uppercase tracking-wider font-semibold text-sky-400">New</div>
+        <div id="kpi-second-card" class="glass rounded-2xl p-3.5">
+          <div id="kpi-second-label" class="text-[11px] uppercase tracking-wider font-semibold text-sky-400">New</div>
           <div id="kpi-new" class="mono text-2xl font-extrabold text-sky-400 mt-0.5">0</div>
+          <div id="kpi-second-sub" class="hidden text-[11px] text-slate-400 truncate mt-0.5">—</div>
         </div>
         <div class="glass rounded-2xl p-3.5">
           <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-400">Due</div>
@@ -414,6 +441,7 @@
           </div>
           <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">Geo<span class="text-sky-400">Anki</span></span>
         </div>
+
         <!-- Tab Switcher: World | US States | Stats -->
         <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
           <button id="tab-world" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World</button>
@@ -425,7 +453,6 @@
         <select id="deck-select" aria-label="Select Deck"
           class="bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
           <option value="All">World (All)</option>
-          <option value="Nordics">Nordics (5)</option>
           <option value="Europe">Europe</option>
           <option value="Asia">Asia</option>
           <option value="Africa">Africa</option>
@@ -442,12 +469,16 @@
           <span class="text-slate-400 text-xs">Known:</span>
           <span id="hud-known-decimal" class="mono text-indigo-300 font-bold">0.00 / 195</span>
         </div>
-        <div class="flex items-center gap-1.5" title="Unseen New cards">
+        <div id="hud-new-item" class="flex items-center gap-1.5" title="Unseen New cards">
           <span class="w-2 h-2 rounded-full bg-sky-400"></span>
           <span class="text-slate-400 hidden sm:inline">New</span>
           <span id="count-new" class="mono text-sky-400">0</span>
         </div>
-        <div class="flex items-center gap-1.5" title="Cards due now (Learning + Review)">
+        <div id="hud-lowest-item" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60" title="Lowest retention in this deck">
+          <span class="text-slate-400 text-xs">Lowest:</span>
+          <span id="hud-lowest-val" class="mono text-emerald-300 font-bold">—</span>
+        </div>
+        <div class="flex items-center gap-1.5" title="Cards due now (Learning + Review + Low Retention)">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span class="text-slate-400 hidden sm:inline">Due</span>
           <span id="count-due" class="mono text-amber-400">0</span>
@@ -462,15 +493,14 @@
           <span class="text-xs sm:text-sm font-semibold text-slate-200">Statistics</span>
         </label>
 
-        <!-- Account / Cloud Sync Button -->
-        <button id="btn-auth"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 text-xs sm:text-sm font-semibold transition cursor-pointer"
-          title="Account &amp; Cloud Sync">
-          <svg id="btn-auth-icon" class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="btn-account"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border border-slate-700/70 text-xs sm:text-sm font-semibold transition cursor-pointer"
+          title="Account & Cloud Sync">
+          <span id="account-sync-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <svg id="account-guest-icon" class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
           </svg>
-          <span id="btn-auth-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-          <span id="btn-auth-label" class="max-w-[96px] truncate">Sign In</span>
+          <span id="account-btn-label" class="max-w-[92px] sm:max-w-[120px] truncate">Sign In</span>
         </button>
 
         <button id="btn-settings" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 transition cursor-pointer" title="Settings & Backup">
@@ -487,97 +517,98 @@
   <div id="toast" class="fixed top-20 right-4 z-50 hidden glass px-4 py-2.5 rounded-xl text-sm font-medium text-white border-sky-400/40 shadow-xl"></div>
 
   <!-- ACCOUNT & CLOUD SYNC MODAL -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+  <div id="account-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
     <div class="glass w-full max-w-md rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xl font-extrabold text-white">Account &amp; Cloud Sync</h2>
-        <button data-close-modal="auth-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+        <button data-close-modal="account-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- Inline Error Banner -->
-      <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-medium text-rose-200"></div>
-
       <!-- Signed-Out View -->
-      <div id="auth-signed-out" class="space-y-4">
+      <div id="account-signed-out" class="space-y-4">
         <p class="text-xs text-slate-400 leading-relaxed">
-          Sign in to back up your FSRS progress and sync across devices. Playing without an account always works locally.
+          Sign in to automatically back up and sync your FSRS progress across devices. You can also keep playing locally without an account.
         </p>
 
-        <!-- Primary Google Sign-In Button -->
+        <div id="account-offline-notice" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+          Cloud sync is currently unavailable (offline or restricted preview). Your progress is still safely saved locally in this browser.
+        </div>
+
+        <!-- Google Sign-In -->
         <button id="btn-google-signin" type="button"
-          class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 shadow-sm transition cursor-pointer disabled:opacity-50">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
-            <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.57.38-2.29V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.1z"/>
-            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+          class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
           </svg>
           <span>Continue with Google</span>
         </button>
 
-        <!-- Divider -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
           <div class="h-px flex-1 bg-slate-700/70"></div>
-          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">or simple username</span>
+          <span>or username</span>
           <div class="h-px flex-1 bg-slate-700/70"></div>
         </div>
 
-        <!-- Mode Toggle Tabs -->
+        <!-- Sign In / Create Account Mode Switcher -->
         <div class="grid grid-cols-2 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-xs font-bold">
           <button id="auth-tab-signin" type="button" class="py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">Sign In</button>
           <button id="auth-tab-signup" type="button" class="py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Create Account</button>
         </div>
 
-        <!-- Username + Password Form -->
-        <form id="auth-username-form" class="space-y-3" novalidate>
+        <form id="auth-form" class="space-y-3">
           <div>
             <label for="auth-username" class="block text-xs font-semibold text-slate-300 mb-1">Username</label>
-            <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. erik_geo"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. erik"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
           </div>
           <div>
-            <label for="auth-password" class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
-            <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            <label for="auth-password" class="block text-xs font-semibold text-slate-300 mb-1">Password <span class="text-slate-500 font-normal">(min 6 chars)</span></label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
           </div>
-          <button id="btn-username-submit" type="submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer disabled:opacity-50">
+
+          <div id="auth-error" class="hidden p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"></div>
+
+          <button id="btn-auth-submit" type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
             Sign In
           </button>
         </form>
-
-        <p class="text-[11px] text-slate-500 leading-relaxed text-center">
-          Username accounts don't require an email address. Use <span class="text-slate-300 font-semibold">Continue with Google</span> if you want automatic password recovery.
-        </p>
       </div>
 
       <!-- Signed-In View -->
-      <div id="auth-signed-in" class="hidden space-y-4">
+      <div id="account-signed-in" class="hidden space-y-4">
         <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60 flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div id="auth-user-name" class="text-base font-extrabold text-white truncate">—</div>
-            <div id="auth-user-provider" class="text-xs text-slate-400 mt-0.5">Signed in</div>
+            <div class="text-xs uppercase tracking-wider font-semibold text-slate-400">Signed in as</div>
+            <div id="account-user-name" class="text-base font-extrabold text-white truncate mt-0.5">—</div>
+            <div id="account-user-sub" class="text-xs text-slate-400 truncate">—</div>
           </div>
-          <span id="auth-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-            <span id="auth-sync-badge-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span id="auth-sync-badge-text">Synced</span>
-          </span>
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-xs font-bold shrink-0">
+            <span id="modal-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="modal-sync-text" class="text-slate-200">Synced</span>
+          </div>
         </div>
 
-        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-          <span>Last synced</span>
-          <span id="auth-last-synced" class="mono text-slate-200 font-semibold">Not yet</span>
+        <div class="text-xs text-slate-400 flex items-center justify-between px-1">
+          <span>Last cloud sync:</span>
+          <span id="account-last-synced" class="mono text-slate-200 font-semibold">—</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div id="account-sync-error" class="hidden p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"></div>
+
+        <div class="grid grid-cols-2 gap-2.5">
           <button id="btn-sync-now" type="button"
-            class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-50">
+            class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">
             Sync Now
           </button>
           <button id="btn-sign-out" type="button"
-            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition cursor-pointer disabled:opacity-50">
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700 transition cursor-pointer">
             Sign Out
           </button>
         </div>
@@ -610,14 +641,37 @@
           </div>
         </div>
 
-        <!-- Scheduler Info -->
-        <div class="bg-slate-800/40 p-3.5 rounded-2xl border border-slate-700/50">
-          <div class="flex items-center justify-between mb-1">
-            <div class="text-sm font-semibold text-white">Scheduler</div>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300">Adaptive + FSRS-5</span>
+        <!-- Intraday Steps Override (Automatic vs Custom) -->
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-semibold text-white">Intraday Steps</div>
+              <div class="text-[11px] text-slate-400">Interday always uses Anki FSRS-5</div>
+            </div>
+            <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-[11px] font-bold shrink-0">
+              <button id="btn-intraday-auto" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">Automatic</button>
+              <button id="btn-intraday-custom" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Custom</button>
+            </div>
           </div>
-          <div class="text-xs text-slate-400 leading-relaxed">
-            Intraday spacing adapts continuously to difficulty, lapses, timing, and desired retention. Interday reviews always use authentic Anki FSRS.
+
+          <div id="auto-steps-desc" class="text-xs text-slate-400 leading-relaxed">
+            Intraday spacing adapts continuously to difficulty, lapses (~20s first retry), timing, and desired retention.
+          </div>
+
+          <div id="custom-steps-panel" class="hidden space-y-2.5 pt-1">
+            <div>
+              <label for="setting-learning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Learning steps <span class="text-slate-500 font-normal">(e.g. 20s, 10m)</span></label>
+              <input id="setting-learning-steps" type="text" value="20s, 10m" placeholder="20s, 10m"
+                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            </div>
+            <div>
+              <label for="setting-relearning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Relearning steps <span class="text-slate-500 font-normal">(e.g. 20s, 10m)</span></label>
+              <input id="setting-relearning-steps" type="text" value="20s, 10m" placeholder="20s, 10m"
+                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            </div>
+            <div id="custom-steps-preview" class="text-[11px] mono text-sky-300/90 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
+              Active: 20s → 10m → FSRS (1d+)
+            </div>
           </div>
         </div>
 
@@ -706,10 +760,8 @@
 
   <script>
     /*************************************************************************
-     * 1. CURATED DATASETS: WORLD COUNTRIES (~195 + Nordics) & 50 US STATES
+     * 1. CURATED DATASETS: WORLD COUNTRIES (~195) & 50 US STATES
      *************************************************************************/
-    const NORDIC_IDS = new Set(["208", "246", "352", "578", "752"]); // Denmark, Finland, Iceland, Norway, Sweden
-
     const COUNTRIES = [
       // EUROPE
       { id: "008", name: "Albania", region: "Europe", lat: 41.15, lon: 20.17, isSmall: false },
@@ -980,7 +1032,6 @@
 
     const REGION_VIEWS = {
       "All":           { lon: 10,   lat: 15,  k: 1.0 },
-      "Nordics":       { lon: 8,    lat: 63.5, k: 4.3 },
       "Europe":        { lon: 15,   lat: 52,  k: 3.8 },
       "Asia":          { lon: 92,   lat: 30,  k: 2.3 },
       "Africa":        { lon: 20,   lat: 2,   k: 2.4 },
@@ -991,29 +1042,28 @@
 
     // Curated mainland focus framing for countries with overseas territories or antimeridian-crossing islands
     const COUNTRY_FOCUS_OVERRIDES = {
-      "250": { lon: 2.2,    lat: 46.6,  k: 5.5 }, // France (excludes French Guiana / overseas)
-      "840": { lon: -98.5,  lat: 39.8,  k: 2.5 }, // United States (excludes Alaska antimeridian split)
-      "643": { lon: 85.0,   lat: 62.0,  k: 2.2 }, // Russia (antimeridian crossing in Chukotka)
-      "578": { lon: 11.0,   lat: 64.5,  k: 4.2 }, // Norway (excludes Svalbard / Bouvet)
-      "528": { lon: 5.3,    lat: 52.1,  k: 7.5 }, // Netherlands (excludes Caribbean islands)
-      "208": { lon: 10.0,   lat: 56.1,  k: 6.5 }, // Denmark (mainland)
-      "620": { lon: -8.2,   lat: 39.5,  k: 6.5 }, // Portugal (excludes Azores)
-      "724": { lon: -3.7,   lat: 40.3,  k: 5.5 }, // Spain (excludes Canary Islands)
+      "250": { lon: 2.2,    lat: 46.6,  k: 5.5 }, // France
+      "840": { lon: -98.5,  lat: 39.8,  k: 2.5 }, // United States
+      "643": { lon: 85.0,   lat: 62.0,  k: 2.2 }, // Russia
+      "578": { lon: 11.0,   lat: 64.5,  k: 4.2 }, // Norway
+      "528": { lon: 5.3,    lat: 52.1,  k: 7.5 }, // Netherlands
+      "208": { lon: 10.0,   lat: 56.1,  k: 6.5 }, // Denmark
+      "620": { lon: -8.2,   lat: 39.5,  k: 6.5 }, // Portugal
+      "724": { lon: -3.7,   lat: 40.3,  k: 5.5 }, // Spain
       "826": { lon: -2.8,   lat: 54.5,  k: 5.5 }, // United Kingdom
-      "554": { lon: 173.0,  lat: -41.2, k: 4.5 }, // New Zealand (excludes antimeridian islands)
-      "242": { lon: 178.0,  lat: -17.8, k: 7.5 }, // Fiji (crosses 180°)
-      "296": { lon: -157.4, lat: 1.9,   k: 6.5 }, // Kiribati (crosses 180°)
-      "152": { lon: -71.0,  lat: -36.0, k: 3.0 }, // Chile (excludes Easter Island)
-      "218": { lon: -78.5,  lat: -1.5,  k: 6.0 }, // Ecuador (excludes Galapagos)
-      "036": { lon: 134.0,  lat: -25.5, k: 2.8 }, // Australia (excludes subantarctic islands)
-      "710": { lon: 24.0,   lat: -29.0, k: 4.0 }, // South Africa (excludes Prince Edward Islands)
-      "124": { lon: -96.0,  lat: 58.0,  k: 2.3 }  // Canada (compact framing)
+      "554": { lon: 173.0,  lat: -41.2, k: 4.5 }, // New Zealand
+      "242": { lon: 178.0,  lat: -17.8, k: 7.5 }, // Fiji
+      "296": { lon: -157.4, lat: 1.9,   k: 6.5 }, // Kiribati
+      "152": { lon: -71.0,  lat: -36.0, k: 3.0 }, // Chile
+      "218": { lon: -78.5,  lat: -1.5,  k: 6.0 }, // Ecuador
+      "036": { lon: 134.0,  lat: -25.5, k: 2.8 }, // Australia
+      "710": { lon: 24.0,   lat: -29.0, k: 4.0 }, // South Africa
+      "124": { lon: -96.0,  lat: 58.0,  k: 2.3 }  // Canada
     };
 
     function isInDeck(country, deck) {
       if (!country) return false;
       if (deck === "All") return true;
-      if (deck === "Nordics") return NORDIC_IDS.has(country.id);
       return country.region === deck;
     }
 
@@ -1032,10 +1082,7 @@
     }
 
     /*************************************************************************
-     * 2. ADAPTIVE INTRADAY + AUTHENTIC ANKI FSRS-4.5 / FSRS-5 INTERDAY ENGINE
-     *    - Intraday: continuous short-term stability in minutes (adapts to D,
-     *      consecutive misses, actual wait ratio, and desired retention)
-     *    - Interday: 100% authentic Anki FSRS-4.5/5 (19 weights, DECAY -0.5)
+     * 2. ADAPTIVE INTRADAY + CUSTOM STEPS + AUTHENTIC ANKI FSRS-4.5/5 ENGINE
      *************************************************************************/
     const FSRS_W = [
       0.40255, 1.18385, 3.173, 15.69105,
@@ -1051,10 +1098,9 @@
 
     const STORAGE_KEY = "geoanki_fsrs_v4_state";
     const LEGACY_KEYS = ["geoanki_fsrs_v3_state", "geoanki_fsrs_v2_state"];
-    const LAST_UID_KEY = "geoanki_last_uid";
+    const LAST_UID_KEY = "geoanki_last_synced_uid";
     const MAX_REVLOG_ENTRIES = 10000;
-    const MAX_CLOUD_REVLOG = 4000;
-    const SYNC_DEBOUNCE_MS = 10000;
+    const MAX_CLOUD_REVLOG = 2500;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1065,9 +1111,12 @@
         .replace(/'/g, "&#39;");
     }
 
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
     /**
      * Anki Day-Boundary Rollover helpers (DST-safe via local Date calendar arithmetic)
-     * Default rollover is 4:00 AM local time so evening reviews become due the next morning.
      */
     function getRolloverDayStart(ts = Date.now(), rolloverHour = store?.settings?.dayRolloverHour ?? 4) {
       const d = new Date(ts);
@@ -1115,7 +1164,7 @@
 
     function formatDurationMinutes(mins) {
       if (mins < 1) {
-        return `${Math.max(15, Math.round(mins * 60))}s`;
+        return `${Math.max(5, Math.round(mins * 60))}s`;
       }
       if (mins < 2) {
         const totalSec = Math.round(mins * 60);
@@ -1135,8 +1184,25 @@
       return formatIntervalDays(Math.max(1, Math.round(mins / 1440)));
     }
 
-    function clamp(val, min, max) {
-      return Math.min(max, Math.max(min, val));
+    /**
+     * Parse Anki-style step strings like "20s, 10m" or "1, 10, 1h" into an array of minutes
+     */
+    function parseCustomSteps(str) {
+      if (!str || typeof str !== "string") return [];
+      const tokens = str.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
+      const minsList = [];
+      for (const tok of tokens) {
+        const match = tok.match(/^(\d+(?:\.\d+)?)(s|m|h)?$/i);
+        if (!match) continue;
+        const val = parseFloat(match[1]);
+        if (!Number.isFinite(val) || val <= 0) continue;
+        const unit = (match[2] || "m").toLowerCase();
+        let mins = val;
+        if (unit === "s") mins = val / 60;
+        else if (unit === "h") mins = val * 60;
+        minsList.push(clamp(mins, 5 / 60, 720));
+      }
+      return minsList;
     }
 
     function fsrsRetrievability(elapsed, stability) {
@@ -1148,25 +1214,20 @@
     function getCardRetrievability(card, now = Date.now()) {
       if (!card || card.state === "new") return null;
 
-      // Interday review uses 100% authentic Anki FSRS stability in days
       if (card.state === "review") {
         if (card.stability <= 0) return null;
         const elapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : 0;
         return fsrsRetrievability(elapsedDays, card.stability);
       }
 
-      // Intraday learning / relearning:
-      // If the last attempt was a miss (Again), recall has not been demonstrated yet
       if (card.lastRating === 1) {
         return 0;
       }
 
-      // Answered right intraday -> decay smoothly along intraday stability (in minutes)
       const sMin = card.intradayStability > 0 ? card.intradayStability : 12;
       const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : 0;
       const decay = fsrsRetrievability(elapsedMin, sMin);
 
-      // Clean cards (never lapsed) count at full retrievability; cards recovering from a lapse ramp up as they consolidate
       const confidence = card.lapses > 0
         ? clamp(0.70 + 0.12 * Math.max(0, (card.intradayReps || 1) - 1), 0.70, 0.94)
         : 1.0;
@@ -1244,8 +1305,9 @@
         if (overdueHr < 24) return `Due (${overdueHr}h ago)`;
         return `Due (${Math.floor(overdueHr / 24)}d ago)`;
       }
+      const secs = Math.max(1, Math.round(diffMs / 1000));
+      if (secs < 60) return `in ${secs}s`;
       const mins = diffMs / MINUTE_MS;
-      if (mins < 1) return "in <1m";
       if (mins < 60) return `in ${Math.round(mins)}m`;
       if (mins < 1440) {
         const h = Math.floor(mins / 60);
@@ -1298,6 +1360,7 @@
         intradayIntervalMin: 0,// Planned intraday step duration in minutes
         intradayReps: 0,       // Consecutive successful intraday recalls
         consecutiveMisses: 0,  // Consecutive misses for tightening short-term delay
+        intradayStepIndex: 0,  // Active step index when Custom Intraday Steps are enabled
         reps: 0,
         lapses: 0,
         due: 0,
@@ -1308,7 +1371,7 @@
 
     /**
      * Grade a card (rating: 1 = Again / Wrong, 3 = Good / Right)
-     * - Intraday: Continuous adaptive short-term scheduler
+     * - Intraday: Continuous adaptive short-term scheduler OR Custom Anki-style steps
      * - Interday: Strict authentic Anki FSRS-4.5/5 with day-boundary rollover & interval fuzzing
      */
     function gradeCard(rawCard, rating, now = Date.now(), options = {}) {
@@ -1317,13 +1380,16 @@
       const rolloverHour = store.settings.dayRolloverHour ?? 4;
       const useFuzz = options.applyFuzz !== undefined ? options.applyFuzz : Boolean(store.settings.enableFuzz);
       const retMult = fsrsRetentionMultiplier(desiredRetention);
+      const isCustomSteps = store.settings.intradayMode === "custom";
+      const customLearnSteps = isCustomSteps ? parseCustomSteps(store.settings.customLearningSteps) : [];
+      const customRelearnSteps = isCustomSteps ? parseCustomSteps(store.settings.customRelearningSteps) : [];
       const prevState = card.state;
       const prevRating = card.lastRating;
 
       card.reps = (card.reps || 0) + 1;
 
       if (rating === 1) {
-        // WRONG / REVEALED -> Always enter/stay intraday with tightened adaptive step
+        // WRONG / REVEALED -> Always enter/stay intraday with short retry step
         if (prevState === "new") {
           card.difficulty = fsrsInitDifficulty(1);
           card.stability = Math.min(1.0, fsrsInitStability(1));
@@ -1336,7 +1402,6 @@
           card.lapses = (card.lapses || 0) + 1;
           card.state = "relearning";
         } else {
-          // Already learning / relearning
           card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(1), 1);
           card.stability = Math.max(0.25, (card.stability || 0.4) * 0.85);
           if (prevRating !== 1) {
@@ -1347,13 +1412,20 @@
 
         card.consecutiveMisses = (card.consecutiveMisses || 0) + 1;
         card.intradayReps = 0;
+        card.intradayStepIndex = 0;
         card.lastRating = 1;
         card.lastReview = now;
 
-        // Adaptive short-term recovery step: tightens with repeated misses & higher difficulty
-        const missBaseMin = card.consecutiveMisses === 1 ? 1.25 : card.consecutiveMisses === 2 ? 0.9 : 0.75;
-        const diffFactor = clamp(1.18 - 0.035 * card.difficulty, 0.80, 1.12);
-        const delayMin = clamp(missBaseMin * diffFactor * Math.sqrt(retMult), 0.75, 3.0);
+        let delayMin;
+        if (isCustomSteps) {
+          const steps = card.state === "relearning" ? customRelearnSteps : customLearnSteps;
+          delayMin = steps.length > 0 ? steps[0] : (20 / 60);
+        } else {
+          // Adaptive short-term recovery: ~20s on 1st miss, ~15s on 2nd, ~12s on 3rd+
+          const missBaseMin = card.consecutiveMisses === 1 ? (20 / 60) : card.consecutiveMisses === 2 ? (15 / 60) : (12 / 60);
+          const diffFactor = clamp(1.12 - 0.025 * card.difficulty, 0.85, 1.08);
+          delayMin = clamp(missBaseMin * diffFactor * Math.sqrt(retMult), 10 / 60, 45 / 60);
+        }
 
         card.intradayStability = delayMin;
         card.intradayIntervalMin = delayMin;
@@ -1368,15 +1440,45 @@
 
       // RIGHT (rating === 3)
       if (prevState === "new") {
-        // First-time correct: start adaptive intraday confirmation step (~10–14m at 90% retention)
-        card.state = "learning";
         card.difficulty = fsrsInitDifficulty(3);
-        card.stability = 1.0; // Earned baseline 1-day stability upon graduation
+        card.stability = 1.0;
         card.consecutiveMisses = 0;
         card.intradayReps = 1;
         card.lastRating = 3;
         card.lastReview = now;
 
+        if (isCustomSteps) {
+          if (customLearnSteps.length === 0) {
+            card.state = "review";
+            card.intradayStepIndex = 0;
+            card.intradayStability = 0;
+            card.intradayIntervalMin = 0;
+            const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+            const intervalDays = applyFuzz(rawDays, useFuzz);
+            card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+            return {
+              card,
+              intervalLabel: formatIntervalDays(intervalDays),
+              nextDue: card.due
+            };
+          }
+          const idx = customLearnSteps.length >= 2 ? 1 : 0;
+          const stepMin = customLearnSteps[idx];
+          card.state = "learning";
+          card.intradayStepIndex = idx;
+          card.intradayStability = stepMin;
+          card.intradayIntervalMin = stepMin;
+          card.due = now + Math.round(stepMin * MINUTE_MS);
+          return {
+            card,
+            intervalLabel: formatDurationMinutes(stepMin),
+            nextDue: card.due
+          };
+        }
+
+        // Automatic first-time correct: adaptive intraday confirmation step (~10–14m at 90% retention)
+        card.state = "learning";
+        card.intradayStepIndex = 0;
         const firstStepMin = clamp(12 * retMult, 5, 30);
         card.intradayStability = firstStepMin;
         card.intradayIntervalMin = firstStepMin;
@@ -1390,11 +1492,10 @@
       }
 
       if (prevState === "learning" || prevState === "relearning") {
-        const plannedMin = Math.max(0.75, card.intradayIntervalMin || card.intradayStability || 10);
+        const plannedMin = Math.max(10 / 60, card.intradayIntervalMin || card.intradayStability || 10);
         const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : plannedMin;
         const waitRatio = clamp(elapsedMin / plannedMin, 0, 2.5);
 
-        // Gentle difficulty update during intraday consolidation
         const targetD = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
         card.difficulty = clamp((card.difficulty || targetD) * 0.75 + targetD * 0.25, 1, 10);
         card.consecutiveMisses = 0;
@@ -1402,7 +1503,53 @@
         card.lastRating = 3;
         card.lastReview = now;
 
-        // If coming right off a miss (~1m step), schedule an adaptive mid-term intraday check (~6–12m)
+        if (isCustomSteps) {
+          const steps = prevState === "relearning" ? customRelearnSteps : customLearnSteps;
+          const nextIdx = (card.intradayStepIndex ?? 0) + 1;
+          if (nextIdx < steps.length) {
+            const stepMin = steps[nextIdx];
+            card.intradayStepIndex = nextIdx;
+            card.intradayStability = stepMin;
+            card.intradayIntervalMin = stepMin;
+            card.due = now + Math.round(stepMin * MINUTE_MS);
+            return {
+              card,
+              intervalLabel: formatDurationMinutes(stepMin),
+              nextDue: card.due
+            };
+          }
+
+          if (waitRatio < 0.85 && plannedMin >= 5) {
+            const earlyMin = clamp(plannedMin * (1.25 + 0.35 * waitRatio), 3, 720);
+            card.intradayStability = earlyMin;
+            card.intradayIntervalMin = earlyMin;
+            card.due = now + Math.round(earlyMin * MINUTE_MS);
+            return {
+              card,
+              intervalLabel: formatDurationMinutes(earlyMin),
+              nextDue: card.due
+            };
+          }
+
+          card.state = "review";
+          card.intradayStepIndex = 0;
+          card.intradayStability = 0;
+          card.intradayIntervalMin = 0;
+          if (card.lapses === 0) {
+            card.stability = Math.max(1.0, card.stability || 1.0);
+          } else {
+            card.stability = clamp(card.stability || 1.0, 0.5, 30);
+          }
+          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+          const intervalDays = applyFuzz(rawDays, useFuzz);
+          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+          return {
+            card,
+            intervalLabel: formatIntervalDays(intervalDays),
+            nextDue: card.due
+          };
+        }
+
         if (prevRating === 1) {
           const diffScale = clamp(1.32 - 0.06 * card.difficulty, 0.72, 1.25);
           const timingBoost = clamp(0.85 + 0.2 * Math.min(waitRatio, 1.5), 0.85, 1.15);
@@ -1419,7 +1566,6 @@
           };
         }
 
-        // Graduate to interday FSRS ONLY if the user actually waited out a substantive intraday step
         const waitedFullStep = waitRatio >= 0.85;
         const readyToGraduate =
           waitedFullStep &&
@@ -1428,11 +1574,10 @@
 
         if (readyToGraduate) {
           card.state = "review";
+          card.intradayStepIndex = 0;
           card.intradayStability = 0;
           card.intradayIntervalMin = 0;
 
-          // Interday baseline: clean new card starts at 1.0d (true long-term memory earned across days);
-          // relearned review card resumes from its post-lapse FSRS stability (min 1d interval).
           if (card.lapses === 0) {
             card.stability = Math.max(1.0, card.stability || 1.0);
           } else {
@@ -1450,9 +1595,6 @@
           };
         }
 
-        // Otherwise stay intraday:
-        // - Early Study-Ahead / Learn-Ahead click extends modestly (e.g. 10m -> ~15m) without cheating graduation
-        // - Full wait on a shorter step expands adaptively toward graduation
         let nextMin;
         if (!waitedFullStep) {
           const earlyMultiplier = 1.25 + 0.35 * waitRatio;
@@ -1462,7 +1604,7 @@
           nextMin = plannedMin * growth;
         }
 
-        nextMin = clamp(nextMin, 3, 720); // Cap intraday expansion at 12h
+        nextMin = clamp(nextMin, 3, 720);
         card.intradayStability = nextMin;
         card.intradayIntervalMin = nextMin;
         card.due = now + Math.round(nextMin * MINUTE_MS);
@@ -1486,7 +1628,6 @@
       const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
       const intervalDays = applyFuzz(rawDays, useFuzz);
       const proposedDue = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
-      // If studied ahead before due, never shrink an already-scheduled future date
       card.due = card.due > now ? Math.max(card.due, proposedDue) : proposedDue;
 
       const effectiveDays = Math.max(1, getAnkiDayDiff(now, card.due, rolloverHour));
@@ -1499,7 +1640,6 @@
 
     function predictNextRightIntervalLabel(card, now = Date.now()) {
       if (!card) return "—";
-      // Disable random fuzz during UI preview so the displayed prediction stays stable
       return gradeCard(card, 3, now, { applyFuzz: false }).intervalLabel;
     }
 
@@ -1514,8 +1654,52 @@
       return sumR;
     }
 
+    /**
+     * Find the studied card with the lowest live retrievability in deckList
+     */
+    function getLowestRetentionInfo(deckList, now = Date.now()) {
+      let minR = Infinity;
+      let minEntity = null;
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (!card || card.state === "new") continue;
+        const r = getCardRetrievability(card, now);
+        if (r !== null && r < minR) {
+          minR = r;
+          minEntity = c;
+        }
+      }
+      return minEntity ? { value: minR, entity: minEntity } : null;
+    }
+
+    function getRetentionColorClass(r) {
+      const desired = store?.settings?.desiredRetention || 0.90;
+      if (r >= desired) return "text-emerald-300";
+      if (r >= 0.55) return "text-amber-300";
+      return "text-rose-400";
+    }
+
+    /**
+     * If strictly more than 3 studied cards in deckList are below desiredRetention
+     * (excluding freshly missed cards still in their ~20s retry cooldown), mark them all as due.
+     */
+    function getBelowRetentionDueSet(deckList, now = Date.now()) {
+      const desired = store.settings.desiredRetention || 0.90;
+      const belowIds = new Set();
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (!card || card.state === "new") continue;
+        if (card.lastRating === 1 && card.due > now) continue;
+        const r = getCardRetrievability(card, now);
+        if (r !== null && r < desired) {
+          belowIds.add(c.id);
+        }
+      }
+      return belowIds.size > 3 ? belowIds : new Set();
+    }
+
     /*************************************************************************
-     * 3. PERSISTENT STORAGE & RUNTIME STATE
+     * 3. PERSISTENT STORAGE, CLOUD SYNC MERGE & RUNTIME STATE
      *************************************************************************/
     function createDefaultStore() {
       return {
@@ -1529,6 +1713,9 @@
           enableFuzz: true,
           colorblindMode: false,
           showStatistics: false,
+          intradayMode: "auto",
+          customLearningSteps: "20s, 10m",
+          customRelearningSteps: "20s, 10m",
           selectedDeck: "All",
           activeMapMode: "world"
         },
@@ -1555,6 +1742,7 @@
           intradayIntervalMin: Number.isFinite(Number(c.intradayIntervalMin)) ? clamp(Number(c.intradayIntervalMin), 0, 1440) : 0,
           intradayReps: Math.max(0, parseInt(c.intradayReps, 10) || 0),
           consecutiveMisses: Math.max(0, parseInt(c.consecutiveMisses, 10) || 0),
+          intradayStepIndex: Math.max(0, parseInt(c.intradayStepIndex ?? c.learningStepIndex, 10) || 0),
           reps: Math.max(0, parseInt(c.reps, 10) || 0),
           lapses: Math.max(0, parseInt(c.lapses, 10) || 0),
           due: Number.isFinite(Number(c.due)) ? Number(c.due) : 0,
@@ -1572,10 +1760,10 @@
         .slice(-MAX_REVLOG_ENTRIES);
     }
 
-    function sanitizeStoreObject(parsed, fallbackSettings = null) {
+    function sanitizeStoreObject(parsed) {
       const def = createDefaultStore();
-      const baseSettings = fallbackSettings || def.settings;
-      if (!parsed || typeof parsed !== "object") return createDefaultStore();
+      if (!parsed || typeof parsed !== "object") return def;
+      const baseSettings = def.settings;
       return {
         version: 4,
         cards: sanitizeCardsMap(parsed.cards),
@@ -1587,8 +1775,11 @@
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
           colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
           showStatistics: parsed.settings?.showStatistics !== undefined ? Boolean(parsed.settings.showStatistics) : baseSettings.showStatistics,
+          intradayMode: parsed.settings?.intradayMode === "custom" ? "custom" : "auto",
+          customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
+          customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
           selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : baseSettings.selectedDeck,
-          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : (parsed.settings?.activeMapMode === "world" ? "world" : baseSettings.activeMapMode)
+          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world"
         },
         stats: {
           totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
@@ -1621,7 +1812,6 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
       } catch (err) {
-        // Handle QuotaExceededError gracefully by trimming oldest revlog entries and retrying
         if (err && (err.name === "QuotaExceededError" || err.code === 22) && store.revlog.length > 500) {
           store.revlog = store.revlog.slice(-Math.floor(store.revlog.length / 2));
           try {
@@ -1632,9 +1822,12 @@
         }
       }
 
-      // Schedule debounced Firestore cloud write when signed in (unless suppressed during cloud pull)
       if (!options.skipCloudSync) {
-        scheduleCloudSync(Boolean(options.immediateCloudSync));
+        if (options.immediateCloudSync) {
+          flushCloudSyncNow();
+        } else {
+          scheduleDebouncedCloudSync();
+        }
       }
     }
 
@@ -1669,24 +1862,27 @@
     let activeTab = activeMapMode;                               // "world" | "us" | "stats"
     let currentDeck = store.settings.selectedDeck || "All";
     let currentCardId = null;
-    let failedTargetId = null;       // Non-null when locked until user clicks missed target
-    let lastWrongClickedId = null;   // Red flash on wrong guess
-    let prevHighlightId = null;      // Previous item highlight that clears on next click
-    let prevHighlightClass = null;   // "state-correct" | "state-prev-amber"
-    let lastAnsweredId = null;       // Anti-repeat guard
+    let failedTargetId = null;
+    let pendingFailedIntervalLabel = null;
+    let lastWrongClickedId = null;
+    let prevHighlightId = null;
+    let prevHighlightClass = null;
+    let lastAnsweredId = null;
     let studyAheadMode = false;
-    let undoStack = [];              // Multi-step undo snapshots
+    let undoStack = [];
 
     // Stats Tab State
-    let statsScope = activeMapMode === "us" ? "us" : "deck"; // "deck" | "all" | "us"
-    let statsFilter = "all";         // "all" | "due" | "new" | "scheduled"
-    let statsSortKey = "due";        // "name" | "status" | "retention" | "stability" | "reps" | "due"
+    let statsScope = activeMapMode === "us" ? "us" : "deck";
+    let statsFilter = "all";
+    let statsSortKey = "due";
     let statsSortDir = "asc";
     let statsSearchQuery = "";
 
     // Timers
     let reviewPopupTimer = null;
     let reviewPopupFadeTimer = null;
+    let prevFadeDelayTimer = null;
+    let prevFadeCompleteTimer = null;
     let toastTimer = null;
     let caughtUpTimer = null;
     let liveStatsTimer = null;
@@ -1710,10 +1906,324 @@
     let lastDragEndTime = 0;
 
     /*************************************************************************
+     * 3B. CRASH-PROOF FIREBASE AUTH & FIRESTORE CLOUD SYNC (DYNAMIC ESM)
+     *************************************************************************/
+    const firebaseConfig = {
+      apiKey: "AIzaSyB99t2XXvrbDR2GVVRDW3lNA-2SHuYJ3Cc",
+      authDomain: "geoanki-e5686.firebaseapp.com",
+      projectId: "geoanki-e5686",
+      storageBucket: "geoanki-e5686.firebasestorage.app",
+      messagingSenderId: "290206484615",
+      appId: "1:290206484615:web:1d33e5608082c4ff62d022"
+    };
+
+    const fb = {
+      available: false,
+      app: null,
+      auth: null,
+      db: null,
+      authMod: null,
+      fsMod: null,
+      user: null,
+      syncStatus: "idle", // "idle" | "saving" | "synced" | "offline" | "error"
+      lastSyncedAt: 0,
+      dirty: false,
+      debounceTimer: null
+    };
+
+    let authFormMode = "signin"; // "signin" | "signup"
+
+    function getUserDisplayName(user) {
+      if (!user) return "Sign In";
+      if (user.displayName && user.displayName.trim()) return user.displayName.trim();
+      if (user.email) {
+        return user.email.endsWith("@geoanki.app")
+          ? user.email.replace(/@geoanki\.app$/i, "")
+          : user.email.split("@")[0];
+      }
+      return "Account";
+    }
+
+    function updateAccountUI() {
+      const btnLabel = document.getElementById("account-btn-label");
+      const syncDot = document.getElementById("account-sync-dot");
+      const guestIcon = document.getElementById("account-guest-icon");
+      const signedOutBox = document.getElementById("account-signed-out");
+      const signedInBox = document.getElementById("account-signed-in");
+      const offlineNotice = document.getElementById("account-offline-notice");
+      const modalDot = document.getElementById("modal-sync-dot");
+      const modalText = document.getElementById("modal-sync-text");
+      const lastSyncedEl = document.getElementById("account-last-synced");
+
+      if (offlineNotice) {
+        offlineNotice.classList.toggle("hidden", fb.available);
+      }
+
+      if (!fb.user) {
+        btnLabel.textContent = "Sign In";
+        syncDot.classList.add("hidden");
+        guestIcon.classList.remove("hidden");
+        signedOutBox.classList.remove("hidden");
+        signedInBox.classList.add("hidden");
+        return;
+      }
+
+      const name = getUserDisplayName(fb.user);
+      btnLabel.textContent = name;
+      syncDot.classList.remove("hidden");
+      guestIcon.classList.add("hidden");
+      signedOutBox.classList.add("hidden");
+      signedInBox.classList.remove("hidden");
+
+      document.getElementById("account-user-name").textContent = name;
+      const isFakeEmail = fb.user.email && fb.user.email.endsWith("@geoanki.app");
+      document.getElementById("account-user-sub").textContent = isFakeEmail
+        ? "GeoAnki Username Account"
+        : (fb.user.email || "Google Account");
+
+      const statusConfig = {
+        synced:  { dot: "bg-emerald-400", text: "Synced" },
+        saving:  { dot: "bg-amber-400 animate-pulse", text: "Saving..." },
+        offline: { dot: "bg-slate-400", text: "Offline" },
+        error:   { dot: "bg-rose-400", text: "Sync Error" },
+        idle:    { dot: "bg-emerald-400", text: "Synced" }
+      };
+      const cfg = statusConfig[fb.syncStatus] || statusConfig.idle;
+      syncDot.className = `w-2 h-2 rounded-full shrink-0 ${cfg.dot}`;
+      modalDot.className = `w-2 h-2 rounded-full shrink-0 ${cfg.dot}`;
+      modalText.textContent = cfg.text;
+
+      lastSyncedEl.textContent = fb.lastSyncedAt
+        ? new Date(fb.lastSyncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        : "Not yet";
+    }
+
+    function setSyncStatus(status, errorMsg = "") {
+      fb.syncStatus = status;
+      const errEl = document.getElementById("account-sync-error");
+      if (errEl) {
+        if (errorMsg) {
+          errEl.textContent = errorMsg;
+          errEl.classList.remove("hidden");
+        } else {
+          errEl.classList.add("hidden");
+        }
+      }
+      updateAccountUI();
+    }
+
+    function scheduleDebouncedCloudSync() {
+      if (!fb.available || !fb.user) return;
+      fb.dirty = true;
+      setSyncStatus("saving");
+      if (fb.debounceTimer) clearTimeout(fb.debounceTimer);
+      fb.debounceTimer = setTimeout(() => {
+        fb.debounceTimer = null;
+        flushCloudSyncNow();
+      }, 10000);
+    }
+
+    function buildCloudPayload() {
+      return {
+        version: 4,
+        updatedAt: Date.now(),
+        cards: store.cards,
+        revlog: store.revlog.slice(-MAX_CLOUD_REVLOG),
+        settings: store.settings,
+        stats: store.stats
+      };
+    }
+
+    async function flushCloudSyncNow() {
+      if (!fb.available || !fb.user || !fb.db || !fb.fsMod) return;
+      if (fb.debounceTimer) {
+        clearTimeout(fb.debounceTimer);
+        fb.debounceTimer = null;
+      }
+      if (!navigator.onLine) {
+        setSyncStatus("offline");
+        return;
+      }
+
+      setSyncStatus("saving");
+      try {
+        const docRef = fb.fsMod.doc(fb.db, "users", fb.user.uid, "sync", "state");
+        await fb.fsMod.setDoc(docRef, buildCloudPayload());
+        fb.dirty = false;
+        fb.lastSyncedAt = Date.now();
+        try { localStorage.setItem(LAST_UID_KEY, fb.user.uid); } catch (_) {}
+        setSyncStatus("synced");
+      } catch (err) {
+        console.warn("Firestore sync write failed:", err);
+        setSyncStatus(navigator.onLine ? "error" : "offline", err?.message || "Could not save to cloud.");
+      }
+    }
+
+    function mergeStores(localData, cloudData) {
+      const merged = sanitizeStoreObject(cloudData);
+      const localSan = sanitizeStoreObject(localData);
+
+      for (const [id, lCard] of Object.entries(localSan.cards)) {
+        const cCard = merged.cards[id];
+        if (!cCard) {
+          merged.cards[id] = lCard;
+        } else {
+          const lTime = lCard.lastReview || 0;
+          const cTime = cCard.lastReview || 0;
+          if (lTime > cTime || (lTime === cTime && (lCard.reps || 0) > (cCard.reps || 0))) {
+            merged.cards[id] = lCard;
+          }
+        }
+      }
+
+      const seen = new Set();
+      const combinedLog = [];
+      for (const entry of [...merged.revlog, ...localSan.revlog]) {
+        const key = entry.id || `${entry.cardId}-${entry.ts}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        combinedLog.push(entry);
+      }
+      combinedLog.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      merged.revlog = combinedLog.slice(-MAX_REVLOG_ENTRIES);
+
+      merged.stats.totalReviews = Math.max(merged.stats.totalReviews, localSan.stats.totalReviews);
+      merged.stats.totalCorrect = Math.max(merged.stats.totalCorrect, localSan.stats.totalCorrect);
+      return merged;
+    }
+
+    async function handleUserSignedIn(user) {
+      fb.user = user;
+      setSyncStatus("saving");
+
+      try {
+        const docRef = fb.fsMod.doc(fb.db, "users", user.uid, "sync", "state");
+        const snap = await fb.fsMod.getDoc(docRef);
+        let lastUid = null;
+        try { lastUid = localStorage.getItem(LAST_UID_KEY); } catch (_) {}
+
+        const isDifferentUserOnSameBrowser = Boolean(lastUid && lastUid !== user.uid);
+
+        if (snap.exists()) {
+          const cloudData = snap.data();
+          if (isDifferentUserOnSameBrowser) {
+            store = sanitizeStoreObject(cloudData);
+          } else {
+            store = mergeStores(store, cloudData);
+          }
+          saveStore({ skipCloudSync: true });
+          if (!isDifferentUserOnSameBrowser) {
+            await fb.fsMod.setDoc(docRef, buildCloudPayload());
+          }
+        } else {
+          if (isDifferentUserOnSameBrowser) {
+            store = createDefaultStore();
+            saveStore({ skipCloudSync: true });
+          }
+          await fb.fsMod.setDoc(docRef, buildCloudPayload());
+        }
+
+        fb.dirty = false;
+        fb.lastSyncedAt = Date.now();
+        try { localStorage.setItem(LAST_UID_KEY, user.uid); } catch (_) {}
+        setSyncStatus("synced");
+
+        currentDeck = store.settings.selectedDeck || "All";
+        activeMapMode = store.settings.activeMapMode || "world";
+        document.getElementById("deck-select").value = currentDeck;
+        syncSettingsUI();
+        applyStatisticsVisibility();
+        updateTabButtonsUI();
+        if (mapReady) {
+          if (renderedMapMode !== activeMapMode) {
+            await loadMapMode(activeMapMode);
+          } else {
+            updateStudyHUD();
+            updateCardStatsStrip();
+            updateMapVisuals();
+            if (activeTab === "stats") renderStatsTab();
+          }
+        }
+      } catch (err) {
+        console.warn("Initial cloud sync failed:", err);
+        setSyncStatus(navigator.onLine ? "error" : "offline", err?.message || "Could not sync with cloud.");
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
+        ]);
+
+        fb.app = appMod.initializeApp(firebaseConfig);
+        fb.auth = authMod.getAuth(fb.app);
+        fb.db = fsMod.getFirestore(fb.app);
+        fb.authMod = authMod;
+        fb.fsMod = fsMod;
+        fb.available = true;
+
+        authMod.onAuthStateChanged(fb.auth, user => {
+          if (user) {
+            handleUserSignedIn(user);
+          } else {
+            fb.user = null;
+            fb.dirty = false;
+            if (fb.debounceTimer) {
+              clearTimeout(fb.debounceTimer);
+              fb.debounceTimer = null;
+            }
+            setSyncStatus("idle");
+          }
+        });
+
+        updateAccountUI();
+      } catch (err) {
+        console.warn("Firebase unavailable (running in local-only mode):", err);
+        fb.available = false;
+        updateAccountUI();
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("auth-error");
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
+    function friendlyAuthError(err) {
+      const code = err?.code || "";
+      if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) {
+        return "Incorrect username or password.";
+      }
+      if (code.includes("email-already-in-use")) {
+        return "That username is already taken. Try signing in or picking another.";
+      }
+      if (code.includes("weak-password")) {
+        return "Password must be at least 6 characters.";
+      }
+      if (code.includes("popup-closed-by-user")) {
+        return "Sign-in popup was closed before completing.";
+      }
+      if (code.includes("unauthorized-domain")) {
+        return "This domain is not authorized for sign-in. Open the live site to sign in.";
+      }
+      return err?.message || "Authentication failed. Please try again.";
+    }
+
+    /*************************************************************************
      * 4. QUEUE & DECK SCHEDULING LOGIC
      *************************************************************************/
-    function isCardDue(card, now = Date.now(), includeLearnAhead = true) {
+    function isCardDue(card, now = Date.now(), includeLearnAhead = true, forcedDueSet = null) {
       if (!card || card.state === "new") return false;
+      if (forcedDueSet && forcedDueSet.has(card.id)) return true;
       const learnAheadMs = includeLearnAhead && (card.state === "learning" || card.state === "relearning")
         ? (store.settings.learnAheadMin || 0) * MINUTE_MS
         : 0;
@@ -1722,13 +2232,14 @@
 
     function getDeckQueueCounts(now = Date.now(), mode = activeMapMode, deck = currentDeck) {
       const deckList = getActiveStudyEntities(mode, deck);
+      const forcedDueSet = getBelowRetentionDueSet(deckList, now);
       let newCount = 0;
       let dueCount = 0;
       for (const c of deckList) {
         const card = store.cards[c.id];
         if (!card || card.state === "new") {
           newCount++;
-        } else if (isCardDue(card, now, true)) {
+        } else if (isCardDue(card, now, true, forcedDueSet)) {
           dueCount++;
         }
       }
@@ -1751,6 +2262,7 @@
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       if (deckList.length === 0) return null;
 
+      const forcedDueSet = getBelowRetentionDueSet(deckList, now);
       const dueIntraday = [];
       const dueReview = [];
       const newIds = [];
@@ -1760,7 +2272,7 @@
         const card = store.cards[c.id];
         if (!card || card.state === "new") {
           newIds.push(c.id);
-        } else if (isCardDue(card, now, true)) {
+        } else if (isCardDue(card, now, true, forcedDueSet)) {
           if (card.state === "learning" || card.state === "relearning") {
             dueIntraday.push(card);
           } else {
@@ -1771,7 +2283,6 @@
         }
       }
 
-      // 1. Prioritize due intraday cards (soonest first), avoiding immediate repeat when another option exists
       if (dueIntraday.length > 0) {
         dueIntraday.sort((a, b) => a.due - b.due);
         const nonRepeat = dueIntraday.find(c => c.id !== lastAnsweredId);
@@ -1781,25 +2292,27 @@
         }
       }
 
-      // 2. Due interday reviews (most overdue first)
       if (dueReview.length > 0) {
-        dueReview.sort((a, b) => a.due - b.due);
+        // Prioritize lowest retrievability first, then earliest due
+        dueReview.sort((a, b) => {
+          const rA = getCardRetrievability(a, now) ?? 1;
+          const rB = getCardRetrievability(b, now) ?? 1;
+          if (Math.abs(rA - rB) > 0.005) return rA - rB;
+          return a.due - b.due;
+        });
         const nonRepeat = dueReview.find(c => c.id !== lastAnsweredId);
         return (nonRepeat || dueReview[0]).id;
       }
 
-      // 3. Unseen new cards (shuffled selection for geography variety)
       if (newIds.length > 0) {
         const candidates = newIds.length > 1 ? newIds.filter(id => id !== lastAnsweredId) : newIds;
         return candidates[Math.floor(Math.random() * candidates.length)];
       }
 
-      // 4. Fallback to the single due intraday card if deferred above
       if (dueIntraday.length > 0) {
         return dueIntraday[0].id;
       }
 
-      // 5. Study Ahead mode: pull the soonest upcoming card in this deck
       if (studyAheadMode && futureCards.length > 0) {
         futureCards.sort((a, b) => a.due - b.due);
         const nonRepeat = futureCards.find(c => c.id !== lastAnsweredId);
@@ -1829,9 +2342,7 @@
         try {
           await loadExternalScript(url);
           if (window[globalName]) return;
-        } catch (_) {
-          // Try next CDN mirror
-        }
+        } catch (_) { /* Try next CDN mirror */ }
       }
       throw new Error(`Could not load required library: ${globalName}`);
     }
@@ -2020,7 +2531,6 @@
 
       mapGroup = svg.append("g").attr("id", "map-root");
 
-      // Ocean Sphere & Graticule
       mapGroup.append("path")
         .datum({ type: "Sphere" })
         .attr("class", "sphere")
@@ -2031,7 +2541,6 @@
         .attr("class", "graticule")
         .attr("d", pathGen);
 
-      // Non-sovereign territories (Greenland, Western Sahara, etc.) rendered neutrally & clickable for clear feedback
       const neutralFeatures = allFeatures.filter(f => !COUNTRY_BY_ID.has(f._normId) && f._normId !== "010");
       mapGroup.append("g")
         .attr("id", "neutral-layer")
@@ -2045,7 +2554,6 @@
           handleNeutralClick(d);
         });
 
-      // Sovereign Country Polygons
       const sovereignFeatures = allFeatures.filter(f => COUNTRY_BY_ID.has(f._normId));
       mapGroup.append("g")
         .attr("id", "countries-layer")
@@ -2060,7 +2568,6 @@
           handleMapInteraction(d._normId, event);
         });
 
-      // Microstate & Island Clickable Pins with expanded invisible touch hit-targets
       const pinCountries = COUNTRIES.filter(c => c.isSmall || !worldFeatureById.has(c.id));
       const pinGroups = mapGroup.append("g")
         .attr("id", "pins-layer")
@@ -2073,7 +2580,6 @@
           return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
         });
 
-      // Larger invisible hit area for accurate mobile/desktop tapping
       pinGroups.append("circle")
         .attr("class", "country-pin-hit")
         .attr("data-id", d => d.id)
@@ -2083,7 +2589,6 @@
           handleMapInteraction(d.id, event);
         });
 
-      // Crisp visible pin marker
       pinGroups.append("circle")
         .attr("class", "country-pin")
         .attr("data-id", d => d.id)
@@ -2128,7 +2633,6 @@
 
       mapGroup = svg.append("g").attr("id", "map-root");
 
-      // Non-state districts (e.g., Washington, D.C.) rendered neutrally
       mapGroup.append("g")
         .attr("id", "neutral-layer")
         .selectAll("path")
@@ -2141,7 +2645,6 @@
           handleNeutralClick(d);
         });
 
-      // 50 US State Polygons
       mapGroup.append("g")
         .attr("id", "countries-layer")
         .selectAll("path")
@@ -2155,7 +2658,6 @@
           handleMapInteraction(d._normId, event);
         });
 
-      // Clickable Pins for smaller states (Rhode Island, Delaware, Hawaii) so mobile tapping is effortless
       const pinStates = US_STATES.filter(s => s.isSmall);
       const pinGroups = mapGroup.append("g")
         .attr("id", "pins-layer")
@@ -2274,7 +2776,6 @@
         const bounds = pathGen.bounds(feat);
         const dx = bounds[1][0] - bounds[0][0];
         const dy = bounds[1][1] - bounds[0][1];
-        // Antimeridian / multi-hemisphere fallback
         if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx > width * 0.55) {
           const pt = activeMapMode === "us" ? getUsPinPoint(entity) : projection([entity.lon, entity.lat]);
           if (!pt) return;
@@ -2353,7 +2854,6 @@
             });
         }
 
-        // Re-frame active deck cleanly so rotation/resize never strands the viewport off-center
         zoomToRegion(currentDeck, false);
         updatePinRadii(currentTransform ? currentTransform.k : 1);
       }, 120);
@@ -2364,6 +2864,7 @@
      *************************************************************************/
     function startNextCard() {
       failedTargetId = null;
+      pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
 
       const nextId = pickNextCard(Date.now());
@@ -2425,14 +2926,19 @@
       const targetEntity = ENTITY_BY_ID.get(currentCardId);
       if (!clickedEntity || !targetEntity) return;
 
-      // Clear previous item (n) highlight as soon as user presses item (n+1)
+      // Clear previous item (n) highlight & cancel any pending 5s+4s fade immediately
+      cancelPrevHighlightFade();
       prevHighlightId = null;
       prevHighlightClass = null;
 
-      // If currently locked on a failed item, user MUST click the target item to advance
       if (failedTargetId) {
         if (clickedId === failedTargetId) {
-          // Confirmed missed item! Keep subtle amber highlight until next click, then advance
+          // Now that the user clicked the right country, show the delayed retry interval popup
+          const confirmedCard = store.cards[failedTargetId];
+          const retryLabel = pendingFailedIntervalLabel || formatDurationMinutes(confirmedCard?.intradayIntervalMin || (20 / 60));
+          pendingFailedIntervalLabel = null;
+          showReviewPopup(retryLabel, false, clickCoords || getEntityScreenCoords(failedTargetId));
+
           prevHighlightId = failedTargetId;
           prevHighlightClass = "state-prev-amber";
           lastAnsweredId = failedTargetId;
@@ -2440,8 +2946,8 @@
           lastWrongClickedId = null;
           hideStatusPill();
           startNextCard();
+          schedulePrevHighlightFade();
         } else {
-          // Still clicked wrong — flash red without double-penalizing FSRS
           lastWrongClickedId = clickedId;
           const outOfDeckNote = !isInActiveDeck(clickedEntity) ? " (outside deck)" : "";
           showStatusPill(`That's ${clickedEntity.name}${outOfDeckNote} — click ${targetEntity.name} to continue`, "amber");
@@ -2450,7 +2956,6 @@
         return;
       }
 
-      // First attempt on current card
       if (!isInActiveDeck(clickedEntity)) {
         lastWrongClickedId = clickedId;
         showStatusPill(`${clickedEntity.name} is outside the ${currentDeck} deck`, "slate");
@@ -2460,7 +2965,6 @@
 
       const now = Date.now();
       if (clickedId === currentCardId) {
-        // CORRECT! Grade Good (3), highlight green until next click, immediately prompt n+1
         pushUndoSnapshot(currentCardId);
         const card = getCard(currentCardId);
         const prevState = card.state;
@@ -2479,8 +2983,8 @@
 
         showReviewPopup(result.intervalLabel, true, clickCoords);
         startNextCard();
+        schedulePrevHighlightFade();
       } else {
-        // WRONG! Grade Again (1) once, lock onto target until clicked
         enterFailedState(clickedId, clickCoords, false);
       }
     }
@@ -2491,6 +2995,7 @@
       const wrongEntity = wrongClickedId ? ENTITY_BY_ID.get(wrongClickedId) : null;
       if (!targetEntity) return;
 
+      cancelPrevHighlightFade();
       const now = Date.now();
       pushUndoSnapshot(currentCardId);
 
@@ -2503,6 +3008,7 @@
       saveStore();
 
       failedTargetId = currentCardId;
+      pendingFailedIntervalLabel = result.intervalLabel;
       lastWrongClickedId = wrongClickedId || null;
       prevHighlightId = null;
       prevHighlightClass = null;
@@ -2513,9 +3019,7 @@
         showStatusPill(`You clicked ${wrongEntity.name} — click ${targetEntity.name} to continue`, "rose");
       }
 
-      const popupPos = clickCoords || getEntityScreenCoords(currentCardId);
-      showReviewPopup(result.intervalLabel, false, popupPos);
-
+      // Do NOT show review popup yet — wait until the user clicks the highlighted right country
       zoomToEntity(currentCardId, true);
       updateMapVisuals();
       updateStudyHUD();
@@ -2524,6 +3028,7 @@
 
     async function performUndo() {
       if (undoStack.length === 0) return;
+      cancelPrevHighlightFade();
       const snap = undoStack.pop();
 
       if (snap.cardBefore) {
@@ -2544,7 +3049,6 @@
         store.settings.activeMapMode = targetMapMode;
       }
 
-      // If user switched world decks since the undone answer, restore that deck cleanly
       if (snap.deck && snap.deck !== currentDeck && REGION_VIEWS[snap.deck]) {
         currentDeck = snap.deck;
         store.settings.selectedDeck = currentDeck;
@@ -2554,6 +3058,7 @@
 
       currentCardId = snap.prevCurrentCardId;
       failedTargetId = null;
+      pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
       prevHighlightId = snap.prevHighlightId;
       prevHighlightClass = snap.prevHighlightClass;
@@ -2577,15 +3082,53 @@
     }
 
     /*************************************************************************
-     * 7. FLOATING REVIEW POPUP, STATUS PILL & UI UPDATES
+     * 7. FLOATING REVIEW POPUP, 5s+4s PREVIOUS-HIGHLIGHT FADEOUT & UI UPDATES
      *************************************************************************/
+    function cancelPrevHighlightFade() {
+      if (prevFadeDelayTimer) {
+        clearTimeout(prevFadeDelayTimer);
+        prevFadeDelayTimer = null;
+      }
+      if (prevFadeCompleteTimer) {
+        clearTimeout(prevFadeCompleteTimer);
+        prevFadeCompleteTimer = null;
+      }
+      if (mapGroup) {
+        mapGroup.selectAll(".country-path.prev-fading, .country-pin.prev-fading")
+          .classed("prev-fading", false);
+      }
+    }
+
+    function schedulePrevHighlightFade() {
+      cancelPrevHighlightFade();
+      const targetId = prevHighlightId;
+      if (!targetId) return;
+
+      // Hold highlight for 5 seconds, then smoothly fade fill/stroke back to normal over 4 seconds
+      prevFadeDelayTimer = setTimeout(() => {
+        prevFadeDelayTimer = null;
+        if (prevHighlightId !== targetId || !mapGroup) return;
+
+        const selector = `.country-path[data-id="${targetId}"], .country-pin[data-id="${targetId}"]`;
+        const els = mapGroup.selectAll(selector);
+        els.classed("prev-fading", true);
+        els.classed("state-correct", false).classed("state-prev-amber", false);
+
+        prevFadeCompleteTimer = setTimeout(() => {
+          prevFadeCompleteTimer = null;
+          if (mapGroup) {
+            mapGroup.selectAll(selector).classed("prev-fading", false);
+          }
+          if (prevHighlightId === targetId) {
+            prevHighlightId = null;
+            prevHighlightClass = null;
+          }
+        }, 4000);
+      }, 5000);
+    }
+
     function showReviewPopup(intervalText, isCorrect, clickCoords) {
       const popup = document.getElementById("review-popup");
-      if (!store.settings.showStatistics) {
-        hideReviewPopup();
-        return;
-      }
-
       const dot = document.getElementById("review-popup-dot");
       const textEl = document.getElementById("review-popup-text");
 
@@ -2598,12 +3141,7 @@
       const x = clickCoords ? clickCoords.x : window.innerWidth / 2;
       const y = clickCoords ? clickCoords.y : window.innerHeight / 2;
 
-      popup.classList.remove("hidden");
-      popup.style.opacity = "1";
-      // Restart entrance animation
-      popup.style.animation = "none";
-      void popup.offsetWidth;
-      popup.style.animation = "";
+      popup.classList.remove("hidden", "popup-visible", "popup-fading");
 
       const rect = popup.getBoundingClientRect();
       const left = clamp(x - rect.width / 2, 12, window.innerWidth - rect.width - 12);
@@ -2612,19 +3150,26 @@
       popup.style.left = `${left}px`;
       popup.style.top = `${top}px`;
 
-      // Fade out smoothly after 2 seconds
+      // Force reflow so pure CSS entrance transition runs cleanly
+      void popup.offsetWidth;
+      popup.classList.add("popup-visible");
+
+      // Crisp short timing: hold for 450ms, then smoothly fade out over 300ms
       reviewPopupTimer = setTimeout(() => {
-        popup.style.opacity = "0";
+        popup.classList.remove("popup-visible");
+        popup.classList.add("popup-fading");
         reviewPopupFadeTimer = setTimeout(() => {
           popup.classList.add("hidden");
-        }, 260);
-      }, 2000);
+          popup.classList.remove("popup-fading");
+        }, 320);
+      }, 450);
     }
 
     function hideReviewPopup() {
       const popup = document.getElementById("review-popup");
       if (reviewPopupTimer) clearTimeout(reviewPopupTimer);
       if (reviewPopupFadeTimer) clearTimeout(reviewPopupFadeTimer);
+      popup.classList.remove("popup-visible", "popup-fading");
       popup.classList.add("hidden");
     }
 
@@ -2677,7 +3222,6 @@
         hudGroup.classList.add("hidden");
         hudGroup.classList.remove("flex");
         cardStrip.classList.add("hidden");
-        hideReviewPopup();
       }
       updateStudyHUD();
       updateCardStatsStrip();
@@ -2717,13 +3261,11 @@
       } else {
         const pct = (r * 100).toFixed(1) + "%";
         retEl.textContent = pct;
-        retEl.className = `mono font-bold ${
-          r >= 0.85 ? "text-emerald-300" : r >= 0.55 ? "text-amber-300" : "text-rose-400"
-        }`;
+        retEl.className = `mono font-bold ${getRetentionColorClass(r)}`;
       }
 
       if (failedTargetId === currentCardId) {
-        nextEl.textContent = formatDurationMinutes(card.intradayIntervalMin || 1);
+        nextEl.textContent = pendingFailedIntervalLabel || formatDurationMinutes(card.intradayIntervalMin || (20 / 60));
         nextEl.className = "mono font-bold text-amber-300";
       } else {
         nextEl.textContent = predictNextRightIntervalLabel(card, now);
@@ -2740,6 +3282,34 @@
       document.getElementById("hud-known-decimal").textContent = `${knownDec.toFixed(2)} / ${deckList.length}`;
       document.getElementById("count-new").textContent = counts.newCount;
       document.getElementById("count-due").textContent = counts.dueCount;
+
+      const newItem = document.getElementById("hud-new-item");
+      const lowestItem = document.getElementById("hud-lowest-item");
+      const lowestValEl = document.getElementById("hud-lowest-val");
+
+      if (counts.newCount === 0 && deckList.length > 0) {
+        newItem.classList.add("hidden");
+        newItem.classList.remove("flex");
+        lowestItem.classList.remove("hidden");
+        lowestItem.classList.add("flex");
+
+        const lowest = getLowestRetentionInfo(deckList, now);
+        if (lowest) {
+          const pctStr = `${(lowest.value * 100).toFixed(1)}%`;
+          lowestValEl.textContent = pctStr;
+          lowestValEl.className = `mono font-bold ${getRetentionColorClass(lowest.value)}`;
+          lowestItem.title = `Lowest retention: ${lowest.entity.name} (${pctStr})`;
+        } else {
+          lowestValEl.textContent = "—";
+          lowestValEl.className = "mono font-bold text-slate-400";
+          lowestItem.title = "Lowest retention in this deck";
+        }
+      } else {
+        newItem.classList.remove("hidden");
+        newItem.classList.add("flex");
+        lowestItem.classList.add("hidden");
+        lowestItem.classList.remove("flex");
+      }
     }
 
     function showCaughtUpView() {
@@ -2761,11 +3331,35 @@
 
     function updateCaughtUpCountdown() {
       const now = Date.now();
+      const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
       if (counts.dueCount > 0 || counts.newCount > 0) {
         hideCaughtUpView();
         startNextCard();
         return;
+      }
+
+      // Show Known Countries + Lowest Retention summary when all items in deck have been added
+      const summaryBox = document.getElementById("caught-up-summary");
+      if (counts.newCount === 0 && deckList.length > 0) {
+        const knownDec = computeKnownCountriesDecimal(deckList, now);
+        const lowest = getLowestRetentionInfo(deckList, now);
+        document.getElementById("caught-up-known-label").textContent = activeMapMode === "us" ? "Known States" : "Known Countries";
+        document.getElementById("caught-up-known-val").textContent = `${knownDec.toFixed(2)} / ${deckList.length}`;
+        const lowestValEl = document.getElementById("caught-up-lowest-val");
+        const lowestNameEl = document.getElementById("caught-up-lowest-name");
+        if (lowest) {
+          lowestValEl.textContent = `${(lowest.value * 100).toFixed(1)}%`;
+          lowestValEl.className = `mono text-lg font-extrabold mt-0.5 ${getRetentionColorClass(lowest.value)}`;
+          lowestNameEl.textContent = lowest.entity.name;
+        } else {
+          lowestValEl.textContent = "—";
+          lowestValEl.className = "mono text-lg font-extrabold text-slate-400 mt-0.5";
+          lowestNameEl.textContent = "—";
+        }
+        summaryBox.classList.remove("hidden");
+      } else {
+        summaryBox.classList.add("hidden");
       }
 
       const soonest = getSoonestDueMs(now, activeMapMode, currentDeck);
@@ -2801,7 +3395,6 @@
       btnUs.className = activeTab === "us" ? activeCls : idleCls;
       btnStats.className = activeTab === "stats" ? activeCls : idleCls;
 
-      // Show World region deck dropdown only when studying World or inspecting World Deck in Stats
       const showDeckDropdown = activeTab === "world" || (activeTab === "stats" && statsScope === "deck");
       deckSelect.classList.toggle("hidden", !showDeckDropdown);
     }
@@ -2822,7 +3415,6 @@
 
       if (tab === "stats") {
         activeTab = "stats";
-        // Match the Stats scope to whichever map tab the user was just studying
         statsScope = activeMapMode === "us" ? "us" : (statsScope === "us" ? "deck" : statsScope);
         studyView.classList.add("hidden");
         statsView.classList.remove("hidden");
@@ -2832,7 +3424,6 @@
         return;
       }
 
-      // Switching to a Study map tab ("world" or "us")
       const modeChanged = tab !== activeMapMode;
       activeTab = tab;
       activeMapMode = tab;
@@ -2844,7 +3435,9 @@
       updateTabButtonsUI();
 
       if (modeChanged || renderedMapMode !== tab) {
+        cancelPrevHighlightFade();
         failedTargetId = null;
+        pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         prevHighlightId = null;
         prevHighlightClass = null;
@@ -2860,9 +3453,9 @@
       }
     }
 
-    function getStatsCountryStatus(card, now) {
+    function getStatsCountryStatus(card, now, forcedDueSet = null) {
       if (!card || card.state === "new") return "new";
-      if (isCardDue(card, now, true)) return "due";
+      if (isCardDue(card, now, true, forcedDueSet)) return "due";
       return "scheduled";
     }
 
@@ -2882,7 +3475,7 @@
         ? "No states match your current filter."
         : "No countries match your current filter.";
 
-      // KPIs
+      const forcedDueSet = getBelowRetentionDueSet(baseList, now);
       const knownDec = computeKnownCountriesDecimal(baseList, now);
       let newCount = 0;
       let dueCount = 0;
@@ -2892,7 +3485,7 @@
 
       const rows = baseList.map(c => {
         const card = store.cards[c.id] || createNewCard(c.id);
-        const status = getStatsCountryStatus(card, now);
+        const status = getStatsCountryStatus(card, now, forcedDueSet);
         if (status === "new") newCount++;
         else if (status === "due") dueCount++;
         else scheduledCount++;
@@ -2905,6 +3498,7 @@
           country: c,
           card,
           status,
+          isForcedLowR: forcedDueSet.has(c.id) && card.due > now,
           retention: r,
           stability: card.state === "review" ? card.stability : 0,
           due: card.state === "new" ? Infinity : card.due
@@ -2912,9 +3506,35 @@
       });
 
       document.getElementById("kpi-known").textContent = `${knownDec.toFixed(2)} / ${baseList.length}`;
-      document.getElementById("kpi-new").textContent = newCount;
       document.getElementById("kpi-due").textContent = dueCount;
       document.getElementById("kpi-scheduled").textContent = scheduledCount;
+
+      // Transform 2nd KPI card from "New" to "Lowest Retention" when all items have been added
+      const kpiSecondLabel = document.getElementById("kpi-second-label");
+      const kpiSecondVal = document.getElementById("kpi-new");
+      const kpiSecondSub = document.getElementById("kpi-second-sub");
+
+      if (newCount === 0 && baseList.length > 0) {
+        const lowest = getLowestRetentionInfo(baseList, now);
+        kpiSecondLabel.textContent = "Lowest Retention";
+        kpiSecondLabel.className = "text-[11px] uppercase tracking-wider font-semibold text-slate-300";
+        if (lowest) {
+          kpiSecondVal.textContent = `${(lowest.value * 100).toFixed(1)}%`;
+          kpiSecondVal.className = `mono text-2xl font-extrabold mt-0.5 ${getRetentionColorClass(lowest.value)}`;
+          kpiSecondSub.textContent = lowest.entity.name;
+          kpiSecondSub.classList.remove("hidden");
+        } else {
+          kpiSecondVal.textContent = "—";
+          kpiSecondVal.className = "mono text-2xl font-extrabold text-slate-400 mt-0.5";
+          kpiSecondSub.classList.add("hidden");
+        }
+      } else {
+        kpiSecondLabel.textContent = "New";
+        kpiSecondLabel.className = "text-[11px] uppercase tracking-wider font-semibold text-sky-400";
+        kpiSecondVal.textContent = newCount;
+        kpiSecondVal.className = "mono text-2xl font-extrabold text-sky-400 mt-0.5";
+        kpiSecondSub.classList.add("hidden");
+      }
 
       if (scopedReps > 0) {
         const acc = clamp(((scopedReps - scopedLapses) / scopedReps) * 100, 0, 100);
@@ -2923,7 +3543,6 @@
         document.getElementById("kpi-accuracy").textContent = "—";
       }
 
-      // Filter by status & search
       const q = statsSearchQuery.trim().toLowerCase();
       let filtered = rows.filter(row => {
         if (statsFilter !== "all" && row.status !== statsFilter) return false;
@@ -2931,7 +3550,6 @@
         return true;
       });
 
-      // Sort
       const statusRank = { due: 0, scheduled: 1, new: 2 };
       const dir = statsSortDir === "asc" ? 1 : -1;
       filtered.sort((a, b) => {
@@ -2961,7 +3579,6 @@
         return cmp * dir;
       });
 
-      // Update sort header arrows
       document.querySelectorAll(".stats-th").forEach(th => {
         const ind = th.querySelector(".sort-ind");
         if (th.dataset.sort === statsSortKey) {
@@ -2971,7 +3588,6 @@
         }
       });
 
-      // Render table rows
       const tbody = document.getElementById("stats-table-body");
       const emptyEl = document.getElementById("stats-empty");
 
@@ -2989,23 +3605,19 @@
       };
 
       const html = filtered.map(row => {
-        const { country, card, status, retention } = row;
+        const { country, card, status, isForcedLowR, retention } = row;
         const badge = badgeMap[status];
 
         let badgeLabel = badge.label;
-        if (card.state === "learning" || card.state === "relearning") {
-          const stepLabel = formatDurationMinutes(card.intradayIntervalMin || card.intradayStability || 1);
+        if (isForcedLowR) {
+          badgeLabel = "Due · Low R";
+        } else if (card.state === "learning" || card.state === "relearning") {
+          const stepLabel = formatDurationMinutes(card.intradayIntervalMin || card.intradayStability || (20 / 60));
           badgeLabel = status === "due" ? `Due · ${stepLabel}` : `Intraday · ${stepLabel}`;
         }
 
         const retText = retention === null ? "—" : `${(retention * 100).toFixed(1)}%`;
-        const retClass = retention === null
-          ? "text-slate-500"
-          : retention >= 0.85
-            ? "text-emerald-300"
-            : retention >= 0.55
-              ? "text-amber-300"
-              : "text-rose-400";
+        const retClass = retention === null ? "text-slate-500" : getRetentionColorClass(retention);
 
         let stabText = "—";
         if (card.state === "review" && card.stability > 0) {
@@ -3017,7 +3629,7 @@
         const dueCell = card.state === "new"
           ? `<span class="text-slate-500 text-xs">Unseen</span>`
           : `<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-               <span class="mono text-xs font-semibold ${status === "due" ? "text-amber-300" : "text-slate-200"}">${escapeHtml(formatRelativeDue(card.due, now))}</span>
+               <span class="mono text-xs font-semibold ${status === "due" ? "text-amber-300" : "text-slate-200"}">${escapeHtml(isForcedLowR ? "Due now" : formatRelativeDue(card.due, now))}</span>
                <span class="text-[11px] text-slate-400">${escapeHtml(formatExactDueDate(card.due, card.state === "review"))}</span>
              </div>`;
 
@@ -3045,520 +3657,22 @@
     }
 
     /*************************************************************************
-     * 9. FIREBASE AUTHENTICATION (GOOGLE + SIMPLE USERNAME) & CLOUD SYNC
-     *    - Dynamically imports Firebase v11 modular SDK inside try/catch
-     *    - Never blocks or breaks localStorage play if offline/sandboxed
-     *    - Debounces Firestore writes (10s) to stay well under 20k writes/day
-     *************************************************************************/
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyB99t2XXvrbDR2GVVRDW3lNA-2SHuYJ3Cc",
-      authDomain: "geoanki-e5686.firebaseapp.com",
-      projectId: "geoanki-e5686",
-      storageBucket: "geoanki-e5686.firebasestorage.app",
-      messagingSenderId: "290206484615",
-      appId: "1:290206484615:web:1d33e5608082c4ff62d022"
-    };
-
-    const USERNAME_EMAIL_DOMAIN = "@geoanki.app";
-
-    let fbReady = false;
-    let fbAuth = null;
-    let fbDb = null;
-    let fbModAuth = null;
-    let fbModFirestore = null;
-    let currentUser = null;
-    let authFormMode = "signin"; // "signin" | "signup"
-    let syncStatus = "idle";     // "idle" | "synced" | "saving" | "offline" | "error"
-    let syncDirty = false;
-    let syncDebounceTimer = null;
-    let syncInFlight = false;
-    let lastSyncedAt = 0;
-
-    function getUserDisplayLabel(user) {
-      if (!user) return "Sign In";
-      if (user.displayName && user.displayName.trim()) {
-        return user.displayName.trim();
-      }
-      if (user.email) {
-        if (user.email.endsWith(USERNAME_EMAIL_DOMAIN)) {
-          return user.email.slice(0, -USERNAME_EMAIL_DOMAIN.length);
-        }
-        return user.email.split("@")[0];
-      }
-      return "Account";
-    }
-
-    function getUserProviderLabel(user) {
-      if (!user) return "";
-      const providers = Array.isArray(user.providerData) ? user.providerData.map(p => p.providerId) : [];
-      if (providers.includes("google.com")) {
-        return user.email ? `Google · ${user.email}` : "Signed in with Google";
-      }
-      return "Simple Username account";
-    }
-
-    function mapFirebaseError(err) {
-      const code = err?.code || "";
-      switch (code) {
-        case "auth/invalid-credential":
-        case "auth/wrong-password":
-        case "auth/user-not-found":
-          return "Incorrect username or password.";
-        case "auth/email-already-in-use":
-          return "That username is already taken. Try another or switch to Sign In.";
-        case "auth/weak-password":
-          return "Password must be at least 6 characters.";
-        case "auth/invalid-email":
-          return "Username can only contain letters, numbers, underscores, dots, or hyphens.";
-        case "auth/unauthorized-domain":
-          return "Google Sign-In works on your live site domain (geoanki.erik-weineisen.workers.dev).";
-        case "auth/popup-closed-by-user":
-          return "Sign-in popup was closed before finishing.";
-        case "auth/popup-blocked":
-          return "Popup was blocked by your browser. Allow popups for this site and try again.";
-        case "auth/network-request-failed":
-          return "Network error — check your internet connection and try again.";
-        case "auth/too-many-requests":
-          return "Too many attempts. Please wait a moment and try again.";
-        default:
-          return err?.message || "Something went wrong. Please try again.";
-      }
-    }
-
-    function showAuthError(msg) {
-      const el = document.getElementById("auth-error");
-      if (!el) return;
-      if (!msg) {
-        el.classList.add("hidden");
-        el.textContent = "";
-      } else {
-        el.textContent = msg;
-        el.classList.remove("hidden");
-      }
-    }
-
-    function setAuthFormMode(mode) {
-      authFormMode = mode === "signup" ? "signup" : "signin";
-      const tabSignin = document.getElementById("auth-tab-signin");
-      const tabSignup = document.getElementById("auth-tab-signup");
-      const submitBtn = document.getElementById("btn-username-submit");
-      const passInput = document.getElementById("auth-password");
-
-      const activeCls = "py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
-      const idleCls = "py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
-
-      tabSignin.className = authFormMode === "signin" ? activeCls : idleCls;
-      tabSignup.className = authFormMode === "signup" ? activeCls : idleCls;
-      submitBtn.textContent = authFormMode === "signup" ? "Create Account" : "Sign In";
-      passInput.autocomplete = authFormMode === "signup" ? "new-password" : "current-password";
-      showAuthError("");
-    }
-
-    function updateAuthUI() {
-      const btnIcon = document.getElementById("btn-auth-icon");
-      const btnDot = document.getElementById("btn-auth-dot");
-      const btnLabel = document.getElementById("btn-auth-label");
-      const signedOutView = document.getElementById("auth-signed-out");
-      const signedInView = document.getElementById("auth-signed-in");
-
-      if (!currentUser) {
-        btnIcon.classList.remove("hidden");
-        btnDot.classList.add("hidden");
-        btnLabel.textContent = "Sign In";
-        signedOutView.classList.remove("hidden");
-        signedInView.classList.add("hidden");
-        return;
-      }
-
-      const displayName = getUserDisplayLabel(currentUser);
-      btnIcon.classList.add("hidden");
-      btnDot.classList.remove("hidden");
-      btnLabel.textContent = displayName;
-
-      signedOutView.classList.add("hidden");
-      signedInView.classList.remove("hidden");
-      document.getElementById("auth-user-name").textContent = displayName;
-      document.getElementById("auth-user-provider").textContent = getUserProviderLabel(currentUser);
-
-      // Sync status indicator (header dot + modal badge)
-      const badge = document.getElementById("auth-sync-badge");
-      const badgeDot = document.getElementById("auth-sync-badge-dot");
-      const badgeText = document.getElementById("auth-sync-badge-text");
-
-      const status = !navigator.onLine ? "offline" : syncStatus;
-      if (status === "saving") {
-        btnDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0";
-        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
-        badgeText.textContent = "Saving...";
-      } else if (status === "offline") {
-        btnDot.className = "w-2 h-2 rounded-full bg-slate-400 shrink-0";
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/60 shrink-0";
-        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-slate-400";
-        badgeText.textContent = "Offline";
-      } else if (status === "error") {
-        btnDot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0";
-        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
-        badgeText.textContent = "Sync Error";
-      } else {
-        btnDot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0";
-        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-        badgeText.textContent = "Synced";
-      }
-
-      const lastSyncedEl = document.getElementById("auth-last-synced");
-      if (lastSyncedAt > 0) {
-        lastSyncedEl.textContent = new Date(lastSyncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      } else {
-        lastSyncedEl.textContent = "Not yet";
-      }
-    }
-
-    function mergeStores(localStore, cloudStore) {
-      const mergedCards = {};
-      const allIds = new Set([
-        ...Object.keys(localStore.cards || {}),
-        ...Object.keys(cloudStore.cards || {})
-      ]);
-
-      for (const id of allIds) {
-        if (!ENTITY_BY_ID.has(id)) continue;
-        const a = localStore.cards?.[id];
-        const b = cloudStore.cards?.[id];
-        if (a && !b) {
-          mergedCards[id] = { ...a };
-        } else if (b && !a) {
-          mergedCards[id] = { ...b };
-        } else if (a && b) {
-          const aTime = Number(a.lastReview) || 0;
-          const bTime = Number(b.lastReview) || 0;
-          if (aTime > bTime) {
-            mergedCards[id] = { ...a };
-          } else if (bTime > aTime) {
-            mergedCards[id] = { ...b };
-          } else {
-            mergedCards[id] = (a.reps || 0) >= (b.reps || 0) ? { ...a } : { ...b };
-          }
-        }
-      }
-
-      // Deduplicate revlog entries by id (fallback: ts-cardId-rating)
-      const revMap = new Map();
-      const combinedRevlog = [...(cloudStore.revlog || []), ...(localStore.revlog || [])];
-      for (const entry of combinedRevlog) {
-        if (!entry || typeof entry !== "object" || !ENTITY_BY_ID.has(entry.cardId)) continue;
-        const key = entry.id || `${entry.ts}-${entry.cardId}-${entry.rating}`;
-        if (!revMap.has(key)) {
-          revMap.set(key, entry);
-        }
-      }
-      const mergedRevlog = Array.from(revMap.values())
-        .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0))
-        .slice(-MAX_REVLOG_ENTRIES);
-
-      return {
-        version: 4,
-        cards: mergedCards,
-        revlog: mergedRevlog,
-        settings: {
-          ...createDefaultStore().settings,
-          ...(cloudStore.settings || {}),
-          ...(localStore.settings || {})
-        },
-        stats: {
-          totalReviews: Math.max(Number(localStore.stats?.totalReviews) || 0, Number(cloudStore.stats?.totalReviews) || 0),
-          totalCorrect: Math.max(Number(localStore.stats?.totalCorrect) || 0, Number(cloudStore.stats?.totalCorrect) || 0)
-        }
-      };
-    }
-
-    function buildCloudPayload() {
-      return {
-        version: 4,
-        updatedAt: Date.now(),
-        cards: store.cards || {},
-        revlog: Array.isArray(store.revlog) ? store.revlog.slice(-MAX_CLOUD_REVLOG) : [],
-        settings: store.settings || createDefaultStore().settings,
-        stats: store.stats || { totalReviews: 0, totalCorrect: 0 }
-      };
-    }
-
-    function scheduleCloudSync(immediate = false) {
-      if (!fbReady || !currentUser) return;
-      syncDirty = true;
-
-      if (!navigator.onLine) {
-        syncStatus = "offline";
-        updateAuthUI();
-        return;
-      }
-
-      syncStatus = "saving";
-      updateAuthUI();
-
-      if (syncDebounceTimer) {
-        clearTimeout(syncDebounceTimer);
-        syncDebounceTimer = null;
-      }
-
-      if (immediate) {
-        flushCloudSync();
-      } else {
-        syncDebounceTimer = setTimeout(() => {
-          syncDebounceTimer = null;
-          flushCloudSync();
-        }, SYNC_DEBOUNCE_MS);
-      }
-    }
-
-    async function flushCloudSync() {
-      if (!fbReady || !currentUser || !fbDb || !fbModFirestore) return false;
-      if (!navigator.onLine) {
-        syncStatus = "offline";
-        updateAuthUI();
-        return false;
-      }
-      if (syncInFlight) return false;
-
-      if (syncDebounceTimer) {
-        clearTimeout(syncDebounceTimer);
-        syncDebounceTimer = null;
-      }
-
-      syncInFlight = true;
-      syncStatus = "saving";
-      updateAuthUI();
-
-      try {
-        const ref = fbModFirestore.doc(fbDb, "users", currentUser.uid, "sync", "state");
-        await fbModFirestore.setDoc(ref, buildCloudPayload());
-        syncDirty = false;
-        syncStatus = "synced";
-        lastSyncedAt = Date.now();
-        updateAuthUI();
-        return true;
-      } catch (err) {
-        console.warn("Firestore sync write failed:", err);
-        syncStatus = navigator.onLine ? "error" : "offline";
-        updateAuthUI();
-        return false;
-      } finally {
-        syncInFlight = false;
-      }
-    }
-
-    async function pullAndMergeCloudState(user, options = {}) {
-      if (!fbReady || !user || !fbDb || !fbModFirestore) return;
-      if (!navigator.onLine) {
-        syncStatus = "offline";
-        updateAuthUI();
-        return;
-      }
-
-      syncStatus = "saving";
-      updateAuthUI();
-
-      try {
-        const ref = fbModFirestore.doc(fbDb, "users", user.uid, "sync", "state");
-        const snap = await fbModFirestore.getDoc(ref);
-        const lastUid = localStorage.getItem(LAST_UID_KEY);
-        const isDifferentUser = Boolean(lastUid && lastUid !== user.uid);
-
-        if (snap.exists()) {
-          const cloudStore = sanitizeStoreObject(snap.data(), store.settings);
-          if (isDifferentUser) {
-            // Different user signed in on this browser: load their cloud state cleanly without leaking previous user's local cards
-            store = cloudStore;
-          } else {
-            // Same user or guest signing in for the first time: merge local + cloud cleanly
-            store = mergeStores(store, cloudStore);
-          }
-
-          saveStore({ skipCloudSync: true });
-          localStorage.setItem(LAST_UID_KEY, user.uid);
-
-          // Apply synced settings & refresh UI
-          currentDeck = REGION_VIEWS[store.settings.selectedDeck] ? store.settings.selectedDeck : "All";
-          activeMapMode = store.settings.activeMapMode === "us" ? "us" : "world";
-          document.getElementById("deck-select").value = currentDeck;
-          undoStack = [];
-          syncSettingsUI();
-          applyStatisticsVisibility();
-          updateTabButtonsUI();
-          updatePromptCard();
-          updateStudyHUD();
-          updateMapVisuals();
-          if (activeTab === "stats") renderStatsTab();
-
-          // Push merged state back so cloud has any newly merged local progress
-          if (!isDifferentUser) {
-            await fbModFirestore.setDoc(ref, buildCloudPayload());
-          }
-        } else {
-          // Brand-new cloud account: if switching from a different user, start clean; otherwise upload local progress
-          if (isDifferentUser) {
-            store = createDefaultStore();
-            saveStore({ skipCloudSync: true });
-            currentDeck = store.settings.selectedDeck;
-            activeMapMode = store.settings.activeMapMode;
-            document.getElementById("deck-select").value = currentDeck;
-            undoStack = [];
-            syncSettingsUI();
-            applyStatisticsVisibility();
-            updateTabButtonsUI();
-            startNextCard();
-            if (activeTab === "stats") renderStatsTab();
-          }
-          localStorage.setItem(LAST_UID_KEY, user.uid);
-          await fbModFirestore.setDoc(ref, buildCloudPayload());
-        }
-
-        syncDirty = false;
-        syncStatus = "synced";
-        lastSyncedAt = Date.now();
-        updateAuthUI();
-        if (options.showToastOnSuccess) {
-          showToast("Synced with cloud");
-        }
-      } catch (err) {
-        console.warn("Firestore pull/merge failed:", err);
-        syncStatus = navigator.onLine ? "error" : "offline";
-        updateAuthUI();
-        if (options.showToastOnSuccess) {
-          showToast("Sync failed — check connection");
-        }
-      }
-    }
-
-    async function handleGoogleSignIn() {
-      showAuthError("");
-      if (!fbReady || !fbAuth || !fbModAuth) {
-        showAuthError("Cloud sync is unavailable right now (offline or blocked). You can keep playing locally.");
-        return;
-      }
-      const btn = document.getElementById("btn-google-signin");
-      btn.disabled = true;
-      try {
-        const provider = new fbModAuth.GoogleAuthProvider();
-        await fbModAuth.signInWithPopup(fbAuth, provider);
-        showToast("Signed in with Google");
-      } catch (err) {
-        showAuthError(mapFirebaseError(err));
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function handleUsernameAuthSubmit(e) {
-      e.preventDefault();
-      showAuthError("");
-      if (!fbReady || !fbAuth || !fbModAuth) {
-        showAuthError("Cloud sync is unavailable right now (offline or blocked). You can keep playing locally.");
-        return;
-      }
-
-      const rawUsername = (document.getElementById("auth-username").value || "").trim();
-      const password = document.getElementById("auth-password").value || "";
-
-      if (rawUsername.length < 3) {
-        showAuthError("Username must be at least 3 characters.");
-        return;
-      }
-      if (!/^[a-zA-Z0-9._-]+$/.test(rawUsername)) {
-        showAuthError("Username can only use letters, numbers, underscores (_), dots (.), or hyphens (-).");
-        return;
-      }
-      if (password.length < 6) {
-        showAuthError("Password must be at least 6 characters.");
-        return;
-      }
-
-      const syntheticEmail = `${rawUsername.toLowerCase()}${USERNAME_EMAIL_DOMAIN}`;
-      const submitBtn = document.getElementById("btn-username-submit");
-      submitBtn.disabled = true;
-
-      try {
-        if (authFormMode === "signup") {
-          const cred = await fbModAuth.createUserWithEmailAndPassword(fbAuth, syntheticEmail, password);
-          try {
-            await fbModAuth.updateProfile(cred.user, { displayName: rawUsername });
-          } catch (_) { /* non-fatal */ }
-          showToast(`Account created: ${rawUsername}`);
-        } else {
-          await fbModAuth.signInWithEmailAndPassword(fbAuth, syntheticEmail, password);
-          showToast(`Signed in as ${rawUsername}`);
-        }
-        document.getElementById("auth-password").value = "";
-        updateAuthUI();
-      } catch (err) {
-        showAuthError(mapFirebaseError(err));
-      } finally {
-        submitBtn.disabled = false;
-      }
-    }
-
-    async function handleSignOut() {
-      if (!fbReady || !fbAuth || !fbModAuth) return;
-      const btn = document.getElementById("btn-sign-out");
-      btn.disabled = true;
-      try {
-        if (syncDirty) {
-          await flushCloudSync();
-        }
-        await fbModAuth.signOut(fbAuth);
-        showToast("Signed out");
-      } catch (err) {
-        showAuthError(mapFirebaseError(err));
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function initFirebaseSync() {
-      try {
-        const [appMod, authMod, fsMod] = await Promise.all([
-          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"),
-          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js"),
-          import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js")
-        ]);
-
-        const app = appMod.initializeApp(FIREBASE_CONFIG);
-        fbAuth = authMod.getAuth(app);
-        fbDb = fsMod.getFirestore(app);
-        fbModAuth = authMod;
-        fbModFirestore = fsMod;
-        fbReady = true;
-
-        authMod.onAuthStateChanged(fbAuth, async (user) => {
-          currentUser = user || null;
-          if (currentUser) {
-            updateAuthUI();
-            await pullAndMergeCloudState(currentUser);
-          } else {
-            syncDirty = false;
-            syncStatus = "idle";
-            lastSyncedAt = 0;
-            if (syncDebounceTimer) {
-              clearTimeout(syncDebounceTimer);
-              syncDebounceTimer = null;
-            }
-            updateAuthUI();
-          }
-        });
-      } catch (err) {
-        // Offline or sandbox blocked gstatic.com — stay 100% playable in localStorage mode
-        console.warn("Firebase cloud sync unavailable (running in local mode):", err);
-        fbReady = false;
-      }
-    }
-
-    /*************************************************************************
-     * 10. SETTINGS, JSON EXPORT / IMPORT & EVENT BINDINGS
+     * 9. SETTINGS, JSON EXPORT / IMPORT & EVENT BINDINGS
      *************************************************************************/
     function applyColorblindMode() {
       document.documentElement.classList.toggle("colorblind", Boolean(store.settings.colorblindMode));
+    }
+
+    function updateCustomStepsPreview() {
+      const previewEl = document.getElementById("custom-steps-preview");
+      if (!previewEl) return;
+      const learn = parseCustomSteps(store.settings.customLearningSteps);
+      const relearn = parseCustomSteps(store.settings.customRelearningSteps);
+      const learnStr = learn.length > 0 ? learn.map(formatDurationMinutes).join(" → ") + " → FSRS (1d+)" : "FSRS (1d+)";
+      const relearnStr = relearn.length > 0 ? relearn.map(formatDurationMinutes).join(" → ") + " → FSRS" : "20s → FSRS";
+      previewEl.textContent = learnStr === relearnStr.replace("→ FSRS", "→ FSRS (1d+)")
+        ? `Active: ${learnStr}`
+        : `Learn: ${learnStr} | Relearn: ${relearnStr}`;
     }
 
     function syncSettingsUI() {
@@ -3568,6 +3682,12 @@
       const rolloverSelect = document.getElementById("setting-rollover-hour");
       const fuzzCheckbox = document.getElementById("setting-fuzz");
       const colorblindCheckbox = document.getElementById("setting-colorblind");
+      const btnAuto = document.getElementById("btn-intraday-auto");
+      const btnCustom = document.getElementById("btn-intraday-custom");
+      const autoDesc = document.getElementById("auto-steps-desc");
+      const customPanel = document.getElementById("custom-steps-panel");
+      const learnStepsInput = document.getElementById("setting-learning-steps");
+      const relearnStepsInput = document.getElementById("setting-relearning-steps");
 
       retSlider.value = store.settings.desiredRetention.toFixed(2);
       retVal.textContent = `${Math.round(store.settings.desiredRetention * 100)}%`;
@@ -3575,6 +3695,18 @@
       rolloverSelect.value = String(store.settings.dayRolloverHour ?? 4);
       fuzzCheckbox.checked = Boolean(store.settings.enableFuzz);
       colorblindCheckbox.checked = Boolean(store.settings.colorblindMode);
+
+      const isCustom = store.settings.intradayMode === "custom";
+      const activeCls = "px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+      btnAuto.className = isCustom ? idleCls : activeCls;
+      btnCustom.className = isCustom ? activeCls : idleCls;
+      autoDesc.classList.toggle("hidden", isCustom);
+      customPanel.classList.toggle("hidden", !isCustom);
+      learnStepsInput.value = store.settings.customLearningSteps || "20s, 10m";
+      relearnStepsInput.value = store.settings.customRelearningSteps || "20s, 10m";
+      updateCustomStepsPreview();
+
       applyColorblindMode();
     }
 
@@ -3606,11 +3738,9 @@
           if (!parsed || typeof parsed.cards !== "object") {
             throw new Error("Invalid backup structure");
           }
-          store = sanitizeStoreObject(parsed, {
-            ...createDefaultStore().settings,
-            selectedDeck: currentDeck,
-            activeMapMode
-          });
+          cancelPrevHighlightFade();
+          pendingFailedIntervalLabel = null;
+          store = sanitizeStoreObject(parsed);
           saveStore({ immediateCloudSync: true });
           currentDeck = store.settings.selectedDeck;
           activeMapMode = store.settings.activeMapMode;
@@ -3633,19 +3763,27 @@
     }
 
     function resetAllProgress() {
+      cancelPrevHighlightFade();
       const keepStatsToggle = store.settings.showStatistics;
       const keepColorblind = store.settings.colorblindMode;
+      const keepIntradayMode = store.settings.intradayMode;
+      const keepCustomLearn = store.settings.customLearningSteps;
+      const keepCustomRelearn = store.settings.customRelearningSteps;
       const keepDeck = currentDeck;
       const keepMode = activeMapMode;
       store = createDefaultStore();
       store.settings.showStatistics = keepStatsToggle;
       store.settings.colorblindMode = keepColorblind;
+      store.settings.intradayMode = keepIntradayMode;
+      store.settings.customLearningSteps = keepCustomLearn;
+      store.settings.customRelearningSteps = keepCustomRelearn;
       store.settings.selectedDeck = keepDeck;
       store.settings.activeMapMode = keepMode;
       saveStore({ immediateCloudSync: true });
 
       undoStack = [];
       failedTargetId = null;
+      pendingFailedIntervalLabel = null;
       lastWrongClickedId = null;
       prevHighlightId = null;
       prevHighlightClass = null;
@@ -3668,11 +3806,13 @@
       const deckSelect = document.getElementById("deck-select");
       deckSelect.value = currentDeck;
       deckSelect.addEventListener("change", () => {
+        cancelPrevHighlightFade();
         currentDeck = deckSelect.value;
         store.settings.selectedDeck = currentDeck;
         saveStore();
 
         failedTargetId = null;
+        pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         prevHighlightId = null;
         prevHighlightClass = null;
@@ -3723,7 +3863,7 @@
       // Retry Map Load
       document.getElementById("btn-retry-load").addEventListener("click", () => loadMapMode(activeMapMode));
 
-      // Stats Scope Toggle (World Deck | All World | US States)
+      // Stats Scope Toggle
       document.getElementById("stats-scope-deck").addEventListener("click", () => {
         statsScope = "deck";
         updateStatsScopeButtonsUI();
@@ -3775,50 +3915,117 @@
         });
       });
 
-      // Auth Modal Open / Close & Actions
-      const authModal = document.getElementById("auth-modal");
-      document.getElementById("btn-auth").addEventListener("click", () => {
+      // Account Modal Open / Close & Auth Handlers
+      const accountModal = document.getElementById("account-modal");
+      document.getElementById("btn-account").addEventListener("click", () => {
         showAuthError("");
-        updateAuthUI();
-        authModal.classList.remove("hidden");
+        updateAccountUI();
+        accountModal.classList.remove("hidden");
       });
-      authModal.addEventListener("click", e => {
-        if (e.target === authModal) authModal.classList.add("hidden");
+      accountModal.addEventListener("click", e => {
+        if (e.target === accountModal) accountModal.classList.add("hidden");
       });
-      document.getElementById("auth-tab-signin").addEventListener("click", () => setAuthFormMode("signin"));
-      document.getElementById("auth-tab-signup").addEventListener("click", () => setAuthFormMode("signup"));
-      document.getElementById("btn-google-signin").addEventListener("click", handleGoogleSignIn);
-      document.getElementById("auth-username-form").addEventListener("submit", handleUsernameAuthSubmit);
-      document.getElementById("btn-sync-now").addEventListener("click", async () => {
-        const btn = document.getElementById("btn-sync-now");
-        btn.disabled = true;
+
+      const setAuthTab = (mode) => {
+        authFormMode = mode;
+        const activeCls = "py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+        const idleCls = "py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+        document.getElementById("auth-tab-signin").className = mode === "signin" ? activeCls : idleCls;
+        document.getElementById("auth-tab-signup").className = mode === "signup" ? activeCls : idleCls;
+        document.getElementById("btn-auth-submit").textContent = mode === "signin" ? "Sign In" : "Create Account";
+        showAuthError("");
+      };
+      document.getElementById("auth-tab-signin").addEventListener("click", () => setAuthTab("signin"));
+      document.getElementById("auth-tab-signup").addEventListener("click", () => setAuthTab("signup"));
+
+      document.getElementById("btn-google-signin").addEventListener("click", async () => {
+        if (!fb.available || !fb.auth || !fb.authMod) {
+          showAuthError("Cloud sync is unavailable right now. Try again on the live site.");
+          return;
+        }
+        showAuthError("");
         try {
-          if (syncDirty) {
-            const ok = await flushCloudSync();
-            showToast(ok ? "Synced with cloud" : "Sync failed — check connection");
-          } else if (currentUser) {
-            await pullAndMergeCloudState(currentUser, { showToastOnSuccess: true });
-          }
-        } finally {
-          btn.disabled = false;
+          const provider = new fb.authMod.GoogleAuthProvider();
+          await fb.authMod.signInWithPopup(fb.auth, provider);
+          accountModal.classList.add("hidden");
+          showToast("Signed in with Google");
+        } catch (err) {
+          showAuthError(friendlyAuthError(err));
         }
       });
-      document.getElementById("btn-sign-out").addEventListener("click", handleSignOut);
 
-      // Flush pending cloud sync on tab hide & reconnect automatically when back online
+      document.getElementById("auth-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (!fb.available || !fb.auth || !fb.authMod) {
+          showAuthError("Cloud sync is unavailable right now. Try again on the live site.");
+          return;
+        }
+        const rawUser = document.getElementById("auth-username").value.trim();
+        const password = document.getElementById("auth-password").value;
+        const cleanUser = rawUser.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+        if (cleanUser.length < 2) {
+          showAuthError("Username must be at least 2 letters or numbers.");
+          return;
+        }
+        if (password.length < 6) {
+          showAuthError("Password must be at least 6 characters.");
+          return;
+        }
+
+        const email = `${cleanUser}@geoanki.app`;
+        const submitBtn = document.getElementById("btn-auth-submit");
+        submitBtn.disabled = true;
+        showAuthError("");
+
+        try {
+          if (authFormMode === "signup") {
+            const cred = await fb.authMod.createUserWithEmailAndPassword(fb.auth, email, password);
+            await fb.authMod.updateProfile(cred.user, { displayName: rawUser });
+            showToast(`Account created for ${rawUser}`);
+          } else {
+            await fb.authMod.signInWithEmailAndPassword(fb.auth, email, password);
+            showToast(`Signed in as ${rawUser}`);
+          }
+          document.getElementById("auth-password").value = "";
+          accountModal.classList.add("hidden");
+        } catch (err) {
+          showAuthError(friendlyAuthError(err));
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("btn-sync-now").addEventListener("click", async () => {
+        await flushCloudSyncNow();
+        if (fb.syncStatus === "synced") showToast("Synced to cloud");
+      });
+
+      document.getElementById("btn-sign-out").addEventListener("click", async () => {
+        if (!fb.available || !fb.auth || !fb.authMod) return;
+        if (fb.dirty) {
+          await flushCloudSyncNow();
+        }
+        try {
+          await fb.authMod.signOut(fb.auth);
+          accountModal.classList.add("hidden");
+          showToast("Signed out");
+        } catch (err) {
+          console.warn("Sign out error:", err);
+        }
+      });
+
+      // Flush pending cloud sync when tab goes hidden
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden" && syncDirty && currentUser) {
-          flushCloudSync();
+        if (document.visibilityState === "hidden" && fb.dirty) {
+          flushCloudSyncNow();
         }
       });
       window.addEventListener("online", () => {
-        updateAuthUI();
-        if (syncDirty && currentUser) {
-          flushCloudSync();
-        }
+        if (fb.user && fb.dirty) flushCloudSyncNow();
       });
       window.addEventListener("offline", () => {
-        updateAuthUI();
+        if (fb.user) setSyncStatus("offline");
       });
 
       // Settings Modal Open / Close
@@ -3843,6 +4050,34 @@
         const val = clamp(parseFloat(retSlider.value) || 0.90, 0.75, 0.97);
         store.settings.desiredRetention = val;
         document.getElementById("retention-val").textContent = `${Math.round(val * 100)}%`;
+        saveStore();
+        updateStudyHUD();
+        updateCardStatsStrip();
+        if (activeTab === "stats") renderStatsTab();
+      });
+
+      // Intraday Steps Mode Toggle (Automatic vs Custom)
+      document.getElementById("btn-intraday-auto").addEventListener("click", () => {
+        store.settings.intradayMode = "auto";
+        saveStore();
+        syncSettingsUI();
+        updateCardStatsStrip();
+      });
+      document.getElementById("btn-intraday-custom").addEventListener("click", () => {
+        store.settings.intradayMode = "custom";
+        saveStore();
+        syncSettingsUI();
+        updateCardStatsStrip();
+      });
+      document.getElementById("setting-learning-steps").addEventListener("input", e => {
+        store.settings.customLearningSteps = e.target.value;
+        updateCustomStepsPreview();
+        saveStore();
+        updateCardStatsStrip();
+      });
+      document.getElementById("setting-relearning-steps").addEventListener("input", e => {
+        store.settings.customRelearningSteps = e.target.value;
+        updateCustomStepsPreview();
         saveStore();
         updateCardStatsStrip();
       });
@@ -3897,15 +4132,11 @@
       // Keyboard Shortcuts
       window.addEventListener("keydown", e => {
         if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
-          if (e.key === "Escape") {
-            settingsModal.classList.add("hidden");
-            authModal.classList.add("hidden");
-          }
           return;
         }
         if (e.key === "Escape") {
           settingsModal.classList.add("hidden");
-          authModal.classList.add("hidden");
+          accountModal.classList.add("hidden");
           return;
         }
         if (activeTab === "stats") return;
@@ -3922,7 +4153,6 @@
         }
       });
 
-      // Global error guards so unexpected runtime exceptions never silently brick the session
       window.addEventListener("error", err => {
         console.error("Unhandled runtime error:", err.error || err.message);
       });
@@ -3930,28 +4160,25 @@
         console.error("Unhandled promise rejection:", err.reason);
       });
 
-      // Responsive Resize
       window.addEventListener("resize", handleResize);
     }
 
-    // Boot Application
+    // Boot Application (Map boots immediately; Firebase initializes asynchronously afterwards)
     window.onload = function () {
       bindEvents();
       syncSettingsUI();
       applyStatisticsVisibility();
       updateTabButtonsUI();
-      updateAuthUI();
+      updateAccountUI();
       loadMapMode(activeMapMode);
+      initFirebase();
 
-      // Initialize Firebase Auth + Firestore sync in the background (never blocks local play)
-      initFirebaseSync();
-
-      // Refresh live FSRS retrievability & due counts every 5 seconds
+      // Refresh live FSRS retrievability & due counts every 2 seconds (prompt 20s retry & low-R due updates)
       liveStatsTimer = setInterval(() => {
         updateStudyHUD();
         updateCardStatsStrip();
         if (activeTab === "stats") renderStatsTab();
-      }, 5000);
+      }, 2000);
     };
   </script>
 </body>
