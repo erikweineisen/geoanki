@@ -121,10 +121,10 @@
       cursor: pointer;
     }
 
-    /* Independent 2.0s smooth fadeout after 1.5s hold per clicked country/state */
+    /* Independent 3.2s smooth fadeout after 2.0s hold per clicked country/state */
     .country-path.prev-fading,
     .country-pin.prev-fading {
-      transition: fill 2s ease, stroke 2s ease !important;
+      transition: fill 3.2s ease, stroke 3.2s ease !important;
     }
 
     /* Microstate / Island clickable pins + expanded invisible touch hit-targets */
@@ -515,9 +515,6 @@
         <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
           Keep Playing (Study Ahead)
         </button>
-        <button id="btn-unlock-new" class="hidden w-full py-2 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700/80 font-semibold text-xs transition cursor-pointer">
-          Introduce 5 More New Countries
-        </button>
       </div>
     </div>
 
@@ -786,10 +783,25 @@
           <span class="text-slate-400 hidden sm:inline">Due</span>
           <span id="count-due" class="mono text-amber-400">0</span>
         </div>
+
+        <button id="hud-shortterm-warning" type="button"
+          class="hidden items-center justify-center p-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 transition cursor-pointer"
+          title="High short-term memory load" aria-label="High short-term memory load">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </button>
       </div>
 
-      <!-- Right: Account / Sign In + Settings Gear -->
+      <!-- Right: Info + Account / Sign In + Settings Gear -->
       <div class="flex items-center gap-2">
+        <button id="btn-info" type="button" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 transition cursor-pointer" title="Info & How to Play" aria-label="Info & How to Play">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01" />
+          </svg>
+        </button>
+
         <button id="btn-account"
           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border border-slate-700/70 text-xs sm:text-sm font-semibold transition cursor-pointer"
           title="Account & Cloud Sync">
@@ -812,6 +824,91 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-20 right-4 z-50 hidden glass px-4 py-2.5 rounded-xl text-sm font-medium text-white border-sky-400/40 shadow-xl"></div>
+
+  <!-- INFO / WELCOME MODAL -->
+  <div id="info-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-lg rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl font-extrabold text-white leading-tight">Welcome to Geo<span class="text-sky-400">Anki</span></h2>
+            <p class="text-xs text-slate-400">Anki FSRS spaced repetition on an interactive map</p>
+          </div>
+        </div>
+        <button data-close-modal="info-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="Close info">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div class="font-bold text-white mb-1 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+            <span>Interactive Infinite Map</span>
+          </div>
+          <p class="text-xs text-slate-300">
+            Click the prompted country or US state on the map. Scroll seamlessly east–west around the globe, pinch or scroll to zoom, and tap glowing blue circles for microstates and small island nations.
+          </p>
+        </div>
+
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div class="font-bold text-white mb-1 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span>Authentic Anki FSRS-5 Scheduling</span>
+          </div>
+          <p class="text-xs text-slate-300">
+            Countries you get right on the <strong class="text-white">first try</strong> jump directly to <strong class="text-emerald-300">1+ days</strong> so you never waste time repeating what you already know. Missed or revealed countries pulse amber — click them to confirm, and they return on quick short-term steps until they stick.
+          </p>
+        </div>
+
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div class="font-bold text-white mb-1 flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <span>Short-Term Memory Indicator</span>
+          </div>
+          <p class="text-xs text-slate-300">
+            When 5 or more missed items are active in short-term memory, an amber warning triangle appears in the top menu as a gentle nudge — without interrupting your study session.
+          </p>
+        </div>
+
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div class="font-bold text-white mb-1 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+            <span>Stats Mastery Map &amp; Cloud Sync</span>
+          </div>
+          <p class="text-xs text-slate-300">
+            Open <strong class="text-white">Stats</strong> to explore your Retention &amp; Stability heatmap and full review schedule. Progress saves automatically in your browser, or click <strong class="text-white">Sign In</strong> to sync across devices.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-3.5 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-700/50 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+        <span><kbd class="mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Z</kbd> Redo</span>
+        <span><kbd class="mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">R</kbd> Reset View</span>
+        <span><kbd class="mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">+</kbd> / <kbd class="mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">−</kbd> Zoom</span>
+        <span><kbd class="mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Esc</kbd> Close</span>
+      </div>
+
+      <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none">
+          <input id="info-dont-show" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer" />
+          <span>Don't show automatically on startup</span>
+        </label>
+        <button id="btn-info-start" type="button"
+          class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+          Start Studying
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- ACCOUNT & CLOUD SYNC MODAL -->
   <div id="account-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
@@ -956,7 +1053,7 @@
           </div>
 
           <div id="auto-steps-desc" class="text-xs text-slate-400 leading-relaxed">
-            Missed countries use smaller, progressive steps (~20s → 1m → 3m → 8m → 20m → FSRS) with automatic load-spreading and pacing so reviews don't pile up at once.
+            First-try correct answers go straight to 1+ days via FSRS-5. Missed countries use smaller, progressive steps (~20s → 1m → 3m → 8m → 20m → FSRS) with automatic load-spreading.
           </div>
 
           <div id="custom-steps-panel" class="hidden space-y-2.5 pt-1">
@@ -1010,6 +1107,15 @@
             <div class="text-xs text-slate-400">Slightly vary 3d+ intervals to prevent review spikes</div>
           </div>
           <input id="setting-fuzz" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+        </label>
+
+        <!-- Auto-Zoom on Wrong Answer Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Zoom to Correct on Wrong Click</div>
+            <div class="text-xs text-slate-400">Automatically pan &amp; zoom to the target when you choose the wrong country</div>
+          </div>
+          <input id="setting-zoom-on-wrong" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
         </label>
 
         <!-- Colorblind-Safe Mode Toggle -->
@@ -1419,6 +1525,7 @@
     const STORAGE_KEY = "geoanki_fsrs_v4_state";
     const LEGACY_KEYS = ["geoanki_fsrs_v3_state", "geoanki_fsrs_v2_state"];
     const LAST_UID_KEY = "geoanki_last_synced_uid";
+    const INFO_DISMISSED_KEY = "geoanki_hide_welcome_v1";
     const MAX_REVLOG_ENTRIES = 10000;
     const MAX_CLOUD_REVLOG = 2500;
 
@@ -1815,42 +1922,27 @@
       // RIGHT (rating === 3)
       if (prevState === "new") {
         card.difficulty = fsrsInitDifficulty(3);
-        // Authentic Anki FSRS-5 initial stability for first-try Good (FSRS_W[2] = 3.173d -> ~3d, fuzzed 2-4d at 90% DR)
+        // First-try correct goes directly to 1+ days via authentic Anki FSRS-5 initial stability
+        // (FSRS_W[2] = 3.173d -> ~3d, fuzzed 2-4d at 90% DR; >= 1d at every retention setting)
         card.stability = fsrsInitStability(3);
+        card.state = "review";
         card.hadIntradayMiss = false;
         card.consecutiveMisses = 0;
-        card.intradayReps = 1;
+        card.intradayReps = 0;
+        card.intradayStepIndex = 0;
+        card.intradayStability = 0;
+        card.intradayIntervalMin = 0;
         card.lastRating = 3;
         card.lastReview = now;
 
-        if (isCustomSteps) {
-          if (customLearnSteps.length === 0) {
-            card.state = "review";
-            card.intradayStepIndex = 0;
-            card.intradayStability = 0;
-            card.intradayIntervalMin = 0;
-            const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
-            const intervalDays = applyFuzz(rawDays, useFuzz);
-            card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
-            return {
-              card,
-              intervalLabel: formatIntervalDays(intervalDays),
-              nextDue: card.due
-            };
-          }
-          // Clean 1st-try recall skips tiny retry rungs and uses the final intraday confirmation step
-          const idx = customLearnSteps.length - 1;
-          const stepMin = customLearnSteps[idx];
-          card.state = "learning";
-          card.intradayStepIndex = idx;
-          return scheduleIntraday(stepMin, false);
-        }
-
-        // Automatic first-time right: confirmation step (~10m at 90% retention), staggered to avoid pileups
-        card.state = "learning";
-        card.intradayStepIndex = 0;
-        const firstStepMin = clamp(10 * retMult, 5, 25);
-        return scheduleIntraday(firstStepMin, true);
+        const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+        const intervalDays = Math.max(1, applyFuzz(rawDays, useFuzz));
+        card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+        return {
+          card,
+          intervalLabel: formatIntervalDays(intervalDays),
+          nextDue: card.due
+        };
       }
 
       if (prevState === "learning" || prevState === "relearning") {
@@ -2079,6 +2171,7 @@
           learnAheadMin: 0,
           dayRolloverHour: 4,
           enableFuzz: true,
+          zoomOnWrong: true,
           colorblindMode: false,
           highContrastMode: false,
           intradayMode: "auto",
@@ -2142,6 +2235,7 @@
           learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? baseSettings.learnAheadMin), 0, 120),
           dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
+          zoomOnWrong: parsed.settings?.zoomOnWrong !== undefined ? Boolean(parsed.settings.zoomOnWrong) : baseSettings.zoomOnWrong,
           colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
           highContrastMode: parsed.settings?.highContrastMode !== undefined ? Boolean(parsed.settings.highContrastMode) : baseSettings.highContrastMode,
           intradayMode: parsed.settings?.intradayMode === "custom" ? "custom" : "auto",
@@ -2236,7 +2330,6 @@
     let lastWrongClickedId = null;
     let lastAnsweredId = null;
     let studyAheadMode = false;
-    let extraNewBudget = 0;
     let undoStack = [];
 
     // Independent per-country fade lifecycles: id -> { cls, phase: 'hold' | 'fading', holdTimer, fadeTimer }
@@ -2257,6 +2350,8 @@
     let statsMapZoom = null;
     let statsMapRenderedMode = null;  // "world" | "us"
     let statsMapWidth = 0;
+    let statsWorldTileWidth = 0;
+    let statsWorldCenterX = 0;
 
     // Timers
     let reviewPopupTimer = null;
@@ -2272,6 +2367,9 @@
     let pathGen = null;
     let zoomBehavior = null;
     let currentTransform = null;
+    let currentRenderTransform = null;
+    let worldTileWidth = 0;
+    let worldCenterX = 0;
     let worldFeatures = null;
     let usFeatures = null;
     let worldFeatureById = new Map();
@@ -2682,8 +2780,8 @@
           }
         }
       }
-      // Only missed/struggling intraday cards trigger the Consolidating Memory pause;
-      // clean first-try recalls never count toward the cap.
+      // Show menu warning triangle when 5+ missed/struggling cards are active in short-term memory
+      // (non-blocking: never pauses or hides new cards).
       const atCap = missedIntraday >= MAX_ACTIVE_MISSED_INTRADAY;
       return { totalIntraday, missedIntraday, atCap };
     }
@@ -2730,7 +2828,6 @@
       if (deckList.length === 0) return null;
 
       const forcedDueSet = getBelowRetentionDueSet(deckList, now);
-      const loadInfo = getIntradayLoadInfo(deckList);
       const dueIntraday = [];
       const dueReview = [];
       const newIds = [];
@@ -2758,7 +2855,7 @@
         dueIntraday.sort((a, b) => a.due - b.due);
         const nonRepeat = dueIntraday.find(c => c.id !== lastAnsweredId);
         if (nonRepeat) return nonRepeat.id;
-        if (dueReview.length === 0 && (newIds.length === 0 || (loadInfo.atCap && extraNewBudget <= 0))) {
+        if (dueReview.length === 0 && newIds.length === 0) {
           return dueIntraday[0].id;
         }
       }
@@ -2774,8 +2871,8 @@
         return (nonRepeat || dueReview[0]).id;
       }
 
-      // Introduce new cards only when active intraday load is under the working-memory cap (or user requested more)
-      if (newIds.length > 0 && (!loadInfo.atCap || extraNewBudget > 0)) {
+      // Never block new cards — high short-term load shows a non-blocking menu warning triangle instead
+      if (newIds.length > 0) {
         const candidates = newIds.length > 1 ? newIds.filter(id => id !== lastAnsweredId) : newIds;
         return candidates[Math.floor(Math.random() * candidates.length)];
       }
@@ -2952,6 +3049,24 @@
       }
     }
 
+    function wrapHorizontalTransform(rawTransform, viewportWidth, tileWidth, centerX) {
+      if (!rawTransform || !tileWidth || tileWidth <= 0) return rawTransform;
+      const k = rawTransform.k;
+      const scaledW = tileWidth * k;
+      const screenCenterOfZero = rawTransform.x + centerX * k;
+      const delta = screenCenterOfZero - viewportWidth / 2;
+      const wrappedDelta = (((delta + scaledW / 2) % scaledW) + scaledW) % scaledW - scaledW / 2;
+      const renderX = viewportWidth / 2 + wrappedDelta - centerX * k;
+      return d3.zoomIdentity.translate(renderX, rawTransform.y).scale(k);
+    }
+
+    function computeWorldTileOffsets(viewportWidth, tileWidth, minScale = 0.85) {
+      const halfTiles = Math.max(1, Math.ceil((viewportWidth / Math.max(1, tileWidth * minScale)) / 2));
+      const offsets = [];
+      for (let m = -halfTiles; m <= halfTiles; m++) offsets.push(m);
+      return offsets;
+    }
+
     function attachMapZoomBehavior() {
       zoomBehavior = d3.zoom()
         .scaleExtent([0.85, 22])
@@ -2973,8 +3088,11 @@
               zoomMoved = true;
             }
           }
-          mapGroup.attr("transform", currentTransform);
-          updatePinRadii(currentTransform.k);
+          currentRenderTransform = (renderedMapMode === "world" && worldTileWidth > 0)
+            ? wrapHorizontalTransform(currentTransform, window.innerWidth, worldTileWidth, worldCenterX)
+            : currentTransform;
+          mapGroup.attr("transform", currentRenderTransform);
+          updatePinRadii(currentRenderTransform.k);
         })
         .on("end", event => {
           if (event.sourceEvent && zoomMoved) {
@@ -3039,81 +3157,98 @@
       svg = d3.select(svgEl);
       svg.selectAll("*").remove();
 
-      projection = d3.geoNaturalEarth1().fitExtent(
-        [[24, 90], [width - 24, height - 30]],
+      // Cylindrical Equirectangular projection tiles seamlessly edge-to-edge along ±180° for infinite west-east scrolling
+      projection = d3.geoEquirectangular().fitExtent(
+        [[0, 86], [width, height - 24]],
         { type: "Sphere" }
       );
       pathGen = d3.geoPath(projection);
+      worldTileWidth = 2 * Math.PI * projection.scale();
+      worldCenterX = projection([0, 0])[0];
       currentTransform = d3.zoomIdentity;
+      currentRenderTransform = d3.zoomIdentity;
 
       mapGroup = svg.append("g").attr("id", "map-root");
 
-      mapGroup.append("path")
-        .datum({ type: "Sphere" })
-        .attr("class", "sphere")
-        .attr("d", pathGen);
-
-      mapGroup.append("path")
-        .datum(d3.geoGraticule10())
-        .attr("class", "graticule")
-        .attr("d", pathGen);
-
       const neutralFeatures = allFeatures.filter(f => !COUNTRY_BY_ID.has(f._normId) && f._normId !== "010");
-      mapGroup.append("g")
-        .attr("id", "neutral-layer")
-        .selectAll("path")
-        .data(neutralFeatures)
-        .join("path")
-        .attr("class", "country-neutral")
-        .attr("d", pathGen)
-        .on("click", function (event, d) {
-          event.stopPropagation();
-          handleNeutralClick(d);
-        });
-
       const sovereignFeatures = allFeatures.filter(f => COUNTRY_BY_ID.has(f._normId));
-      mapGroup.append("g")
-        .attr("id", "countries-layer")
-        .selectAll("path")
-        .data(sovereignFeatures, d => d._normId)
-        .join("path")
-        .attr("class", "country-path")
-        .attr("data-id", d => d._normId)
-        .attr("d", pathGen)
-        .on("click", function (event, d) {
-          event.stopPropagation();
-          handleMapInteraction(d._normId, event);
-        });
-
       const pinCountries = COUNTRIES.filter(c => c.isSmall || !worldFeatureById.has(c.id));
-      const pinGroups = mapGroup.append("g")
-        .attr("id", "pins-layer")
-        .selectAll("g.pin-group")
-        .data(pinCountries, d => d.id)
-        .join("g")
-        .attr("class", "pin-group")
-        .attr("transform", d => {
-          const p = projection([d.lon, d.lat]);
-          return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
-        });
+      const graticuleData = d3.geoGraticule10();
+      const spherePathD = pathGen({ type: "Sphere" });
+      const graticulePathD = pathGen(graticuleData);
+      const neutralPathDs = neutralFeatures.map(f => pathGen(f));
+      const sovereignPathDs = sovereignFeatures.map(f => pathGen(f));
+      const pinTransforms = pinCountries.map(d => {
+        const p = projection([d.lon, d.lat]);
+        return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
+      });
 
-      pinGroups.append("circle")
-        .attr("class", "country-pin-hit")
-        .attr("data-id", d => d.id)
-        .attr("r", 10.5)
-        .on("click", function (event, d) {
-          event.stopPropagation();
-          handleMapInteraction(d.id, event);
-        });
+      const tileOffsets = computeWorldTileOffsets(width, worldTileWidth, 0.85);
+      for (const offset of tileOffsets) {
+        const tileG = mapGroup.append("g")
+          .attr("class", "world-tile")
+          .attr("data-offset", offset)
+          .attr("transform", `translate(${offset * worldTileWidth},0)`);
 
-      pinGroups.append("circle")
-        .attr("class", "country-pin")
-        .attr("data-id", d => d.id)
-        .attr("r", 4.6)
-        .on("click", function (event, d) {
-          event.stopPropagation();
-          handleMapInteraction(d.id, event);
-        });
+        tileG.append("path")
+          .attr("class", "sphere")
+          .attr("d", spherePathD);
+
+        tileG.append("path")
+          .attr("class", "graticule")
+          .attr("d", graticulePathD);
+
+        tileG.append("g")
+          .attr("class", "neutral-layer")
+          .selectAll("path")
+          .data(neutralFeatures)
+          .join("path")
+          .attr("class", "country-neutral")
+          .attr("d", (d, i) => neutralPathDs[i])
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            handleNeutralClick(d);
+          });
+
+        tileG.append("g")
+          .attr("class", "countries-layer")
+          .selectAll("path")
+          .data(sovereignFeatures, d => d._normId)
+          .join("path")
+          .attr("class", "country-path")
+          .attr("data-id", d => d._normId)
+          .attr("d", (d, i) => sovereignPathDs[i])
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            handleMapInteraction(d._normId, event);
+          });
+
+        const pinGroups = tileG.append("g")
+          .attr("class", "pins-layer")
+          .selectAll("g.pin-group")
+          .data(pinCountries, d => d.id)
+          .join("g")
+          .attr("class", "pin-group")
+          .attr("transform", (d, i) => pinTransforms[i]);
+
+        pinGroups.append("circle")
+          .attr("class", "country-pin-hit")
+          .attr("data-id", d => d.id)
+          .attr("r", 10.5)
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            handleMapInteraction(d.id, event);
+          });
+
+        pinGroups.append("circle")
+          .attr("class", "country-pin")
+          .attr("data-id", d => d.id)
+          .attr("r", 4.6)
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            handleMapInteraction(d.id, event);
+          });
+      }
 
       refreshPinFeatureRadii();
       updatePinRadii(1);
@@ -3148,7 +3283,10 @@
         { type: "FeatureCollection", features: stateFeatures }
       );
       pathGen = d3.geoPath(projection);
+      worldTileWidth = 0;
+      worldCenterX = 0;
       currentTransform = d3.zoomIdentity;
+      currentRenderTransform = d3.zoomIdentity;
 
       mapGroup = svg.append("g").attr("id", "map-root");
 
@@ -3233,8 +3371,36 @@
       });
     }
 
+    function syncWrappedZoomBeforeTransition() {
+      if (renderedMapMode === "world" && worldTileWidth > 0 && currentRenderTransform && svg && zoomBehavior) {
+        if (!currentTransform || Math.abs(currentTransform.x - currentRenderTransform.x) > 0.5) {
+          svg.call(zoomBehavior.transform, currentRenderTransform);
+        }
+      }
+    }
+
+    function pickShortestWorldX(targetX, viewportWidth) {
+      if (renderedMapMode !== "world" || worldTileWidth <= 0 || !currentRenderTransform) {
+        return targetX;
+      }
+      const curMapCenterX = (viewportWidth / 2 - currentRenderTransform.x) / currentRenderTransform.k;
+      let bestX = targetX;
+      let bestDist = Math.abs(targetX - curMapCenterX);
+      for (const offset of [-worldTileWidth, worldTileWidth]) {
+        const cand = targetX + offset;
+        const dist = Math.abs(cand - curMapCenterX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestX = cand;
+        }
+      }
+      return bestX;
+    }
+
     function zoomToRegion(deck, animate = true) {
       if (!mapReady || !svg || !zoomBehavior || !projection) return;
+
+      if (animate) syncWrappedZoomBeforeTransition();
 
       if (activeMapMode === "us" || deck === "All") {
         const target = d3.zoomIdentity;
@@ -3252,7 +3418,8 @@
       const pt = projection([view.lon, view.lat]);
       if (!pt) return;
       const k = view.k;
-      const tx = width / 2 - pt[0] * k;
+      const cx = animate ? pickShortestWorldX(pt[0], width) : pt[0];
+      const tx = width / 2 - cx * k;
       const ty = height / 2 - pt[1] * k + 24;
       const target = d3.zoomIdentity.translate(tx, ty).scale(k);
 
@@ -3267,6 +3434,8 @@
       if (!mapReady || !svg || !zoomBehavior || !projection) return;
       const entity = ENTITY_BY_ID.get(entityId);
       if (!entity) return;
+
+      if (animate) syncWrappedZoomBeforeTransition();
 
       const width = window.innerWidth;
       const height = window.innerHeight;
@@ -3305,6 +3474,10 @@
         k = entity.isSmall ? 7.5 : 4.2;
       }
 
+      if (animate) {
+        cx = pickShortestWorldX(cx, width);
+      }
+
       const tx = width / 2 - cx * k;
       const ty = height / 2 - cy * k + 30;
       const target = d3.zoomIdentity.translate(tx, ty).scale(k);
@@ -3318,16 +3491,31 @@
 
     function getEntityScreenCoords(entityId) {
       const entity = ENTITY_BY_ID.get(entityId);
-      if (!entity || !projection || !currentTransform) {
+      const t = currentRenderTransform || currentTransform;
+      if (!entity || !projection || !t) {
         return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       }
       const pt = activeMapMode === "us"
         ? getUsPinPoint(entity)
         : projection([entity.lon, entity.lat]);
       if (!pt) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+      let screenX = t.applyX(pt[0]);
+      if (renderedMapMode === "world" && worldTileWidth > 0) {
+        const halfW = window.innerWidth / 2;
+        let bestDist = Math.abs(screenX - halfW);
+        for (const m of [-2, -1, 1, 2]) {
+          const candX = t.applyX(pt[0] + m * worldTileWidth);
+          const d = Math.abs(candX - halfW);
+          if (d < bestDist) {
+            bestDist = d;
+            screenX = candX;
+          }
+        }
+      }
       return {
-        x: currentTransform.applyX(pt[0]),
-        y: currentTransform.applyY(pt[1])
+        x: screenX,
+        y: t.applyY(pt[1])
       };
     }
 
@@ -3351,19 +3539,15 @@
               const p = getUsPinPoint(d);
               return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
             });
-        } else {
-          projection.fitExtent([[24, 90], [width - 24, height - 30]], { type: "Sphere" });
-          pathGen = d3.geoPath(projection);
-          mapGroup.selectAll(".sphere, .graticule, .country-neutral, .country-path").attr("d", pathGen);
-          mapGroup.selectAll("g.pin-group")
-            .attr("transform", d => {
-              const p = projection([d.lon, d.lat]);
-              return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
-            });
+          refreshPinFeatureRadii();
+          zoomToRegion(currentDeck, false);
+          updatePinRadii(currentTransform ? currentTransform.k : 1);
+        } else if (worldFeatures) {
+          setupWorldMapSvg(worldFeatures);
+          zoomToRegion(currentDeck, false);
+          updateMapVisuals();
+          updatePinRadii(currentRenderTransform ? currentRenderTransform.k : 1);
         }
-        refreshPinFeatureRadii();
-        zoomToRegion(currentDeck, false);
-        updatePinRadii(currentTransform ? currentTransform.k : 1);
         if (activeTab === "stats" && statsShowMap) {
           renderStatsMap(true);
         }
@@ -3436,7 +3620,7 @@
 
     /**
      * Independent per-country highlight lifecycle:
-     * Holds for 1.5s, then fades smoothly over 2.0s without being sped up by subsequent clicks.
+     * Holds for 2.0s, then fades smoothly over 3.2s without being sped up by subsequent clicks.
      */
     function startFadeForId(id, cls) {
       cancelFadeForId(id);
@@ -3459,7 +3643,7 @@
         if (mapGroup) {
           const sel = mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`);
           sel.classed("prev-fading", true);
-          // Force reflow so the 2.0s CSS transition starts smoothly from the highlighted color
+          // Force reflow so the 3.2s CSS transition starts smoothly from the highlighted color
           sel.each(function () {
             this.getBoundingClientRect();
           });
@@ -3473,8 +3657,8 @@
             mapGroup.selectAll(`.country-path[data-id="${id}"], .country-pin[data-id="${id}"]`)
               .classed("prev-fading", false);
           }
-        }, 2050);
-      }, 1500);
+        }, 3250);
+      }, 2000);
     }
 
     function updateMapVisuals() {
@@ -3600,7 +3784,6 @@
       const prevState = card.state;
       const result = gradeCard(card, 1, now);
       store.cards[currentCardId] = result.card;
-      if (prevState === "new" && extraNewBudget > 0) extraNewBudget--;
       store.stats.totalReviews += 1;
       recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
       saveStore();
@@ -3617,7 +3800,9 @@
       }
 
       // Hold the retry interval popup until the user clicks the highlighted right country
-      zoomToEntity(currentCardId, true);
+      if (wasReveal || store.settings.zoomOnWrong) {
+        zoomToEntity(currentCardId, true);
+      }
       updateMapVisuals();
       updateStudyHUD();
     }
@@ -3805,6 +3990,24 @@
         lowestWrap.classList.add("hidden");
         lowestWrap.classList.remove("flex");
       }
+
+      // Show non-blocking warning triangle in the menu when 5+ missed cards are in short-term memory
+      const loadInfo = getIntradayLoadInfo(deckList);
+      const warnBtn = document.getElementById("hud-shortterm-warning");
+      if (warnBtn) {
+        if (loadInfo.atCap) {
+          const nounPlural = activeMapMode === "us" ? "states" : "countries";
+          const msg = `${loadInfo.missedIntraday} missed ${nounPlural} in short-term memory — consider letting them settle before adding more`;
+          warnBtn.title = msg;
+          warnBtn.setAttribute("aria-label", msg);
+          warnBtn.dataset.warningMsg = msg;
+          warnBtn.classList.remove("hidden");
+          warnBtn.classList.add("inline-flex");
+        } else {
+          warnBtn.classList.add("hidden");
+          warnBtn.classList.remove("inline-flex");
+        }
+      }
     }
 
     function showCaughtUpView() {
@@ -3828,10 +4031,8 @@
       const now = Date.now();
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
-      const loadInfo = getIntradayLoadInfo(deckList);
-      const canIntroduceNew = counts.newCount > 0 && (!loadInfo.atCap || extraNewBudget > 0);
 
-      if (counts.dueCount > 0 || canIntroduceNew) {
+      if (counts.dueCount > 0 || counts.newCount > 0) {
         hideCaughtUpView();
         startNextCard();
         return;
@@ -3841,13 +4042,10 @@
       const msgEl = document.getElementById("caught-up-msg");
       const summaryBox = document.getElementById("caught-up-summary");
       const studyAheadBtn = document.getElementById("btn-study-ahead");
-      const unlockNewBtn = document.getElementById("btn-unlock-new");
       const noun = activeMapMode === "us" ? "state" : "country";
-      const nounPlural = activeMapMode === "us" ? "states" : "countries";
-      const isPacingPause = counts.newCount > 0 && loadInfo.atCap;
 
       // Show Known Countries + Lowest Retention summary when all items in deck have been added
-      if (counts.newCount === 0 && deckList.length > 0) {
+      if (deckList.length > 0) {
         const knownDec = computeKnownCountriesDecimal(deckList, now);
         const lowest = getLowestRetentionInfo(deckList, now);
         document.getElementById("caught-up-known-label").textContent = activeMapMode === "us" ? "Known States" : "Known Countries";
@@ -3881,32 +4079,18 @@
         }
       }
 
-      if (isPacingPause) {
-        titleEl.textContent = "Consolidating Memory";
-        studyAheadBtn.textContent = "Review Active Cards Now";
-        const addCount = Math.min(5, counts.newCount);
-        unlockNewBtn.textContent = `Introduce ${addCount} More New ${addCount === 1 ? (activeMapMode === "us" ? "State" : "Country") : (activeMapMode === "us" ? "States" : "Countries")}`;
-        unlockNewBtn.classList.remove("hidden");
+      titleEl.textContent = "All Caught Up!";
+      studyAheadBtn.textContent = "Keep Playing (Study Ahead)";
 
-        const focusText = `${loadInfo.missedIntraday} missed ${nounPlural} in short-term practice`;
-        msgEl.textContent = soonestText
-          ? `You have ${focusText}. Next review in ${soonestText} — pacing prevents too many coming due at once.`
-          : `You have ${focusText}. Let them settle or review upcoming cards now.`;
-      } else {
-        titleEl.textContent = "All Caught Up!";
-        studyAheadBtn.textContent = "Keep Playing (Study Ahead)";
-        unlockNewBtn.classList.add("hidden");
-
-        if (soonest) {
-          const diffMs = Math.max(0, soonest - now);
-          if (diffMs < 60 * 60 * 1000) {
-            msgEl.textContent = `Next card due in ${soonestText}. It will appear automatically, or you can study ahead now.`;
-          } else {
-            msgEl.textContent = `Next review is ${soonestText}. You can keep reviewing upcoming cards right now.`;
-          }
+      if (soonest) {
+        const diffMs = Math.max(0, soonest - now);
+        if (diffMs < 60 * 60 * 1000) {
+          msgEl.textContent = `Next card due in ${soonestText}. It will appear automatically, or you can study ahead now.`;
         } else {
-          msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+          msgEl.textContent = `Next review is ${soonestText}. You can keep reviewing upcoming cards right now.`;
         }
+      } else {
+        msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
       }
     }
 
@@ -3972,7 +4156,6 @@
         lastWrongClickedId = null;
         lastAnsweredId = null;
         studyAheadMode = false;
-        extraNewBudget = 0;
         hideStatusPill();
         hideReviewPopup();
         await loadMapMode(tab);
@@ -4224,6 +4407,13 @@
         }
       }
 
+      if (animate && statsMapRenderedMode === "world" && statsWorldTileWidth > 0 && statsMapSvg.node()) {
+        const curT = d3.zoomTransform(statsMapSvg.node());
+        const wrappedT = wrapHorizontalTransform(curT, width, statsWorldTileWidth, statsWorldCenterX);
+        if (Math.abs(curT.x - wrappedT.x) > 0.5) {
+          statsMapSvg.call(statsMapZoom.transform, wrappedT);
+        }
+      }
       if (animate) {
         statsMapSvg.transition().duration(450).call(statsMapZoom.transform, target);
       } else {
@@ -4401,61 +4591,77 @@
             .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
             .on("mouseleave", hideStatsMapTooltip);
         } else {
-          statsMapProj = d3.geoNaturalEarth1().fitExtent([[10, 10], [width - 10, height - 10]], { type: "Sphere" });
+          statsMapProj = d3.geoEquirectangular().fitExtent([[0, 8], [width, height - 8]], { type: "Sphere" });
           statsMapPathGen = d3.geoPath(statsMapProj);
-
-          statsMapGroup.append("path")
-            .datum({ type: "Sphere" })
-            .attr("class", "sphere")
-            .attr("d", statsMapPathGen);
+          statsWorldTileWidth = 2 * Math.PI * statsMapProj.scale();
+          statsWorldCenterX = statsMapProj([0, 0])[0];
 
           const neutralFeats = worldFeatures.filter(f => !COUNTRY_BY_ID.has(f._normId) && f._normId !== "010");
-          statsMapGroup.append("g")
-            .selectAll("path")
-            .data(neutralFeats)
-            .join("path")
-            .attr("class", "stats-map-path stats-dimmed")
-            .attr("d", statsMapPathGen);
-
           const sovFeats = worldFeatures.filter(f => COUNTRY_BY_ID.has(f._normId));
-          statsMapGroup.append("g")
-            .selectAll("path")
-            .data(sovFeats, d => d._normId)
-            .join("path")
-            .attr("class", "stats-map-path")
-            .attr("d", statsMapPathGen)
-            .on("mousemove", (event, d) => showStatsMapTooltip(d._normId, event))
-            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d._normId, event); })
-            .on("mouseleave", hideStatsMapTooltip);
-
           const pinCountries = COUNTRIES.filter(c => c.isSmall || !worldFeatureById.has(c.id));
           for (const c of pinCountries) {
             c._statsFeatRadius = getFeatureEquivalentRadius(worldFeatureById.get(c.id), statsMapPathGen, width);
           }
-          statsMapGroup.append("g")
-            .selectAll("circle")
-            .data(pinCountries, d => d.id)
-            .join("circle")
-            .attr("class", "stats-map-pin")
-            .attr("r", 3.6)
-            .attr("cx", d => {
-              const p = statsMapProj([d.lon, d.lat]);
-              return p ? p[0] : -9999;
-            })
-            .attr("cy", d => {
-              const p = statsMapProj([d.lon, d.lat]);
-              return p ? p[1] : -9999;
-            })
-            .on("mousemove", (event, d) => showStatsMapTooltip(d.id, event))
-            .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
-            .on("mouseleave", hideStatsMapTooltip);
+
+          const sphereD = statsMapPathGen({ type: "Sphere" });
+          const neutralDs = neutralFeats.map(f => statsMapPathGen(f));
+          const sovDs = sovFeats.map(f => statsMapPathGen(f));
+          const pinPts = pinCountries.map(d => statsMapProj([d.lon, d.lat]));
+
+          const statsTileOffsets = computeWorldTileOffsets(width, statsWorldTileWidth, 0.9);
+          for (const offset of statsTileOffsets) {
+            const tileG = statsMapGroup.append("g")
+              .attr("class", "stats-world-tile")
+              .attr("transform", `translate(${offset * statsWorldTileWidth},0)`);
+
+            tileG.append("path")
+              .attr("class", "sphere")
+              .attr("d", sphereD);
+
+            tileG.append("g")
+              .selectAll("path")
+              .data(neutralFeats)
+              .join("path")
+              .attr("class", "stats-map-path stats-dimmed")
+              .attr("d", (d, i) => neutralDs[i]);
+
+            tileG.append("g")
+              .selectAll("path")
+              .data(sovFeats, d => d._normId)
+              .join("path")
+              .attr("class", "stats-map-path")
+              .attr("d", (d, i) => sovDs[i])
+              .on("mousemove", (event, d) => showStatsMapTooltip(d._normId, event))
+              .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d._normId, event); })
+              .on("mouseleave", hideStatsMapTooltip);
+
+            tileG.append("g")
+              .selectAll("circle")
+              .data(pinCountries, d => d.id)
+              .join("circle")
+              .attr("class", "stats-map-pin")
+              .attr("r", 3.6)
+              .attr("cx", (d, i) => (pinPts[i] ? pinPts[i][0] : -9999))
+              .attr("cy", (d, i) => (pinPts[i] ? pinPts[i][1] : -9999))
+              .on("mousemove", (event, d) => showStatsMapTooltip(d.id, event))
+              .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
+              .on("mouseleave", hideStatsMapTooltip);
+          }
+        }
+
+        if (targetMode === "us") {
+          statsWorldTileWidth = 0;
+          statsWorldCenterX = 0;
         }
 
         statsMapZoom = d3.zoom()
           .scaleExtent([0.9, 18])
           .on("zoom", event => {
-            statsMapGroup.attr("transform", event.transform);
-            updateStatsMapPinRadii(event.transform.k || 1);
+            const t = (statsMapRenderedMode === "world" && statsWorldTileWidth > 0)
+              ? wrapHorizontalTransform(event.transform, container.clientWidth || width, statsWorldTileWidth, statsWorldCenterX)
+              : event.transform;
+            statsMapGroup.attr("transform", t);
+            updateStatsMapPinRadii(t.k || 1);
           });
 
         statsMapSvg.call(statsMapZoom);
@@ -4697,6 +4903,7 @@
       const learnAheadInput = document.getElementById("setting-learn-ahead");
       const rolloverSelect = document.getElementById("setting-rollover-hour");
       const fuzzCheckbox = document.getElementById("setting-fuzz");
+      const zoomOnWrongCheckbox = document.getElementById("setting-zoom-on-wrong");
       const colorblindCheckbox = document.getElementById("setting-colorblind");
       const highContrastCheckbox = document.getElementById("setting-high-contrast");
       const btnAuto = document.getElementById("btn-intraday-auto");
@@ -4711,6 +4918,7 @@
       learnAheadInput.value = store.settings.learnAheadMin;
       rolloverSelect.value = String(store.settings.dayRolloverHour ?? 4);
       fuzzCheckbox.checked = Boolean(store.settings.enableFuzz);
+      if (zoomOnWrongCheckbox) zoomOnWrongCheckbox.checked = Boolean(store.settings.zoomOnWrong);
       colorblindCheckbox.checked = Boolean(store.settings.colorblindMode);
       if (highContrastCheckbox) highContrastCheckbox.checked = Boolean(store.settings.highContrastMode);
 
@@ -4766,8 +4974,7 @@
           document.getElementById("deck-select").value = currentDeck;
           undoStack = [];
           studyAheadMode = false;
-          extraNewBudget = 0;
-          syncSettingsUI();
+            syncSettingsUI();
           updateTabButtonsUI();
           loadMapMode(activeMapMode).then(() => {
             if (activeTab === "stats") renderStatsTab();
@@ -4783,6 +4990,7 @@
 
     function resetAllProgress() {
       clearAllFades();
+      const keepZoomOnWrong = store.settings.zoomOnWrong;
       const keepColorblind = store.settings.colorblindMode;
       const keepHighContrast = store.settings.highContrastMode;
       const keepIntradayMode = store.settings.intradayMode;
@@ -4791,6 +4999,7 @@
       const keepDeck = currentDeck;
       const keepMode = activeMapMode;
       store = createDefaultStore();
+      store.settings.zoomOnWrong = keepZoomOnWrong;
       store.settings.colorblindMode = keepColorblind;
       store.settings.highContrastMode = keepHighContrast;
       store.settings.intradayMode = keepIntradayMode;
@@ -4806,7 +5015,6 @@
       lastWrongClickedId = null;
       lastAnsweredId = null;
       studyAheadMode = false;
-      extraNewBudget = 0;
 
       document.getElementById("reset-confirm-box").classList.add("hidden");
       document.getElementById("settings-modal").classList.add("hidden");
@@ -4833,7 +5041,6 @@
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         studyAheadMode = false;
-        extraNewBudget = 0;
         hideStatusPill();
         hideReviewPopup();
 
@@ -4853,15 +5060,16 @@
         enterFailedState(null, null, true);
       });
 
-      // Study Ahead & Working-Memory Cap Override buttons
+      // Study Ahead button & Short-Term Memory Warning Triangle
       document.getElementById("btn-study-ahead").addEventListener("click", () => {
         studyAheadMode = true;
         startNextCard();
       });
-      document.getElementById("btn-unlock-new").addEventListener("click", () => {
-        extraNewBudget = 5;
-        studyAheadMode = false;
-        startNextCard();
+      document.getElementById("hud-shortterm-warning").addEventListener("click", () => {
+        const warnBtn = document.getElementById("hud-shortterm-warning");
+        if (warnBtn && warnBtn.dataset.warningMsg) {
+          showToast(warnBtn.dataset.warningMsg);
+        }
       });
 
       // Zoom Controls
@@ -5072,6 +5280,38 @@
         if (fb.user) setSyncStatus("offline");
       });
 
+      // Info / Welcome Modal Open / Close
+      const infoModal = document.getElementById("info-modal");
+      const infoDontShow = document.getElementById("info-dont-show");
+      const syncInfoDontShow = () => {
+        if (!infoDontShow) return;
+        try {
+          infoDontShow.checked = localStorage.getItem(INFO_DISMISSED_KEY) === "1";
+        } catch (_) {
+          infoDontShow.checked = false;
+        }
+      };
+      const openInfoModal = () => {
+        syncInfoDontShow();
+        infoModal.classList.remove("hidden");
+      };
+      const closeInfoModal = () => {
+        infoModal.classList.add("hidden");
+      };
+      document.getElementById("btn-info").addEventListener("click", openInfoModal);
+      document.getElementById("btn-info-start").addEventListener("click", closeInfoModal);
+      infoModal.addEventListener("click", e => {
+        if (e.target === infoModal) closeInfoModal();
+      });
+      if (infoDontShow) {
+        infoDontShow.addEventListener("change", e => {
+          try {
+            if (e.target.checked) localStorage.setItem(INFO_DISMISSED_KEY, "1");
+            else localStorage.removeItem(INFO_DISMISSED_KEY);
+          } catch (_) {}
+        });
+      }
+
       // Settings Modal Open / Close
       const settingsModal = document.getElementById("settings-modal");
       document.getElementById("btn-settings").addEventListener("click", () => {
@@ -5145,6 +5385,12 @@
         saveStore();
       });
 
+      // Auto-Zoom on Wrong Answer Toggle
+      document.getElementById("setting-zoom-on-wrong").addEventListener("change", e => {
+        store.settings.zoomOnWrong = e.target.checked;
+        saveStore();
+      });
+
       // Colorblind-Safe Mode Toggle
       document.getElementById("setting-colorblind").addEventListener("change", e => {
         store.settings.colorblindMode = e.target.checked;
@@ -5188,11 +5434,16 @@
           return;
         }
         if (e.key === "Escape") {
+          infoModal.classList.add("hidden");
           settingsModal.classList.add("hidden");
           accountModal.classList.add("hidden");
           return;
         }
-        if (activeTab === "stats") return;
+        const anyModalOpen =
+          !infoModal.classList.contains("hidden") ||
+          !settingsModal.classList.contains("hidden") ||
+          !accountModal.classList.contains("hidden");
+        if (anyModalOpen || activeTab === "stats") return;
 
         if ((e.key === "z" || e.key === "Z") && !e.altKey) {
           e.preventDefault();
@@ -5222,6 +5473,13 @@
       syncSettingsUI();
       updateTabButtonsUI();
       updateAccountUI();
+      let hideWelcome = false;
+      try { hideWelcome = localStorage.getItem(INFO_DISMISSED_KEY) === "1"; } catch (_) {}
+      const infoDontShowEl = document.getElementById("info-dont-show");
+      if (infoDontShowEl) infoDontShowEl.checked = hideWelcome;
+      if (!hideWelcome) {
+        document.getElementById("info-modal").classList.remove("hidden");
+      }
       loadMapMode(activeMapMode);
       initFirebase();
 
