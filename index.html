@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GeoAnki — Learn every country in the world using Anki FSRS spaced repetition on an interactive world map." />
+  <meta name="theme-color" content="#09101d" />
+  <meta property="og:title" content="GeoAnki — FSRS World Map Spaced Repetition" />
+  <meta property="og:description" content="Master world geography with authentic Anki FSRS scheduling and adaptive intraday reviews." />
+  <meta property="og:type" content="website" />
+  <title>GeoAnki — FSRS Edition</title>
+
+  <!-- Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            ocean: '#09101d',
+            land: '#1e293b',
+            landBorder: '#334155',
+            neutralLand: '#131d2e',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- D3 v7 & TopoJSON Client v3 (primary CDN; dynamic JS loader handles fallbacks) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #09101d; color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Map Styling */
+    #map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #map-svg:active { cursor: grabbing; }
+
+    .sphere { fill: #09101d; }
+    .graticule {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.055);
+      stroke-width: 0.6px;
+      pointer-events: none;
+    }
+
+    .country-neutral {
+      fill: #131d2e;
+      stroke: #243247;
+      stroke-width: 0.45px;
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+      transition: fill 0.14s ease;
+    }
+
+    .country-path {
+      fill: #1e293b;
+      stroke: #334155;
+      stroke-width: 0.55px;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.14s ease, stroke 0.14s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .country-path.state-correct {
+      fill: #10b981 !important;
+      stroke: #6ee7b7 !important;
+    }
+    .country-path.state-prev-amber {
+      fill: #d97706 !important;
+      stroke: #fcd34d !important;
+    }
+    .country-path.state-wrong {
+      fill: #f43f5e !important;
+      stroke: #fda4af !important;
+    }
+    .country-path.state-target {
+      fill: #f59e0b !important;
+      stroke: #fde68a !important;
+      stroke-width: 1.4px;
+      animation: targetPulse 1.25s ease-in-out infinite;
+    }
+    .country-path.dimmed {
+      fill: #141e30;
+      stroke: #223045;
+      opacity: 0.52;
+      cursor: pointer;
+    }
+
+    /* Microstate / Island clickable pins + expanded invisible touch hit-targets */
+    .country-pin-hit {
+      fill: transparent;
+      stroke: none;
+      cursor: pointer;
+    }
+    .country-pin-hit.dimmed {
+      pointer-events: none;
+    }
+    .country-pin {
+      fill: rgba(56, 189, 248, 0.28);
+      stroke: #38bdf8;
+      stroke-width: 1.3px;
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+      transition: fill 0.14s ease, stroke 0.14s ease, opacity 0.2s ease;
+    }
+    .country-pin.state-correct {
+      fill: #10b981 !important;
+      stroke: #d1fae5 !important;
+    }
+    .country-pin.state-prev-amber {
+      fill: #d97706 !important;
+      stroke: #fef3c7 !important;
+    }
+    .country-pin.state-wrong {
+      fill: #f43f5e !important;
+      stroke: #ffe4e6 !important;
+    }
+    .country-pin.state-target {
+      fill: #f59e0b !important;
+      stroke: #fef3c7 !important;
+      stroke-width: 2.1px;
+      animation: targetPulse 1.25s ease-in-out infinite;
+    }
+    .country-pin.dimmed {
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    /* Apply hover states ONLY on fine pointer devices (prevents sticky hover on mobile touchscreens) */
+    @media (hover: hover) and (pointer: fine) {
+      .country-neutral:hover {
+        fill: #1a2840;
+      }
+      .country-path:hover {
+        fill: #38bdf8;
+        stroke: #7dd3fc;
+      }
+      .country-path.dimmed:hover {
+        fill: #1c2940;
+        stroke: #334155;
+      }
+      .country-pin:hover,
+      .country-pin-hit:hover + .country-pin {
+        fill: rgba(56, 189, 248, 0.82);
+        stroke: #e0f2fe;
+      }
+    }
+
+    /* Colorblind-Safe Palette (Okabe-Ito inspired high-contrast colors + distinct stroke cues) */
+    html.colorblind .country-path.state-correct,
+    html.colorblind .country-pin.state-correct {
+      fill: #0072b2 !important;
+      stroke: #7dd3fc !important;
+    }
+    html.colorblind .country-path.state-wrong,
+    html.colorblind .country-pin.state-wrong {
+      fill: #d55e00 !important;
+      stroke: #fed7aa !important;
+      stroke-dasharray: 4 2;
+      stroke-width: 1.2px;
+    }
+    html.colorblind .country-path.state-target,
+    html.colorblind .country-pin.state-target {
+      fill: #f0e442 !important;
+      stroke: #ffffff !important;
+    }
+    html.colorblind .country-path.state-prev-amber,
+    html.colorblind .country-pin.state-prev-amber {
+      fill: #cc79a7 !important;
+      stroke: #fbcfe8 !important;
+    }
+
+    /* GPU-friendly pulse (avoids expensive SVG drop-shadow filter repaint on mobile) */
+    @keyframes targetPulse {
+      0%, 100% { opacity: 1; stroke-width: 1.5px; }
+      50% { opacity: 0.62; stroke-width: 2.6px; }
+    }
+
+    @keyframes popupFadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    #review-popup {
+      animation: popupFadeIn 0.16s ease-out forwards;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden bg-ocean text-slate-100">
+
+  <!-- Full-bleed Interactive Map Container (Study View) -->
+  <main id="study-view" class="fixed inset-0 w-full h-full">
+    <svg id="map-svg" aria-label="Interactive World Map"></svg>
+
+    <!-- Floating Top-Center Prompt Card -->
+    <div id="prompt-wrapper" class="fixed top-[4.6rem] sm:top-[4.9rem] left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-md pointer-events-none transition-all duration-200">
+      <div id="prompt-card" class="glass rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 text-center pointer-events-auto">
+        <!-- Compact Top Action Row: Redo & Reveal -->
+        <div class="flex items-center justify-between gap-2 text-[11px] font-semibold mb-1.5">
+          <button id="btn-redo" disabled
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none text-slate-200 border border-slate-700/80 transition cursor-pointer"
+            title="Undo last answer (Z or Ctrl+Z)">
+            <span>↺ Redo</span>
+          </button>
+          <button id="btn-reveal"
+            class="text-slate-400 hover:text-amber-400 transition underline underline-offset-2 cursor-pointer">
+            Reveal
+          </button>
+        </div>
+
+        <!-- Target Country Name (NO continent/region tag) -->
+        <h1 id="prompt-country-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
+          —
+        </h1>
+
+        <!-- Current Card FSRS Stats Strip (VISIBLE ONLY WHEN STATISTICS CHECKBOX IS ON) -->
+        <div id="card-stats-strip" class="hidden mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-center gap-4 text-[11px] sm:text-xs text-slate-300">
+          <div class="flex items-center gap-1.5" title="Current FSRS Retrievability R(t, S)">
+            <span class="text-slate-400">Retention:</span>
+            <span id="card-stat-retention" class="mono font-bold text-sky-300">New</span>
+          </div>
+          <span class="text-slate-700">|</span>
+          <div class="flex items-center gap-1.5" title="Predicted next review time">
+            <span class="text-slate-400">Shown again:</span>
+            <span id="card-stat-next" class="mono font-bold text-emerald-300">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Guidance / Notice Pill -->
+      <div id="status-pill-wrap" class="hidden mt-2 flex justify-center">
+        <div id="status-pill" class="glass px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto max-w-full">
+          <span id="status-pill-dot" class="w-2 h-2 rounded-full shrink-0"></span>
+          <span id="status-pill-text" class="truncate"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Caught Up Overlay (Study Ahead — No Dead Ends, No Cram Mode) -->
+    <div id="caught-up-card" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-[92%] max-w-md glass rounded-3xl p-6 text-center">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h2 class="text-2xl font-extrabold text-white mb-1">All Caught Up!</h2>
+      <p id="caught-up-msg" class="text-sm text-slate-400 mb-5">
+        Every country in this deck is scheduled for future review. You can keep reviewing upcoming cards right now.
+      </p>
+      <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+        Keep Playing (Study Ahead)
+      </button>
+    </div>
+
+    <!-- Floating Bottom-Right Map Controls -->
+    <div class="fixed bottom-4 right-3 sm:right-4 z-20 flex flex-col gap-1.5">
+      <button id="btn-zoom-in" title="Zoom In (+)" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-slate-800/90 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button id="btn-zoom-out" title="Zoom Out (−)" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-slate-800/90 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"/></svg>
+      </button>
+      <button id="btn-reset-zoom" title="Reset View (R)" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-slate-800/90 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      </button>
+    </div>
+
+    <!-- Floating Next-Review Popup (Compact pill, visible ONLY when Statistics checkbox is ON) -->
+    <div id="review-popup" class="hidden fixed z-30 pointer-events-none glass rounded-lg px-2.5 py-1 text-[11px] font-semibold shadow-lg whitespace-nowrap">
+      <div class="flex items-center gap-1.5">
+        <span id="review-popup-dot" class="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-400"></span>
+        <span id="review-popup-text" class="mono text-slate-100 font-bold"></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- DEDICATED STATS TAB VIEW -->
+  <section id="stats-view" class="hidden fixed inset-0 z-20 pt-[4.9rem] pb-6 px-3 sm:px-6 overflow-y-auto bg-ocean/95">
+    <div class="max-w-6xl mx-auto space-y-5">
+      <!-- Scope Toggle + KPI Summary Cards -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-white tracking-tight">FSRS Schedule &amp; Mastery</h2>
+        <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
+          <button id="stats-scope-deck" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World Deck</button>
+          <button id="stats-scope-all" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">All World</button>
+          <button id="stats-scope-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+        <div class="glass rounded-2xl p-3.5" title="Expected number of remembered items (ΣR across all studied cards)">
+          <div id="kpi-known-label" class="text-[11px] uppercase tracking-wider font-semibold text-indigo-300">Known Countries</div>
+          <div id="kpi-known" class="mono text-xl sm:text-2xl font-extrabold text-white mt-0.5">0.00 / 195</div>
+        </div>
+        <div class="glass rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-sky-400">New</div>
+          <div id="kpi-new" class="mono text-2xl font-extrabold text-sky-400 mt-0.5">0</div>
+        </div>
+        <div class="glass rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-400">Due</div>
+          <div id="kpi-due" class="mono text-2xl font-extrabold text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="glass rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">Scheduled</div>
+          <div id="kpi-scheduled" class="mono text-2xl font-extrabold text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="glass rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-300">Accuracy</div>
+          <div id="kpi-accuracy" class="mono text-2xl font-extrabold text-slate-100 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="glass rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="stats-search" type="text" placeholder="Search country..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+        </div>
+
+        <div id="stats-filter-pills" class="flex items-center gap-1.5 flex-wrap text-xs font-semibold">
+          <button data-filter="all" class="stats-pill px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 transition cursor-pointer">All</button>
+          <button data-filter="due" class="stats-pill px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Due</button>
+          <button data-filter="new" class="stats-pill px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">New</button>
+          <button data-filter="scheduled" class="stats-pill px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Scheduled</button>
+        </div>
+      </div>
+
+      <!-- Sortable Schedule Table -->
+      <div class="glass rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700/70 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                <th data-sort="name" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none"><span id="stats-col-entity">Country</span> <span class="sort-ind"></span></th>
+                <th data-sort="status" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none">Status <span class="sort-ind"></span></th>
+                <th data-sort="retention" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none text-right">Retention <span class="sort-ind"></span></th>
+                <th data-sort="stability" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none text-right">Stability (S) <span class="sort-ind"></span></th>
+                <th data-sort="reps" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none text-right">Reviews / Lapses <span class="sort-ind"></span></th>
+                <th data-sort="due" class="stats-th px-4 py-3 cursor-pointer hover:text-white select-none">Next Due Date <span class="sort-ind">▲</span></th>
+              </tr>
+            </thead>
+            <tbody id="stats-table-body" class="divide-y divide-slate-800/80 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="stats-empty" class="hidden py-10 text-center text-sm text-slate-400">
+          No countries match your current filter.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ocean/95 backdrop-blur-md transition-opacity duration-300">
+    <div id="loading-spinner" class="w-12 h-12 rounded-full border-4 border-slate-700 border-t-sky-400 animate-spin mb-4"></div>
+    <p id="loading-text" class="text-slate-300 font-medium text-sm tracking-wide text-center px-4">Loading world cartography...</p>
+    <button id="btn-retry-load" class="hidden mt-4 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+      Retry Loading Map
+    </button>
+  </div>
+
+  <!-- Top Navigation Bar (Main Menu) -->
+  <header class="fixed top-0 left-0 right-0 z-30 px-3 pt-2.5 sm:px-4 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 glass rounded-2xl px-3 py-2 sm:px-4 pointer-events-auto">
+      <!-- Left: Brand + Study/Stats Tabs + Deck Selector -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"></path>
+            </svg>
+          </div>
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">Geo<span class="text-sky-400">Anki</span></span>
+        </div>
+        <!-- Tab Switcher: World | US States | Stats -->
+        <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
+          <button id="tab-world" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World</button>
+          <button id="tab-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
+          <button id="tab-stats" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Stats</button>
+        </div>
+
+        <!-- Deck Dropdown (World Regions) -->
+        <select id="deck-select" aria-label="Select Deck"
+          class="bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
+          <option value="All">World (All)</option>
+          <option value="Nordics">Nordics (5)</option>
+          <option value="Europe">Europe</option>
+          <option value="Asia">Asia</option>
+          <option value="Africa">Africa</option>
+          <option value="North America">North America</option>
+          <option value="South America">South America</option>
+          <option value="Oceania">Oceania</option>
+        </select>
+      </div>
+
+      <!-- Center: Live FSRS HUD (HIDDEN WHEN STATISTICS CHECKBOX IS OFF) -->
+      <div id="hud-stats-group" class="hidden items-center gap-3 sm:gap-4 text-xs sm:text-sm font-semibold">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-slate-700/60"
+             title="Expected number of remembered countries in this deck (ΣR across all studied cards)">
+          <span class="text-slate-400 text-xs">Known:</span>
+          <span id="hud-known-decimal" class="mono text-indigo-300 font-bold">0.00 / 195</span>
+        </div>
+        <div class="flex items-center gap-1.5" title="Unseen New cards">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span class="text-slate-400 hidden sm:inline">New</span>
+          <span id="count-new" class="mono text-sky-400">0</span>
+        </div>
+        <div class="flex items-center gap-1.5" title="Cards due now (Learning + Review)">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="text-slate-400 hidden sm:inline">Due</span>
+          <span id="count-due" class="mono text-amber-400">0</span>
+        </div>
+      </div>
+
+      <!-- Right: Prominent Statistics Checkbox + Settings Gear -->
+      <div class="flex items-center gap-2">
+        <label class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition select-none">
+          <input id="toggle-statistics" type="checkbox"
+            class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+          <span class="text-xs sm:text-sm font-semibold text-slate-200">Statistics</span>
+        </label>
+
+        <button id="btn-settings" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/70 transition cursor-pointer" title="Settings & Backup">
+          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden glass px-4 py-2.5 rounded-xl text-sm font-medium text-white border-sky-400/40 shadow-xl"></div>
+
+  <!-- SETTINGS & BACKUP MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-md rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-xl font-extrabold text-white">FSRS Settings &amp; Backup</h2>
+        <button data-close-modal="settings-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Desired Retention Slider -->
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="text-sm font-semibold text-white">Desired Retention</div>
+            <span id="retention-val" class="mono text-sm font-extrabold text-sky-400">90%</span>
+          </div>
+          <input id="setting-retention" type="range" min="0.75" max="0.97" step="0.01" value="0.90"
+            class="w-full accent-sky-500 cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+            <span>75% (longer intervals)</span>
+            <span>97% (more reviews)</span>
+          </div>
+        </div>
+
+        <!-- Scheduler Info -->
+        <div class="bg-slate-800/40 p-3.5 rounded-2xl border border-slate-700/50">
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-sm font-semibold text-white">Scheduler</div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300">Adaptive + FSRS-5</span>
+          </div>
+          <div class="text-xs text-slate-400 leading-relaxed">
+            Intraday spacing adapts continuously to difficulty, lapses, timing, and desired retention. Interday reviews always use authentic Anki FSRS.
+          </div>
+        </div>
+
+        <!-- Learn-Ahead Limit -->
+        <div class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div>
+            <div class="text-sm font-semibold text-white">Learn-Ahead Limit</div>
+            <div class="text-xs text-slate-400">Pull learning cards early (min, 0 = strict timing)</div>
+          </div>
+          <input id="setting-learn-ahead" type="number" min="0" max="120" value="0"
+            class="mono w-16 text-center bg-slate-900 border border-slate-700 rounded-xl py-1.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+
+        <!-- Next Day Starts At (Anki Day Rollover) -->
+        <div class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div>
+            <div class="text-sm font-semibold text-white">Next Day Starts At</div>
+            <div class="text-xs text-slate-400">Hour past midnight when daily reviews roll over</div>
+          </div>
+          <select id="setting-rollover-hour"
+            class="mono bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer">
+            <option value="0">00:00</option>
+            <option value="2">02:00</option>
+            <option value="3">03:00</option>
+            <option value="4" selected>04:00</option>
+            <option value="5">05:00</option>
+            <option value="6">06:00</option>
+          </select>
+        </div>
+
+        <!-- Interval Fuzzing Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Interval Fuzzing</div>
+            <div class="text-xs text-slate-400">Slightly vary 3d+ intervals to prevent review spikes</div>
+          </div>
+          <input id="setting-fuzz" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+        </label>
+
+        <!-- Colorblind-Safe Mode Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Colorblind-Safe Colors</div>
+            <div class="text-xs text-slate-400">High-contrast Okabe-Ito palette with stroke cues</div>
+          </div>
+          <input id="setting-colorblind" type="checkbox" class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+        </label>
+
+        <hr class="border-slate-700/70" />
+
+        <!-- Export / Import -->
+        <div>
+          <div class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Backup Progress (JSON)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-export" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+              Export JSON
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition text-center cursor-pointer">
+              Import JSON
+              <input id="input-import" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Reset Progress (Inline Confirmation) -->
+        <div class="pt-1">
+          <button id="btn-reset-prompt" class="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold border border-rose-500/30 transition cursor-pointer">
+            Reset All Progress
+          </button>
+          <div id="reset-confirm-box" class="hidden mt-2 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-center">
+            <p class="text-xs text-rose-200 mb-2">Erase all FSRS card schedules and history? This cannot be undone.</p>
+            <div class="flex gap-2 justify-center">
+              <button id="btn-reset-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold cursor-pointer">Cancel</button>
+              <button id="btn-reset-confirm" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer">Yes, Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attribution Footer -->
+        <div class="pt-2 text-center text-[11px] text-slate-500 leading-relaxed">
+          Cartography: Natural Earth (world-atlas) &amp; US Census (us-atlas) · Algorithm: Anki FSRS-4.5/5
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. CURATED DATASETS: WORLD COUNTRIES (~195 + Nordics) & 50 US STATES
+     *************************************************************************/
+    const NORDIC_IDS = new Set(["208", "246", "352", "578", "752"]); // Denmark, Finland, Iceland, Norway, Sweden
+
+    const COUNTRIES = [
+      // EUROPE
+      { id: "008", name: "Albania", region: "Europe", lat: 41.15, lon: 20.17, isSmall: false },
+      { id: "020", name: "Andorra", region: "Europe", lat: 42.55, lon: 1.60, isSmall: true },
+      { id: "040", name: "Austria", region: "Europe", lat: 47.52, lon: 14.55, isSmall: false },
+      { id: "112", name: "Belarus", region: "Europe", lat: 53.71, lon: 27.95, isSmall: false },
+      { id: "056", name: "Belgium", region: "Europe", lat: 50.50, lon: 4.47, isSmall: false },
+      { id: "070", name: "Bosnia and Herzegovina", region: "Europe", lat: 43.92, lon: 17.68, isSmall: false },
+      { id: "100", name: "Bulgaria", region: "Europe", lat: 42.73, lon: 25.49, isSmall: false },
+      { id: "191", name: "Croatia", region: "Europe", lat: 45.10, lon: 15.20, isSmall: false },
+      { id: "196", name: "Cyprus", region: "Europe", lat: 35.13, lon: 33.43, isSmall: true },
+      { id: "203", name: "Czechia", region: "Europe", lat: 49.82, lon: 15.47, isSmall: false },
+      { id: "208", name: "Denmark", region: "Europe", lat: 56.26, lon: 9.50, isSmall: false },
+      { id: "233", name: "Estonia", region: "Europe", lat: 58.60, lon: 25.01, isSmall: false },
+      { id: "246", name: "Finland", region: "Europe", lat: 61.92, lon: 25.75, isSmall: false },
+      { id: "250", name: "France", region: "Europe", lat: 46.23, lon: 2.21, isSmall: false },
+      { id: "276", name: "Germany", region: "Europe", lat: 51.17, lon: 10.45, isSmall: false },
+      { id: "300", name: "Greece", region: "Europe", lat: 39.07, lon: 21.82, isSmall: false },
+      { id: "348", name: "Hungary", region: "Europe", lat: 47.16, lon: 19.50, isSmall: false },
+      { id: "352", name: "Iceland", region: "Europe", lat: 64.96, lon: -19.02, isSmall: false },
+      { id: "372", name: "Ireland", region: "Europe", lat: 53.41, lon: -8.24, isSmall: false },
+      { id: "380", name: "Italy", region: "Europe", lat: 41.87, lon: 12.57, isSmall: false },
+      { id: "428", name: "Latvia", region: "Europe", lat: 56.88, lon: 24.60, isSmall: false },
+      { id: "438", name: "Liechtenstein", region: "Europe", lat: 47.17, lon: 9.56, isSmall: true },
+      { id: "440", name: "Lithuania", region: "Europe", lat: 55.17, lon: 23.88, isSmall: false },
+      { id: "442", name: "Luxembourg", region: "Europe", lat: 49.82, lon: 6.13, isSmall: true },
+      { id: "470", name: "Malta", region: "Europe", lat: 35.94, lon: 14.38, isSmall: true },
+      { id: "498", name: "Moldova", region: "Europe", lat: 47.41, lon: 28.37, isSmall: false },
+      { id: "492", name: "Monaco", region: "Europe", lat: 43.73, lon: 7.42, isSmall: true },
+      { id: "499", name: "Montenegro", region: "Europe", lat: 42.71, lon: 19.37, isSmall: true },
+      { id: "528", name: "Netherlands", region: "Europe", lat: 52.13, lon: 5.29, isSmall: false },
+      { id: "807", name: "North Macedonia", region: "Europe", lat: 41.61, lon: 21.75, isSmall: false },
+      { id: "578", name: "Norway", region: "Europe", lat: 60.47, lon: 8.47, isSmall: false },
+      { id: "616", name: "Poland", region: "Europe", lat: 51.92, lon: 19.15, isSmall: false },
+      { id: "620", name: "Portugal", region: "Europe", lat: 39.40, lon: -8.22, isSmall: false },
+      { id: "642", name: "Romania", region: "Europe", lat: 45.94, lon: 24.97, isSmall: false },
+      { id: "643", name: "Russia", region: "Europe", lat: 61.52, lon: 90.00, isSmall: false },
+      { id: "674", name: "San Marino", region: "Europe", lat: 43.94, lon: 12.46, isSmall: true },
+      { id: "688", name: "Serbia", region: "Europe", lat: 44.02, lon: 21.01, isSmall: false },
+      { id: "703", name: "Slovakia", region: "Europe", lat: 48.67, lon: 19.70, isSmall: false },
+      { id: "705", name: "Slovenia", region: "Europe", lat: 46.15, lon: 14.99, isSmall: false },
+      { id: "724", name: "Spain", region: "Europe", lat: 40.46, lon: -3.75, isSmall: false },
+      { id: "752", name: "Sweden", region: "Europe", lat: 60.13, lon: 18.64, isSmall: false },
+      { id: "756", name: "Switzerland", region: "Europe", lat: 46.82, lon: 8.23, isSmall: false },
+      { id: "804", name: "Ukraine", region: "Europe", lat: 48.38, lon: 31.17, isSmall: false },
+      { id: "826", name: "United Kingdom", region: "Europe", lat: 55.38, lon: -3.44, isSmall: false },
+      { id: "336", name: "Vatican City", region: "Europe", lat: 41.90, lon: 12.45, isSmall: true },
+
+      // ASIA
+      { id: "004", name: "Afghanistan", region: "Asia", lat: 33.94, lon: 67.71, isSmall: false },
+      { id: "051", name: "Armenia", region: "Asia", lat: 40.07, lon: 45.04, isSmall: false },
+      { id: "031", name: "Azerbaijan", region: "Asia", lat: 40.14, lon: 47.58, isSmall: false },
+      { id: "048", name: "Bahrain", region: "Asia", lat: 26.07, lon: 50.56, isSmall: true },
+      { id: "050", name: "Bangladesh", region: "Asia", lat: 23.68, lon: 90.36, isSmall: false },
+      { id: "064", name: "Bhutan", region: "Asia", lat: 27.51, lon: 90.43, isSmall: false },
+      { id: "096", name: "Brunei", region: "Asia", lat: 4.54, lon: 114.73, isSmall: true },
+      { id: "116", name: "Cambodia", region: "Asia", lat: 12.57, lon: 104.99, isSmall: false },
+      { id: "156", name: "China", region: "Asia", lat: 35.86, lon: 104.20, isSmall: false },
+      { id: "268", name: "Georgia", region: "Asia", lat: 42.32, lon: 43.36, isSmall: false },
+      { id: "356", name: "India", region: "Asia", lat: 20.59, lon: 78.96, isSmall: false },
+      { id: "360", name: "Indonesia", region: "Asia", lat: -0.79, lon: 113.92, isSmall: false },
+      { id: "364", name: "Iran", region: "Asia", lat: 32.43, lon: 53.69, isSmall: false },
+      { id: "368", name: "Iraq", region: "Asia", lat: 33.22, lon: 43.68, isSmall: false },
+      { id: "376", name: "Israel", region: "Asia", lat: 31.05, lon: 34.85, isSmall: true },
+      { id: "392", name: "Japan", region: "Asia", lat: 36.20, lon: 138.25, isSmall: false },
+      { id: "400", name: "Jordan", region: "Asia", lat: 30.59, lon: 36.24, isSmall: false },
+      { id: "398", name: "Kazakhstan", region: "Asia", lat: 48.02, lon: 66.92, isSmall: false },
+      { id: "414", name: "Kuwait", region: "Asia", lat: 29.31, lon: 47.48, isSmall: true },
+      { id: "417", name: "Kyrgyzstan", region: "Asia", lat: 41.20, lon: 74.77, isSmall: false },
+      { id: "418", name: "Laos", region: "Asia", lat: 19.86, lon: 102.50, isSmall: false },
+      { id: "422", name: "Lebanon", region: "Asia", lat: 33.85, lon: 35.86, isSmall: true },
+      { id: "458", name: "Malaysia", region: "Asia", lat: 4.21, lon: 101.98, isSmall: false },
+      { id: "462", name: "Maldives", region: "Asia", lat: 3.20, lon: 73.22, isSmall: true },
+      { id: "496", name: "Mongolia", region: "Asia", lat: 46.86, lon: 103.85, isSmall: false },
+      { id: "104", name: "Myanmar", region: "Asia", lat: 21.91, lon: 95.96, isSmall: false },
+      { id: "524", name: "Nepal", region: "Asia", lat: 28.39, lon: 84.12, isSmall: false },
+      { id: "408", name: "North Korea", region: "Asia", lat: 40.34, lon: 127.51, isSmall: false },
+      { id: "512", name: "Oman", region: "Asia", lat: 21.47, lon: 55.98, isSmall: false },
+      { id: "586", name: "Pakistan", region: "Asia", lat: 30.38, lon: 69.35, isSmall: false },
+      { id: "275", name: "Palestine", region: "Asia", lat: 31.95, lon: 35.23, isSmall: true },
+      { id: "608", name: "Philippines", region: "Asia", lat: 12.88, lon: 121.77, isSmall: false },
+      { id: "634", name: "Qatar", region: "Asia", lat: 25.35, lon: 51.18, isSmall: true },
+      { id: "682", name: "Saudi Arabia", region: "Asia", lat: 23.89, lon: 45.08, isSmall: false },
+      { id: "702", name: "Singapore", region: "Asia", lat: 1.35, lon: 103.82, isSmall: true },
+      { id: "410", name: "South Korea", region: "Asia", lat: 35.91, lon: 127.77, isSmall: false },
+      { id: "144", name: "Sri Lanka", region: "Asia", lat: 7.87, lon: 80.77, isSmall: false },
+      { id: "760", name: "Syria", region: "Asia", lat: 34.80, lon: 39.00, isSmall: false },
+      { id: "158", name: "Taiwan", region: "Asia", lat: 23.70, lon: 120.96, isSmall: false },
+      { id: "762", name: "Tajikistan", region: "Asia", lat: 38.86, lon: 71.28, isSmall: false },
+      { id: "764", name: "Thailand", region: "Asia", lat: 15.87, lon: 100.99, isSmall: false },
+      { id: "626", name: "Timor-Leste", region: "Asia", lat: -8.87, lon: 125.73, isSmall: true },
+      { id: "792", name: "Turkey", region: "Asia", lat: 38.96, lon: 35.24, isSmall: false },
+      { id: "795", name: "Turkmenistan", region: "Asia", lat: 38.97, lon: 59.56, isSmall: false },
+      { id: "784", name: "United Arab Emirates", region: "Asia", lat: 23.42, lon: 53.85, isSmall: false },
+      { id: "860", name: "Uzbekistan", region: "Asia", lat: 41.38, lon: 64.59, isSmall: false },
+      { id: "704", name: "Vietnam", region: "Asia", lat: 14.06, lon: 108.28, isSmall: false },
+      { id: "887", name: "Yemen", region: "Asia", lat: 15.55, lon: 48.52, isSmall: false },
+
+      // AFRICA
+      { id: "012", name: "Algeria", region: "Africa", lat: 28.03, lon: 1.66, isSmall: false },
+      { id: "024", name: "Angola", region: "Africa", lat: -11.20, lon: 17.87, isSmall: false },
+      { id: "204", name: "Benin", region: "Africa", lat: 9.31, lon: 2.32, isSmall: false },
+      { id: "072", name: "Botswana", region: "Africa", lat: -22.33, lon: 24.68, isSmall: false },
+      { id: "854", name: "Burkina Faso", region: "Africa", lat: 12.24, lon: -1.56, isSmall: false },
+      { id: "108", name: "Burundi", region: "Africa", lat: -3.37, lon: 29.92, isSmall: true },
+      { id: "132", name: "Cabo Verde", region: "Africa", lat: 16.00, lon: -24.01, isSmall: true },
+      { id: "120", name: "Cameroon", region: "Africa", lat: 7.37, lon: 12.35, isSmall: false },
+      { id: "140", name: "Central African Republic", region: "Africa", lat: 6.61, lon: 20.94, isSmall: false },
+      { id: "148", name: "Chad", region: "Africa", lat: 15.45, lon: 18.73, isSmall: false },
+      { id: "174", name: "Comoros", region: "Africa", lat: -11.88, lon: 43.87, isSmall: true },
+      { id: "178", name: "Republic of the Congo", region: "Africa", lat: -0.23, lon: 15.83, isSmall: false },
+      { id: "180", name: "DR Congo", region: "Africa", lat: -4.04, lon: 21.76, isSmall: false },
+      { id: "384", name: "Côte d'Ivoire", region: "Africa", lat: 7.54, lon: -5.55, isSmall: false },
+      { id: "262", name: "Djibouti", region: "Africa", lat: 11.83, lon: 42.59, isSmall: true },
+      { id: "818", name: "Egypt", region: "Africa", lat: 26.82, lon: 30.80, isSmall: false },
+      { id: "226", name: "Equatorial Guinea", region: "Africa", lat: 1.65, lon: 10.27, isSmall: true },
+      { id: "232", name: "Eritrea", region: "Africa", lat: 15.18, lon: 39.78, isSmall: false },
+      { id: "748", name: "Eswatini", region: "Africa", lat: -26.52, lon: 31.47, isSmall: true },
+      { id: "231", name: "Ethiopia", region: "Africa", lat: 9.15, lon: 40.49, isSmall: false },
+      { id: "266", name: "Gabon", region: "Africa", lat: -0.80, lon: 11.61, isSmall: false },
+      { id: "270", name: "Gambia", region: "Africa", lat: 13.44, lon: -15.31, isSmall: true },
+      { id: "288", name: "Ghana", region: "Africa", lat: 7.95, lon: -1.02, isSmall: false },
+      { id: "324", name: "Guinea", region: "Africa", lat: 9.95, lon: -9.70, isSmall: false },
+      { id: "624", name: "Guinea-Bissau", region: "Africa", lat: 11.80, lon: -15.18, isSmall: true },
+      { id: "404", name: "Kenya", region: "Africa", lat: -0.02, lon: 37.91, isSmall: false },
+      { id: "426", name: "Lesotho", region: "Africa", lat: -29.61, lon: 28.23, isSmall: true },
+      { id: "430", name: "Liberia", region: "Africa", lat: 6.43, lon: -9.43, isSmall: false },
+      { id: "434", name: "Libya", region: "Africa", lat: 26.34, lon: 17.23, isSmall: false },
+      { id: "450", name: "Madagascar", region: "Africa", lat: -18.77, lon: 46.87, isSmall: false },
+      { id: "454", name: "Malawi", region: "Africa", lat: -13.25, lon: 34.30, isSmall: false },
+      { id: "466", name: "Mali", region: "Africa", lat: 17.57, lon: -4.00, isSmall: false },
+      { id: "478", name: "Mauritania", region: "Africa", lat: 21.01, lon: -10.94, isSmall: false },
+      { id: "480", name: "Mauritius", region: "Africa", lat: -20.35, lon: 57.55, isSmall: true },
+      { id: "504", name: "Morocco", region: "Africa", lat: 31.79, lon: -7.09, isSmall: false },
+      { id: "508", name: "Mozambique", region: "Africa", lat: -18.67, lon: 35.53, isSmall: false },
+      { id: "516", name: "Namibia", region: "Africa", lat: -22.96, lon: 18.49, isSmall: false },
+      { id: "562", name: "Niger", region: "Africa", lat: 17.61, lon: 8.08, isSmall: false },
+      { id: "566", name: "Nigeria", region: "Africa", lat: 9.08, lon: 8.68, isSmall: false },
+      { id: "646", name: "Rwanda", region: "Africa", lat: -1.94, lon: 29.87, isSmall: true },
+      { id: "678", name: "São Tomé and Príncipe", region: "Africa", lat: 0.19, lon: 6.61, isSmall: true },
+      { id: "686", name: "Senegal", region: "Africa", lat: 14.50, lon: -14.45, isSmall: false },
+      { id: "690", name: "Seychelles", region: "Africa", lat: -4.68, lon: 55.49, isSmall: true },
+      { id: "694", name: "Sierra Leone", region: "Africa", lat: 8.46, lon: -11.78, isSmall: false },
+      { id: "706", name: "Somalia", region: "Africa", lat: 5.15, lon: 46.20, isSmall: false },
+      { id: "710", name: "South Africa", region: "Africa", lat: -30.56, lon: 22.94, isSmall: false },
+      { id: "728", name: "South Sudan", region: "Africa", lat: 6.88, lon: 31.31, isSmall: false },
+      { id: "729", name: "Sudan", region: "Africa", lat: 12.86, lon: 30.22, isSmall: false },
+      { id: "834", name: "Tanzania", region: "Africa", lat: -6.37, lon: 34.89, isSmall: false },
+      { id: "768", name: "Togo", region: "Africa", lat: 8.62, lon: 0.82, isSmall: false },
+      { id: "788", name: "Tunisia", region: "Africa", lat: 33.89, lon: 9.54, isSmall: false },
+      { id: "800", name: "Uganda", region: "Africa", lat: 1.37, lon: 32.29, isSmall: false },
+      { id: "894", name: "Zambia", region: "Africa", lat: -13.13, lon: 27.85, isSmall: false },
+      { id: "716", name: "Zimbabwe", region: "Africa", lat: -19.02, lon: 29.15, isSmall: false },
+
+      // NORTH AMERICA
+      { id: "028", name: "Antigua and Barbuda", region: "North America", lat: 17.06, lon: -61.80, isSmall: true },
+      { id: "044", name: "Bahamas", region: "North America", lat: 25.03, lon: -77.40, isSmall: true },
+      { id: "052", name: "Barbados", region: "North America", lat: 13.19, lon: -59.54, isSmall: true },
+      { id: "084", name: "Belize", region: "North America", lat: 17.19, lon: -88.50, isSmall: true },
+      { id: "124", name: "Canada", region: "North America", lat: 56.13, lon: -106.35, isSmall: false },
+      { id: "188", name: "Costa Rica", region: "North America", lat: 9.75, lon: -83.75, isSmall: false },
+      { id: "192", name: "Cuba", region: "North America", lat: 21.52, lon: -77.78, isSmall: false },
+      { id: "212", name: "Dominica", region: "North America", lat: 15.41, lon: -61.37, isSmall: true },
+      { id: "214", name: "Dominican Republic", region: "North America", lat: 18.74, lon: -70.16, isSmall: false },
+      { id: "222", name: "El Salvador", region: "North America", lat: 13.79, lon: -88.90, isSmall: true },
+      { id: "308", name: "Grenada", region: "North America", lat: 12.12, lon: -61.68, isSmall: true },
+      { id: "320", name: "Guatemala", region: "North America", lat: 15.78, lon: -90.23, isSmall: false },
+      { id: "332", name: "Haiti", region: "North America", lat: 18.97, lon: -72.29, isSmall: false },
+      { id: "340", name: "Honduras", region: "North America", lat: 15.20, lon: -86.24, isSmall: false },
+      { id: "388", name: "Jamaica", region: "North America", lat: 18.11, lon: -77.30, isSmall: true },
+      { id: "484", name: "Mexico", region: "North America", lat: 23.63, lon: -102.55, isSmall: false },
+      { id: "558", name: "Nicaragua", region: "North America", lat: 12.87, lon: -85.21, isSmall: false },
+      { id: "591", name: "Panama", region: "North America", lat: 8.54, lon: -80.78, isSmall: false },
+      { id: "659", name: "Saint Kitts and Nevis", region: "North America", lat: 17.36, lon: -62.78, isSmall: true },
+      { id: "662", name: "Saint Lucia", region: "North America", lat: 13.91, lon: -60.98, isSmall: true },
+      { id: "670", name: "Saint Vincent and the Grenadines", region: "North America", lat: 12.98, lon: -61.29, isSmall: true },
+      { id: "780", name: "Trinidad and Tobago", region: "North America", lat: 10.69, lon: -61.22, isSmall: true },
+      { id: "840", name: "United States", region: "North America", lat: 39.83, lon: -98.58, isSmall: false },
+
+      // SOUTH AMERICA
+      { id: "032", name: "Argentina", region: "South America", lat: -38.42, lon: -63.62, isSmall: false },
+      { id: "068", name: "Bolivia", region: "South America", lat: -16.29, lon: -63.59, isSmall: false },
+      { id: "076", name: "Brazil", region: "South America", lat: -14.24, lon: -51.93, isSmall: false },
+      { id: "152", name: "Chile", region: "South America", lat: -35.68, lon: -71.54, isSmall: false },
+      { id: "170", name: "Colombia", region: "South America", lat: 4.57, lon: -74.30, isSmall: false },
+      { id: "218", name: "Ecuador", region: "South America", lat: -1.83, lon: -78.18, isSmall: false },
+      { id: "328", name: "Guyana", region: "South America", lat: 4.86, lon: -58.93, isSmall: false },
+      { id: "600", name: "Paraguay", region: "South America", lat: -23.44, lon: -58.44, isSmall: false },
+      { id: "604", name: "Peru", region: "South America", lat: -9.19, lon: -75.02, isSmall: false },
+      { id: "740", name: "Suriname", region: "South America", lat: 3.92, lon: -56.03, isSmall: false },
+      { id: "858", name: "Uruguay", region: "South America", lat: -32.52, lon: -55.77, isSmall: false },
+      { id: "862", name: "Venezuela", region: "South America", lat: 6.42, lon: -66.59, isSmall: false },
+
+      // OCEANIA
+      { id: "036", name: "Australia", region: "Oceania", lat: -25.27, lon: 133.78, isSmall: false },
+      { id: "242", name: "Fiji", region: "Oceania", lat: -17.71, lon: 178.07, isSmall: true },
+      { id: "296", name: "Kiribati", region: "Oceania", lat: 1.87, lon: -157.36, isSmall: true },
+      { id: "584", name: "Marshall Islands", region: "Oceania", lat: 7.13, lon: 171.18, isSmall: true },
+      { id: "583", name: "Micronesia", region: "Oceania", lat: 7.43, lon: 150.55, isSmall: true },
+      { id: "520", name: "Nauru", region: "Oceania", lat: -0.52, lon: 166.93, isSmall: true },
+      { id: "554", name: "New Zealand", region: "Oceania", lat: -40.90, lon: 174.89, isSmall: false },
+      { id: "585", name: "Palau", region: "Oceania", lat: 7.51, lon: 134.58, isSmall: true },
+      { id: "598", name: "Papua New Guinea", region: "Oceania", lat: -6.31, lon: 143.96, isSmall: false },
+      { id: "882", name: "Samoa", region: "Oceania", lat: -13.76, lon: -172.10, isSmall: true },
+      { id: "090", name: "Solomon Islands", region: "Oceania", lat: -9.65, lon: 160.16, isSmall: true },
+      { id: "776", name: "Tonga", region: "Oceania", lat: -21.18, lon: -175.20, isSmall: true },
+      { id: "798", name: "Tuvalu", region: "Oceania", lat: -7.11, lon: 177.65, isSmall: true },
+      { id: "548", name: "Vanuatu", region: "Oceania", lat: -15.38, lon: 166.96, isSmall: true }
+    ];
+
+    // All 50 US States keyed by "US-{FIPS}" to prevent any ID collision with ISO-3166 country codes
+    const US_STATES = [
+      { id: "US-01", name: "Alabama", region: "United States", lat: 32.81, lon: -86.79, isSmall: false },
+      { id: "US-02", name: "Alaska", region: "United States", lat: 64.20, lon: -152.49, isSmall: false },
+      { id: "US-04", name: "Arizona", region: "United States", lat: 34.05, lon: -111.09, isSmall: false },
+      { id: "US-05", name: "Arkansas", region: "United States", lat: 34.97, lon: -92.37, isSmall: false },
+      { id: "US-06", name: "California", region: "United States", lat: 36.78, lon: -119.42, isSmall: false },
+      { id: "US-08", name: "Colorado", region: "United States", lat: 39.06, lon: -105.31, isSmall: false },
+      { id: "US-09", name: "Connecticut", region: "United States", lat: 41.60, lon: -72.76, isSmall: false },
+      { id: "US-10", name: "Delaware", region: "United States", lat: 39.16, lon: -75.52, isSmall: true },
+      { id: "US-12", name: "Florida", region: "United States", lat: 27.99, lon: -81.76, isSmall: false },
+      { id: "US-13", name: "Georgia", region: "United States", lat: 32.64, lon: -83.44, isSmall: false },
+      { id: "US-15", name: "Hawaii", region: "United States", lat: 20.80, lon: -156.33, isSmall: true },
+      { id: "US-16", name: "Idaho", region: "United States", lat: 44.24, lon: -114.48, isSmall: false },
+      { id: "US-17", name: "Illinois", region: "United States", lat: 40.35, lon: -88.99, isSmall: false },
+      { id: "US-18", name: "Indiana", region: "United States", lat: 39.85, lon: -86.26, isSmall: false },
+      { id: "US-19", name: "Iowa", region: "United States", lat: 42.01, lon: -93.21, isSmall: false },
+      { id: "US-20", name: "Kansas", region: "United States", lat: 38.53, lon: -96.73, isSmall: false },
+      { id: "US-21", name: "Kentucky", region: "United States", lat: 37.67, lon: -84.67, isSmall: false },
+      { id: "US-22", name: "Louisiana", region: "United States", lat: 31.17, lon: -91.87, isSmall: false },
+      { id: "US-23", name: "Maine", region: "United States", lat: 45.25, lon: -69.45, isSmall: false },
+      { id: "US-24", name: "Maryland", region: "United States", lat: 39.05, lon: -76.64, isSmall: false },
+      { id: "US-25", name: "Massachusetts", region: "United States", lat: 42.36, lon: -71.80, isSmall: false },
+      { id: "US-26", name: "Michigan", region: "United States", lat: 44.31, lon: -85.60, isSmall: false },
+      { id: "US-27", name: "Minnesota", region: "United States", lat: 46.39, lon: -94.64, isSmall: false },
+      { id: "US-28", name: "Mississippi", region: "United States", lat: 32.74, lon: -89.68, isSmall: false },
+      { id: "US-29", name: "Missouri", region: "United States", lat: 38.46, lon: -92.29, isSmall: false },
+      { id: "US-30", name: "Montana", region: "United States", lat: 46.92, lon: -110.45, isSmall: false },
+      { id: "US-31", name: "Nebraska", region: "United States", lat: 41.13, lon: -98.27, isSmall: false },
+      { id: "US-32", name: "Nevada", region: "United States", lat: 38.80, lon: -116.42, isSmall: false },
+      { id: "US-33", name: "New Hampshire", region: "United States", lat: 43.45, lon: -71.56, isSmall: false },
+      { id: "US-34", name: "New Jersey", region: "United States", lat: 40.19, lon: -74.67, isSmall: false },
+      { id: "US-35", name: "New Mexico", region: "United States", lat: 34.84, lon: -106.25, isSmall: false },
+      { id: "US-36", name: "New York", region: "United States", lat: 42.95, lon: -75.53, isSmall: false },
+      { id: "US-37", name: "North Carolina", region: "United States", lat: 35.63, lon: -79.81, isSmall: false },
+      { id: "US-38", name: "North Dakota", region: "United States", lat: 47.53, lon: -99.78, isSmall: false },
+      { id: "US-39", name: "Ohio", region: "United States", lat: 40.39, lon: -82.76, isSmall: false },
+      { id: "US-40", name: "Oklahoma", region: "United States", lat: 35.57, lon: -96.93, isSmall: false },
+      { id: "US-41", name: "Oregon", region: "United States", lat: 43.93, lon: -120.56, isSmall: false },
+      { id: "US-42", name: "Pennsylvania", region: "United States", lat: 40.59, lon: -77.21, isSmall: false },
+      { id: "US-44", name: "Rhode Island", region: "United States", lat: 41.68, lon: -71.51, isSmall: true },
+      { id: "US-45", name: "South Carolina", region: "United States", lat: 33.86, lon: -80.95, isSmall: false },
+      { id: "US-46", name: "South Dakota", region: "United States", lat: 44.30, lon: -99.44, isSmall: false },
+      { id: "US-47", name: "Tennessee", region: "United States", lat: 35.75, lon: -86.69, isSmall: false },
+      { id: "US-48", name: "Texas", region: "United States", lat: 31.05, lon: -97.56, isSmall: false },
+      { id: "US-49", name: "Utah", region: "United States", lat: 40.15, lon: -111.86, isSmall: false },
+      { id: "US-50", name: "Vermont", region: "United States", lat: 44.05, lon: -72.71, isSmall: false },
+      { id: "US-51", name: "Virginia", region: "United States", lat: 37.77, lon: -78.17, isSmall: false },
+      { id: "US-53", name: "Washington", region: "United States", lat: 47.40, lon: -121.49, isSmall: false },
+      { id: "US-54", name: "West Virginia", region: "United States", lat: 38.49, lon: -80.95, isSmall: false },
+      { id: "US-55", name: "Wisconsin", region: "United States", lat: 44.27, lon: -89.62, isSmall: false },
+      { id: "US-56", name: "Wyoming", region: "United States", lat: 42.76, lon: -107.30, isSmall: false }
+    ];
+
+    const COUNTRY_BY_ID = new Map(COUNTRIES.map(c => [c.id, c]));
+    const US_STATE_BY_ID = new Map(US_STATES.map(s => [s.id, s]));
+    const ENTITY_BY_ID = new Map([...COUNTRIES, ...US_STATES].map(e => [e.id, e]));
+
+    const REGION_VIEWS = {
+      "All":           { lon: 10,   lat: 15,  k: 1.0 },
+      "Nordics":       { lon: 8,    lat: 63.5, k: 4.3 },
+      "Europe":        { lon: 15,   lat: 52,  k: 3.8 },
+      "Asia":          { lon: 92,   lat: 30,  k: 2.3 },
+      "Africa":        { lon: 20,   lat: 2,   k: 2.4 },
+      "North America": { lon: -95,  lat: 38,  k: 2.3 },
+      "South America": { lon: -60,  lat: -20, k: 2.6 },
+      "Oceania":       { lon: 148,  lat: -18, k: 2.6 }
+    };
+
+    // Curated mainland focus framing for countries with overseas territories or antimeridian-crossing islands
+    const COUNTRY_FOCUS_OVERRIDES = {
+      "250": { lon: 2.2,    lat: 46.6,  k: 5.5 }, // France (excludes French Guiana / overseas)
+      "840": { lon: -98.5,  lat: 39.8,  k: 2.5 }, // United States (excludes Alaska antimeridian split)
+      "643": { lon: 85.0,   lat: 62.0,  k: 2.2 }, // Russia (antimeridian crossing in Chukotka)
+      "578": { lon: 11.0,   lat: 64.5,  k: 4.2 }, // Norway (excludes Svalbard / Bouvet)
+      "528": { lon: 5.3,    lat: 52.1,  k: 7.5 }, // Netherlands (excludes Caribbean islands)
+      "208": { lon: 10.0,   lat: 56.1,  k: 6.5 }, // Denmark (mainland)
+      "620": { lon: -8.2,   lat: 39.5,  k: 6.5 }, // Portugal (excludes Azores)
+      "724": { lon: -3.7,   lat: 40.3,  k: 5.5 }, // Spain (excludes Canary Islands)
+      "826": { lon: -2.8,   lat: 54.5,  k: 5.5 }, // United Kingdom
+      "554": { lon: 173.0,  lat: -41.2, k: 4.5 }, // New Zealand (excludes antimeridian islands)
+      "242": { lon: 178.0,  lat: -17.8, k: 7.5 }, // Fiji (crosses 180°)
+      "296": { lon: -157.4, lat: 1.9,   k: 6.5 }, // Kiribati (crosses 180°)
+      "152": { lon: -71.0,  lat: -36.0, k: 3.0 }, // Chile (excludes Easter Island)
+      "218": { lon: -78.5,  lat: -1.5,  k: 6.0 }, // Ecuador (excludes Galapagos)
+      "036": { lon: 134.0,  lat: -25.5, k: 2.8 }, // Australia (excludes subantarctic islands)
+      "710": { lon: 24.0,   lat: -29.0, k: 4.0 }, // South Africa (excludes Prince Edward Islands)
+      "124": { lon: -96.0,  lat: 58.0,  k: 2.3 }  // Canada (compact framing)
+    };
+
+    function isInDeck(country, deck) {
+      if (!country) return false;
+      if (deck === "All") return true;
+      if (deck === "Nordics") return NORDIC_IDS.has(country.id);
+      return country.region === deck;
+    }
+
+    function getDeckCountries(deck = currentDeck) {
+      return COUNTRIES.filter(c => isInDeck(c, deck));
+    }
+
+    function getActiveStudyEntities(mode = activeMapMode, deck = currentDeck) {
+      return mode === "us" ? US_STATES : getDeckCountries(deck);
+    }
+
+    function isInActiveDeck(entity, mode = activeMapMode, deck = currentDeck) {
+      if (!entity) return false;
+      if (mode === "us") return US_STATE_BY_ID.has(entity.id);
+      return isInDeck(entity, deck);
+    }
+
+    /*************************************************************************
+     * 2. ADAPTIVE INTRADAY + AUTHENTIC ANKI FSRS-4.5 / FSRS-5 INTERDAY ENGINE
+     *    - Intraday: continuous short-term stability in minutes (adapts to D,
+     *      consecutive misses, actual wait ratio, and desired retention)
+     *    - Interday: 100% authentic Anki FSRS-4.5/5 (19 weights, DECAY -0.5)
+     *************************************************************************/
+    const FSRS_W = [
+      0.40255, 1.18385, 3.173, 15.69105,
+      7.1949, 0.5345, 1.4604, 0.0046,
+      1.54575, 0.1192, 1.01925, 1.9395,
+      0.11, 0.29605, 2.2698, 0.2315,
+      2.9898, 0.51655, 0.6621
+    ];
+    const FSRS_DECAY = -0.5;
+    const FSRS_FACTOR = 19 / 81;
+    const MINUTE_MS = 60 * 1000;
+    const DAY_MS = 24 * 60 * MINUTE_MS;
+
+    const STORAGE_KEY = "geoanki_fsrs_v4_state";
+    const LEGACY_KEYS = ["geoanki_fsrs_v3_state", "geoanki_fsrs_v2_state"];
+    const MAX_REVLOG_ENTRIES = 10000;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Anki Day-Boundary Rollover helpers (DST-safe via local Date calendar arithmetic)
+     * Default rollover is 4:00 AM local time so evening reviews become due the next morning.
+     */
+    function getRolloverDayStart(ts = Date.now(), rolloverHour = store?.settings?.dayRolloverHour ?? 4) {
+      const d = new Date(ts);
+      if (d.getHours() < rolloverHour) {
+        d.setDate(d.getDate() - 1);
+      }
+      d.setHours(rolloverHour, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function addCalendarDaysAtRollover(ts, days, rolloverHour = store?.settings?.dayRolloverHour ?? 4) {
+      const baseStart = getRolloverDayStart(ts, rolloverHour);
+      const target = new Date(baseStart);
+      target.setDate(target.getDate() + Math.max(1, Math.round(days)));
+      target.setHours(rolloverHour, 0, 0, 0);
+      return target.getTime();
+    }
+
+    function getAnkiDayDiff(fromMs, toMs, rolloverHour = store?.settings?.dayRolloverHour ?? 4) {
+      const startA = getRolloverDayStart(fromMs, rolloverHour);
+      const startB = getRolloverDayStart(toMs, rolloverHour);
+      return Math.round((startB - startA) / DAY_MS);
+    }
+
+    /**
+     * Authentic Anki FSRS interval fuzzing (prevents review avalanches on intervals >= 3 days)
+     */
+    function applyFuzz(intervalDays, enableFuzz = true) {
+      const base = Math.max(1, Math.round(intervalDays));
+      if (!enableFuzz || base < 3) return base;
+
+      let delta = 0;
+      if (base < 7) {
+        delta = Math.max(1, Math.round(base * 0.15));
+      } else if (base < 20) {
+        delta = Math.max(1, Math.round(base * 0.10));
+      } else {
+        delta = Math.max(1, Math.round(base * 0.05));
+      }
+
+      const minIvl = Math.max(2, base - delta);
+      const maxIvl = Math.min(36500, base + delta);
+      return Math.floor(Math.random() * (maxIvl - minIvl + 1)) + minIvl;
+    }
+
+    function formatDurationMinutes(mins) {
+      if (mins < 1) {
+        return `${Math.max(15, Math.round(mins * 60))}s`;
+      }
+      if (mins < 2) {
+        const totalSec = Math.round(mins * 60);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return s > 0 ? `${m}m ${s}s` : `${m}m`;
+      }
+      if (mins < 60) {
+        return `${Math.round(mins)}m`;
+      }
+      if (mins < 1440) {
+        const totalMin = Math.round(mins);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return m > 0 ? `${h}h ${m}m` : `${h}h`;
+      }
+      return formatIntervalDays(Math.max(1, Math.round(mins / 1440)));
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function fsrsRetrievability(elapsed, stability) {
+      if (stability <= 0) return 0;
+      if (elapsed <= 0) return 1;
+      return clamp(Math.pow(1 + FSRS_FACTOR * elapsed / stability, FSRS_DECAY), 0, 1);
+    }
+
+    function getCardRetrievability(card, now = Date.now()) {
+      if (!card || card.state === "new") return null;
+
+      // Interday review uses 100% authentic Anki FSRS stability in days
+      if (card.state === "review") {
+        if (card.stability <= 0) return null;
+        const elapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : 0;
+        return fsrsRetrievability(elapsedDays, card.stability);
+      }
+
+      // Intraday learning / relearning:
+      // If the last attempt was a miss (Again), recall has not been demonstrated yet
+      if (card.lastRating === 1) {
+        return 0;
+      }
+
+      // Answered right intraday -> decay smoothly along intraday stability (in minutes)
+      const sMin = card.intradayStability > 0 ? card.intradayStability : 12;
+      const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : 0;
+      const decay = fsrsRetrievability(elapsedMin, sMin);
+
+      // Clean cards (never lapsed) count at full retrievability; cards recovering from a lapse ramp up as they consolidate
+      const confidence = card.lapses > 0
+        ? clamp(0.70 + 0.12 * Math.max(0, (card.intradayReps || 1) - 1), 0.70, 0.94)
+        : 1.0;
+
+      return clamp(confidence * decay, 0, 1);
+    }
+
+    function fsrsInitStability(rating) {
+      return Math.max(0.1, FSRS_W[rating - 1]);
+    }
+
+    function fsrsInitDifficulty(rating) {
+      return clamp(FSRS_W[4] - Math.exp(FSRS_W[5] * (rating - 1)) + 1, 1, 10);
+    }
+
+    function fsrsNextDifficulty(d, rating) {
+      const d0Good = fsrsInitDifficulty(3);
+      const deltaD = -FSRS_W[6] * (rating - 3);
+      const nextD = d + deltaD * ((10 - d) / 9);
+      const meanReverted = FSRS_W[7] * d0Good + (1 - FSRS_W[7]) * nextD;
+      return clamp(meanReverted, 1, 10);
+    }
+
+    function fsrsStabilityAfterRecall(d, s, r, rating) {
+      const hardPenalty = rating === 2 ? FSRS_W[15] : 1;
+      const easyBonus = rating === 4 ? FSRS_W[16] : 1;
+      const factor =
+        Math.exp(FSRS_W[8]) *
+        (11 - d) *
+        Math.pow(Math.max(0.1, s), -FSRS_W[9]) *
+        (Math.exp((1 - r) * FSRS_W[10]) - 1) *
+        hardPenalty *
+        easyBonus;
+      return Math.max(s, s * (1 + Math.max(0, factor)));
+    }
+
+    function fsrsStabilityAfterForget(d, s, r) {
+      const newS =
+        FSRS_W[11] *
+        Math.pow(d, -FSRS_W[12]) *
+        (Math.pow(s + 1, FSRS_W[13]) - 1) *
+        Math.exp((1 - r) * FSRS_W[14]);
+      return clamp(newS, 0.1, Math.max(0.1, s));
+    }
+
+    function fsrsRetentionMultiplier(desiredRetention) {
+      const r = clamp(desiredRetention || 0.9, 0.75, 0.97);
+      return (Math.pow(r, 1 / FSRS_DECAY) - 1) / FSRS_FACTOR;
+    }
+
+    function fsrsIntervalDays(stability, desiredRetention) {
+      const days = stability * fsrsRetentionMultiplier(desiredRetention);
+      return clamp(days, 1, 36500);
+    }
+
+    function formatIntervalDays(days) {
+      const d = Math.max(1, Math.round(days));
+      if (d < 30) return `${d}d`;
+      if (d < 365) {
+        const months = d / 30;
+        return months >= 10 ? `${Math.round(months)}mo` : `${months.toFixed(1).replace(/\.0$/, "")}mo`;
+      }
+      const years = d / 365;
+      return `${years.toFixed(1).replace(/\.0$/, "")}y`;
+    }
+
+    function formatRelativeDue(dueMs, now = Date.now()) {
+      if (!dueMs) return "New";
+      const diffMs = dueMs - now;
+      if (diffMs <= 0) {
+        const overdueMin = Math.floor(Math.abs(diffMs) / MINUTE_MS);
+        if (overdueMin < 1) return "Due now";
+        if (overdueMin < 60) return `Due (${overdueMin}m ago)`;
+        const overdueHr = Math.floor(overdueMin / 60);
+        if (overdueHr < 24) return `Due (${overdueHr}h ago)`;
+        return `Due (${Math.floor(overdueHr / 24)}d ago)`;
+      }
+      const mins = diffMs / MINUTE_MS;
+      if (mins < 1) return "in <1m";
+      if (mins < 60) return `in ${Math.round(mins)}m`;
+      if (mins < 1440) {
+        const h = Math.floor(mins / 60);
+        const m = Math.round(mins % 60);
+        return m > 0 && h < 6 ? `in ${h}h ${m}m` : `in ${Math.round(mins / 60)}h`;
+      }
+      const days = Math.max(1, Math.round(diffMs / DAY_MS));
+      return `in ${formatIntervalDays(days)}`;
+    }
+
+    function formatExactDueDate(dueMs, isInterday = false) {
+      if (!dueMs) return "—";
+      const d = new Date(dueMs);
+      const now = new Date();
+      const sameDay =
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+
+      if (isInterday) {
+        const dayDiff = getAnkiDayDiff(Date.now(), dueMs);
+        if (dayDiff === 0) return "Today";
+        if (dayDiff === 1) return "Tomorrow";
+        const sameYear = d.getFullYear() === now.getFullYear();
+        return d.toLocaleDateString([], {
+          month: "short",
+          day: "numeric",
+          ...(sameYear ? {} : { year: "numeric" })
+        });
+      }
+
+      if (sameDay) {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      const sameYear = d.getFullYear() === now.getFullYear();
+      return d.toLocaleDateString([], {
+        month: "short",
+        day: "numeric",
+        ...(sameYear ? {} : { year: "numeric" })
+      }) + " · " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function createNewCard(id) {
+      return {
+        id,
+        state: "new",          // "new" | "learning" | "relearning" | "review"
+        stability: 0,          // Interday FSRS stability in days
+        difficulty: 0,         // FSRS difficulty [1..10]
+        intradayStability: 0,  // Adaptive intraday stability in minutes
+        intradayIntervalMin: 0,// Planned intraday step duration in minutes
+        intradayReps: 0,       // Consecutive successful intraday recalls
+        consecutiveMisses: 0,  // Consecutive misses for tightening short-term delay
+        reps: 0,
+        lapses: 0,
+        due: 0,
+        lastReview: 0,
+        lastRating: 0
+      };
+    }
+
+    /**
+     * Grade a card (rating: 1 = Again / Wrong, 3 = Good / Right)
+     * - Intraday: Continuous adaptive short-term scheduler
+     * - Interday: Strict authentic Anki FSRS-4.5/5 with day-boundary rollover & interval fuzzing
+     */
+    function gradeCard(rawCard, rating, now = Date.now(), options = {}) {
+      const card = { ...rawCard };
+      const desiredRetention = store.settings.desiredRetention || 0.90;
+      const rolloverHour = store.settings.dayRolloverHour ?? 4;
+      const useFuzz = options.applyFuzz !== undefined ? options.applyFuzz : Boolean(store.settings.enableFuzz);
+      const retMult = fsrsRetentionMultiplier(desiredRetention);
+      const prevState = card.state;
+      const prevRating = card.lastRating;
+
+      card.reps = (card.reps || 0) + 1;
+
+      if (rating === 1) {
+        // WRONG / REVEALED -> Always enter/stay intraday with tightened adaptive step
+        if (prevState === "new") {
+          card.difficulty = fsrsInitDifficulty(1);
+          card.stability = Math.min(1.0, fsrsInitStability(1));
+          card.state = "learning";
+        } else if (prevState === "review") {
+          const elapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : card.stability;
+          const r = fsrsRetrievability(elapsedDays, card.stability);
+          card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 1);
+          card.stability = fsrsStabilityAfterForget(card.difficulty, card.stability, r);
+          card.lapses = (card.lapses || 0) + 1;
+          card.state = "relearning";
+        } else {
+          // Already learning / relearning
+          card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(1), 1);
+          card.stability = Math.max(0.25, (card.stability || 0.4) * 0.85);
+          if (prevRating !== 1) {
+            card.lapses = (card.lapses || 0) + 1;
+          }
+          card.state = "relearning";
+        }
+
+        card.consecutiveMisses = (card.consecutiveMisses || 0) + 1;
+        card.intradayReps = 0;
+        card.lastRating = 1;
+        card.lastReview = now;
+
+        // Adaptive short-term recovery step: tightens with repeated misses & higher difficulty
+        const missBaseMin = card.consecutiveMisses === 1 ? 1.25 : card.consecutiveMisses === 2 ? 0.9 : 0.75;
+        const diffFactor = clamp(1.18 - 0.035 * card.difficulty, 0.80, 1.12);
+        const delayMin = clamp(missBaseMin * diffFactor * Math.sqrt(retMult), 0.75, 3.0);
+
+        card.intradayStability = delayMin;
+        card.intradayIntervalMin = delayMin;
+        card.due = now + Math.round(delayMin * MINUTE_MS);
+
+        return {
+          card,
+          intervalLabel: formatDurationMinutes(delayMin),
+          nextDue: card.due
+        };
+      }
+
+      // RIGHT (rating === 3)
+      if (prevState === "new") {
+        // First-time correct: start adaptive intraday confirmation step (~10–14m at 90% retention)
+        card.state = "learning";
+        card.difficulty = fsrsInitDifficulty(3);
+        card.stability = 1.0; // Earned baseline 1-day stability upon graduation
+        card.consecutiveMisses = 0;
+        card.intradayReps = 1;
+        card.lastRating = 3;
+        card.lastReview = now;
+
+        const firstStepMin = clamp(12 * retMult, 5, 30);
+        card.intradayStability = firstStepMin;
+        card.intradayIntervalMin = firstStepMin;
+        card.due = now + Math.round(firstStepMin * MINUTE_MS);
+
+        return {
+          card,
+          intervalLabel: formatDurationMinutes(firstStepMin),
+          nextDue: card.due
+        };
+      }
+
+      if (prevState === "learning" || prevState === "relearning") {
+        const plannedMin = Math.max(0.75, card.intradayIntervalMin || card.intradayStability || 10);
+        const elapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : plannedMin;
+        const waitRatio = clamp(elapsedMin / plannedMin, 0, 2.5);
+
+        // Gentle difficulty update during intraday consolidation
+        const targetD = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
+        card.difficulty = clamp((card.difficulty || targetD) * 0.75 + targetD * 0.25, 1, 10);
+        card.consecutiveMisses = 0;
+        card.intradayReps = (card.intradayReps || 0) + 1;
+        card.lastRating = 3;
+        card.lastReview = now;
+
+        // If coming right off a miss (~1m step), schedule an adaptive mid-term intraday check (~6–12m)
+        if (prevRating === 1) {
+          const diffScale = clamp(1.32 - 0.06 * card.difficulty, 0.72, 1.25);
+          const timingBoost = clamp(0.85 + 0.2 * Math.min(waitRatio, 1.5), 0.85, 1.15);
+          const recoveryMin = clamp(8.5 * diffScale * timingBoost * retMult, 4, 20);
+
+          card.intradayStability = recoveryMin;
+          card.intradayIntervalMin = recoveryMin;
+          card.due = now + Math.round(recoveryMin * MINUTE_MS);
+
+          return {
+            card,
+            intervalLabel: formatDurationMinutes(recoveryMin),
+            nextDue: card.due
+          };
+        }
+
+        // Graduate to interday FSRS ONLY if the user actually waited out a substantive intraday step
+        const waitedFullStep = waitRatio >= 0.85;
+        const readyToGraduate =
+          waitedFullStep &&
+          plannedMin >= 8 &&
+          (card.lapses === 0 || card.intradayReps >= 2 || elapsedMin >= 15);
+
+        if (readyToGraduate) {
+          card.state = "review";
+          card.intradayStability = 0;
+          card.intradayIntervalMin = 0;
+
+          // Interday baseline: clean new card starts at 1.0d (true long-term memory earned across days);
+          // relearned review card resumes from its post-lapse FSRS stability (min 1d interval).
+          if (card.lapses === 0) {
+            card.stability = Math.max(1.0, card.stability || 1.0);
+          } else {
+            card.stability = clamp(card.stability || 1.0, 0.5, 30);
+          }
+
+          const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+          const intervalDays = applyFuzz(rawDays, useFuzz);
+          card.due = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+
+          return {
+            card,
+            intervalLabel: formatIntervalDays(intervalDays),
+            nextDue: card.due
+          };
+        }
+
+        // Otherwise stay intraday:
+        // - Early Study-Ahead / Learn-Ahead click extends modestly (e.g. 10m -> ~15m) without cheating graduation
+        // - Full wait on a shorter step expands adaptively toward graduation
+        let nextMin;
+        if (!waitedFullStep) {
+          const earlyMultiplier = 1.25 + 0.35 * waitRatio;
+          nextMin = plannedMin * earlyMultiplier;
+        } else {
+          const growth = clamp((2.5 - 0.11 * card.difficulty) * (0.9 + 0.2 * Math.min(waitRatio, 1.5)), 1.6, 3.0);
+          nextMin = plannedMin * growth;
+        }
+
+        nextMin = clamp(nextMin, 3, 720); // Cap intraday expansion at 12h
+        card.intradayStability = nextMin;
+        card.intradayIntervalMin = nextMin;
+        card.due = now + Math.round(nextMin * MINUTE_MS);
+
+        return {
+          card,
+          intervalLabel: formatDurationMinutes(nextMin),
+          nextDue: card.due
+        };
+      }
+
+      // INTERDAY REVIEW -> 100% authentic Anki FSRS-4.5/5 with day-boundary rollover + fuzzing
+      const elapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : Math.max(1, card.stability);
+      const r = fsrsRetrievability(elapsedDays, Math.max(0.1, card.stability));
+      card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
+      card.stability = fsrsStabilityAfterRecall(card.difficulty, Math.max(0.1, card.stability), r, 3);
+      card.consecutiveMisses = 0;
+      card.lastRating = 3;
+      card.lastReview = now;
+
+      const rawDays = fsrsIntervalDays(card.stability, desiredRetention);
+      const intervalDays = applyFuzz(rawDays, useFuzz);
+      const proposedDue = addCalendarDaysAtRollover(now, intervalDays, rolloverHour);
+      // If studied ahead before due, never shrink an already-scheduled future date
+      card.due = card.due > now ? Math.max(card.due, proposedDue) : proposedDue;
+
+      const effectiveDays = Math.max(1, getAnkiDayDiff(now, card.due, rolloverHour));
+      return {
+        card,
+        intervalLabel: formatIntervalDays(effectiveDays),
+        nextDue: card.due
+      };
+    }
+
+    function predictNextRightIntervalLabel(card, now = Date.now()) {
+      if (!card) return "—";
+      // Disable random fuzz during UI preview so the displayed prediction stays stable
+      return gradeCard(card, 3, now, { applyFuzz: false }).intervalLabel;
+    }
+
+    function computeKnownCountriesDecimal(deckList, now = Date.now()) {
+      let sumR = 0;
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (!card || card.state === "new") continue;
+        const r = getCardRetrievability(card, now);
+        if (r !== null) sumR += r;
+      }
+      return sumR;
+    }
+
+    /*************************************************************************
+     * 3. PERSISTENT STORAGE & RUNTIME STATE
+     *************************************************************************/
+    function createDefaultStore() {
+      return {
+        version: 4,
+        cards: {},
+        revlog: [],
+        settings: {
+          desiredRetention: 0.90,
+          learnAheadMin: 0,
+          dayRolloverHour: 4,
+          enableFuzz: true,
+          colorblindMode: false,
+          showStatistics: false,
+          selectedDeck: "All",
+          activeMapMode: "world"
+        },
+        stats: {
+          totalReviews: 0,
+          totalCorrect: 0
+        }
+      };
+    }
+
+    function sanitizeCardsMap(rawCards) {
+      const clean = {};
+      if (!rawCards || typeof rawCards !== "object") return clean;
+      const validStates = new Set(["new", "learning", "relearning", "review"]);
+      for (const [id, c] of Object.entries(rawCards)) {
+        if (!ENTITY_BY_ID.has(id) || !c || typeof c !== "object") continue;
+        const base = createNewCard(id);
+        clean[id] = {
+          ...base,
+          state: validStates.has(c.state) ? c.state : "new",
+          stability: Number.isFinite(Number(c.stability)) ? clamp(Number(c.stability), 0, 36500) : 0,
+          difficulty: Number.isFinite(Number(c.difficulty)) ? clamp(Number(c.difficulty), 0, 10) : 0,
+          intradayStability: Number.isFinite(Number(c.intradayStability)) ? clamp(Number(c.intradayStability), 0, 1440) : 0,
+          intradayIntervalMin: Number.isFinite(Number(c.intradayIntervalMin)) ? clamp(Number(c.intradayIntervalMin), 0, 1440) : 0,
+          intradayReps: Math.max(0, parseInt(c.intradayReps, 10) || 0),
+          consecutiveMisses: Math.max(0, parseInt(c.consecutiveMisses, 10) || 0),
+          reps: Math.max(0, parseInt(c.reps, 10) || 0),
+          lapses: Math.max(0, parseInt(c.lapses, 10) || 0),
+          due: Number.isFinite(Number(c.due)) ? Number(c.due) : 0,
+          lastReview: Number.isFinite(Number(c.lastReview)) ? Number(c.lastReview) : 0,
+          lastRating: Number.isFinite(Number(c.lastRating)) ? Number(c.lastRating) : 0
+        };
+      }
+      return clean;
+    }
+
+    function sanitizeRevlog(rawLog) {
+      if (!Array.isArray(rawLog)) return [];
+      return rawLog
+        .filter(e => e && typeof e === "object" && ENTITY_BY_ID.has(e.cardId) && Number.isFinite(Number(e.ts)))
+        .slice(-MAX_REVLOG_ENTRIES);
+    }
+
+    function loadStore() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const key of LEGACY_KEYS) {
+            const legacy = localStorage.getItem(key);
+            if (legacy) {
+              raw = legacy;
+              break;
+            }
+          }
+        }
+        if (!raw) return createDefaultStore();
+        const parsed = JSON.parse(raw);
+        return {
+          version: 4,
+          cards: sanitizeCardsMap(parsed.cards),
+          revlog: sanitizeRevlog(parsed.revlog),
+          settings: {
+            desiredRetention: clamp(Number(parsed.settings?.desiredRetention) || 0.90, 0.75, 0.97),
+            learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? 0), 0, 120),
+            dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? 4, 10) || 0, 0, 6),
+            enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : true,
+            colorblindMode: Boolean(parsed.settings?.colorblindMode),
+            showStatistics: Boolean(parsed.settings?.showStatistics),
+            selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : "All",
+            activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world"
+          },
+          stats: {
+            totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
+            totalCorrect: Math.max(0, Number(parsed.stats?.totalCorrect) || 0)
+          }
+        };
+      } catch (err) {
+        console.warn("Could not load GeoAnki state, resetting defaults:", err);
+        return createDefaultStore();
+      }
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (err) {
+        // Handle QuotaExceededError gracefully by trimming oldest revlog entries and retrying
+        if (err && (err.name === "QuotaExceededError" || err.code === 22) && store.revlog.length > 500) {
+          store.revlog = store.revlog.slice(-Math.floor(store.revlog.length / 2));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+            return;
+          } catch (_) { /* fall through */ }
+        }
+        console.warn("Could not save GeoAnki state:", err);
+      }
+    }
+
+    function recordRevlogEntry(cardId, rating, prevState, nextCard, ts) {
+      store.revlog.push({
+        id: `${ts}-${Math.random().toString(36).slice(2, 7)}`,
+        cardId,
+        ts,
+        rating,
+        prevState,
+        nextState: nextCard.state,
+        stability: Number((nextCard.stability || 0).toFixed(3)),
+        difficulty: Number((nextCard.difficulty || 0).toFixed(3)),
+        due: nextCard.due
+      });
+      if (store.revlog.length > MAX_REVLOG_ENTRIES) {
+        store.revlog.splice(0, store.revlog.length - MAX_REVLOG_ENTRIES);
+      }
+    }
+
+    let store = loadStore();
+
+    function getCard(id) {
+      if (!store.cards[id]) {
+        store.cards[id] = createNewCard(id);
+      }
+      return store.cards[id];
+    }
+
+    // Active UI & Study Session State
+    let activeMapMode = store.settings.activeMapMode || "world"; // "world" | "us"
+    let activeTab = activeMapMode;                               // "world" | "us" | "stats"
+    let currentDeck = store.settings.selectedDeck || "All";
+    let currentCardId = null;
+    let failedTargetId = null;       // Non-null when locked until user clicks missed target
+    let lastWrongClickedId = null;   // Red flash on wrong guess
+    let prevHighlightId = null;      // Previous item highlight that clears on next click
+    let prevHighlightClass = null;   // "state-correct" | "state-prev-amber"
+    let lastAnsweredId = null;       // Anti-repeat guard
+    let studyAheadMode = false;
+    let undoStack = [];              // Multi-step undo snapshots
+
+    // Stats Tab State
+    let statsScope = activeMapMode === "us" ? "us" : "deck"; // "deck" | "all" | "us"
+    let statsFilter = "all";         // "all" | "due" | "new" | "scheduled"
+    let statsSortKey = "due";        // "name" | "status" | "retention" | "stability" | "reps" | "due"
+    let statsSortDir = "asc";
+    let statsSearchQuery = "";
+
+    // Timers
+    let reviewPopupTimer = null;
+    let reviewPopupFadeTimer = null;
+    let toastTimer = null;
+    let caughtUpTimer = null;
+    let liveStatsTimer = null;
+
+    // Map Runtime & Geometry Cache State
+    let svg = null;
+    let mapGroup = null;
+    let projection = null;
+    let pathGen = null;
+    let zoomBehavior = null;
+    let currentTransform = null;
+    let worldFeatures = null;
+    let usFeatures = null;
+    let worldFeatureById = new Map();
+    let usFeatureById = new Map();
+    let renderedMapMode = null;
+    let mapReady = false;
+    let resizeTimer = null;
+    let zoomGestureStart = null;
+    let zoomMoved = false;
+    let lastDragEndTime = 0;
+
+    /*************************************************************************
+     * 4. QUEUE & DECK SCHEDULING LOGIC
+     *************************************************************************/
+    function isCardDue(card, now = Date.now(), includeLearnAhead = true) {
+      if (!card || card.state === "new") return false;
+      const learnAheadMs = includeLearnAhead && (card.state === "learning" || card.state === "relearning")
+        ? (store.settings.learnAheadMin || 0) * MINUTE_MS
+        : 0;
+      return card.due <= now + learnAheadMs;
+    }
+
+    function getDeckQueueCounts(now = Date.now(), mode = activeMapMode, deck = currentDeck) {
+      const deckList = getActiveStudyEntities(mode, deck);
+      let newCount = 0;
+      let dueCount = 0;
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (!card || card.state === "new") {
+          newCount++;
+        } else if (isCardDue(card, now, true)) {
+          dueCount++;
+        }
+      }
+      return { newCount, dueCount, total: deckList.length };
+    }
+
+    function getSoonestDueMs(now = Date.now(), mode = activeMapMode, deck = currentDeck) {
+      const deckList = getActiveStudyEntities(mode, deck);
+      let soonest = Infinity;
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (card && card.state !== "new" && card.due > now && card.due < soonest) {
+          soonest = card.due;
+        }
+      }
+      return Number.isFinite(soonest) ? soonest : null;
+    }
+
+    function pickNextCard(now = Date.now()) {
+      const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
+      if (deckList.length === 0) return null;
+
+      const dueIntraday = [];
+      const dueReview = [];
+      const newIds = [];
+      const futureCards = [];
+
+      for (const c of deckList) {
+        const card = store.cards[c.id];
+        if (!card || card.state === "new") {
+          newIds.push(c.id);
+        } else if (isCardDue(card, now, true)) {
+          if (card.state === "learning" || card.state === "relearning") {
+            dueIntraday.push(card);
+          } else {
+            dueReview.push(card);
+          }
+        } else {
+          futureCards.push(card);
+        }
+      }
+
+      // 1. Prioritize due intraday cards (soonest first), avoiding immediate repeat when another option exists
+      if (dueIntraday.length > 0) {
+        dueIntraday.sort((a, b) => a.due - b.due);
+        const nonRepeat = dueIntraday.find(c => c.id !== lastAnsweredId);
+        if (nonRepeat) return nonRepeat.id;
+        if (dueReview.length === 0 && newIds.length === 0) {
+          return dueIntraday[0].id;
+        }
+      }
+
+      // 2. Due interday reviews (most overdue first)
+      if (dueReview.length > 0) {
+        dueReview.sort((a, b) => a.due - b.due);
+        const nonRepeat = dueReview.find(c => c.id !== lastAnsweredId);
+        return (nonRepeat || dueReview[0]).id;
+      }
+
+      // 3. Unseen new cards (shuffled selection for geography variety)
+      if (newIds.length > 0) {
+        const candidates = newIds.length > 1 ? newIds.filter(id => id !== lastAnsweredId) : newIds;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      // 4. Fallback to the single due intraday card if deferred above
+      if (dueIntraday.length > 0) {
+        return dueIntraday[0].id;
+      }
+
+      // 5. Study Ahead mode: pull the soonest upcoming card in this deck
+      if (studyAheadMode && futureCards.length > 0) {
+        futureCards.sort((a, b) => a.due - b.due);
+        const nonRepeat = futureCards.find(c => c.id !== lastAnsweredId);
+        return (nonRepeat || futureCards[0]).id;
+      }
+
+      return null;
+    }
+
+    /*************************************************************************
+     * 5. D3 + TOPOJSON MAP RENDERING, RESILIENT CDN LOADING & CAMERA CONTROLS
+     *************************************************************************/
+    function loadExternalScript(url) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = url;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error(`Failed to load ${url}`));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function ensureGlobalLibrary(globalName, urls) {
+      if (window[globalName]) return;
+      for (const url of urls) {
+        try {
+          await loadExternalScript(url);
+          if (window[globalName]) return;
+        } catch (_) {
+          // Try next CDN mirror
+        }
+      }
+      throw new Error(`Could not load required library: ${globalName}`);
+    }
+
+    async function fetchWorldTopoJson() {
+      const urls = [
+        "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json",
+        "https://unpkg.com/world-atlas@2/countries-50m.json",
+        "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json",
+        "https://unpkg.com/world-atlas@2/countries-110m.json"
+      ];
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("Unable to fetch world map geometry.");
+    }
+
+    async function fetchUsTopoJson() {
+      const urls = [
+        "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json",
+        "https://unpkg.com/us-atlas@3/states-10m.json"
+      ];
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("Unable to fetch US states geometry.");
+    }
+
+    function getActiveFeatureMap() {
+      return activeMapMode === "us" ? usFeatureById : worldFeatureById;
+    }
+
+    async function loadMapMode(mode = activeMapMode, options = {}) {
+      const overlay = document.getElementById("loading-overlay");
+      const spinner = document.getElementById("loading-spinner");
+      const loadingText = document.getElementById("loading-text");
+      const retryBtn = document.getElementById("btn-retry-load");
+
+      const needsFetch = !window.d3 || !window.topojson || (mode === "us" ? !usFeatures : !worldFeatures);
+      if (needsFetch) {
+        overlay.classList.remove("hidden", "opacity-0", "pointer-events-none");
+        spinner.classList.remove("hidden");
+        retryBtn.classList.add("hidden");
+        loadingText.textContent = mode === "us"
+          ? "Loading US states cartography..."
+          : "Loading world cartography...";
+      }
+
+      try {
+        await ensureGlobalLibrary("d3", [
+          "https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js",
+          "https://unpkg.com/d3@7/dist/d3.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"
+        ]);
+        await ensureGlobalLibrary("topojson", [
+          "https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js",
+          "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"
+        ]);
+
+        if (mode === "us") {
+          if (!usFeatures) {
+            const usData = await fetchUsTopoJson();
+            const geo = topojson.feature(usData, usData.objects.states);
+            usFeatureById.clear();
+            for (const f of geo.features) {
+              const normId = "US-" + String(f.id ?? "").padStart(2, "0");
+              f._normId = normId;
+              if (US_STATE_BY_ID.has(normId)) {
+                usFeatureById.set(normId, f);
+              }
+            }
+            usFeatures = geo.features;
+          }
+          if (renderedMapMode !== "us" || !mapReady) {
+            setupUsMapSvg(usFeatures);
+            renderedMapMode = "us";
+          }
+        } else {
+          if (!worldFeatures) {
+            const worldData = await fetchWorldTopoJson();
+            const geo = topojson.feature(worldData, worldData.objects.countries);
+            worldFeatureById.clear();
+            for (const f of geo.features) {
+              const normId = String(f.id ?? "").padStart(3, "0");
+              if (normId && normId !== "000") {
+                f._normId = normId;
+                worldFeatureById.set(normId, f);
+              }
+            }
+            worldFeatures = geo.features;
+          }
+          if (renderedMapMode !== "world" || !mapReady) {
+            setupWorldMapSvg(worldFeatures);
+            renderedMapMode = "world";
+          }
+        }
+
+        mapReady = true;
+
+        if (needsFetch) {
+          overlay.classList.add("opacity-0", "pointer-events-none");
+          setTimeout(() => overlay.classList.add("hidden"), 320);
+        }
+
+        zoomToRegion(currentDeck, false);
+        if (!options.skipNextCard) {
+          startNextCard();
+        } else {
+          updatePromptCard();
+          updateStudyHUD();
+          updateMapVisuals();
+        }
+      } catch (err) {
+        console.error("Map initialization failed:", err);
+        spinner.classList.add("hidden");
+        loadingText.textContent = "Failed to load map assets. Check your connection and try again.";
+        retryBtn.classList.remove("hidden");
+      }
+    }
+
+    function attachMapZoomBehavior() {
+      zoomBehavior = d3.zoom()
+        .scaleExtent([0.85, 22])
+        .on("start", event => {
+          if (event.sourceEvent) {
+            zoomGestureStart = { k: event.transform.k, x: event.transform.x, y: event.transform.y };
+            zoomMoved = false;
+          }
+        })
+        .on("zoom", event => {
+          currentTransform = event.transform;
+          if (event.sourceEvent && zoomGestureStart) {
+            const dist = Math.hypot(
+              currentTransform.x - zoomGestureStart.x,
+              currentTransform.y - zoomGestureStart.y
+            );
+            const scaleDelta = Math.abs(currentTransform.k - zoomGestureStart.k);
+            if (dist > 5 || scaleDelta > 0.02) {
+              zoomMoved = true;
+            }
+          }
+          mapGroup.attr("transform", currentTransform);
+          updatePinRadii(currentTransform.k);
+        })
+        .on("end", event => {
+          if (event.sourceEvent && zoomMoved) {
+            lastDragEndTime = Date.now();
+          }
+          zoomGestureStart = null;
+          zoomMoved = false;
+        });
+
+      svg.call(zoomBehavior);
+    }
+
+    function setupWorldMapSvg(allFeatures) {
+      const svgEl = document.getElementById("map-svg");
+      svgEl.setAttribute("aria-label", "Interactive World Map");
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      svg = d3.select(svgEl);
+      svg.selectAll("*").remove();
+
+      projection = d3.geoNaturalEarth1().fitExtent(
+        [[24, 90], [width - 24, height - 30]],
+        { type: "Sphere" }
+      );
+      pathGen = d3.geoPath(projection);
+      currentTransform = d3.zoomIdentity;
+
+      mapGroup = svg.append("g").attr("id", "map-root");
+
+      // Ocean Sphere & Graticule
+      mapGroup.append("path")
+        .datum({ type: "Sphere" })
+        .attr("class", "sphere")
+        .attr("d", pathGen);
+
+      mapGroup.append("path")
+        .datum(d3.geoGraticule10())
+        .attr("class", "graticule")
+        .attr("d", pathGen);
+
+      // Non-sovereign territories (Greenland, Western Sahara, etc.) rendered neutrally & clickable for clear feedback
+      const neutralFeatures = allFeatures.filter(f => !COUNTRY_BY_ID.has(f._normId) && f._normId !== "010");
+      mapGroup.append("g")
+        .attr("id", "neutral-layer")
+        .selectAll("path")
+        .data(neutralFeatures)
+        .join("path")
+        .attr("class", "country-neutral")
+        .attr("d", pathGen)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleNeutralClick(d);
+        });
+
+      // Sovereign Country Polygons
+      const sovereignFeatures = allFeatures.filter(f => COUNTRY_BY_ID.has(f._normId));
+      mapGroup.append("g")
+        .attr("id", "countries-layer")
+        .selectAll("path")
+        .data(sovereignFeatures, d => d._normId)
+        .join("path")
+        .attr("class", "country-path")
+        .attr("data-id", d => d._normId)
+        .attr("d", pathGen)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d._normId, event);
+        });
+
+      // Microstate & Island Clickable Pins with expanded invisible touch hit-targets
+      const pinCountries = COUNTRIES.filter(c => c.isSmall || !worldFeatureById.has(c.id));
+      const pinGroups = mapGroup.append("g")
+        .attr("id", "pins-layer")
+        .selectAll("g.pin-group")
+        .data(pinCountries, d => d.id)
+        .join("g")
+        .attr("class", "pin-group")
+        .attr("transform", d => {
+          const p = projection([d.lon, d.lat]);
+          return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
+        });
+
+      // Larger invisible hit area for accurate mobile/desktop tapping
+      pinGroups.append("circle")
+        .attr("class", "country-pin-hit")
+        .attr("data-id", d => d.id)
+        .attr("r", 10.5)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d.id, event);
+        });
+
+      // Crisp visible pin marker
+      pinGroups.append("circle")
+        .attr("class", "country-pin")
+        .attr("data-id", d => d.id)
+        .attr("r", 4.6)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d.id, event);
+        });
+
+      attachMapZoomBehavior();
+    }
+
+    function getUsPinPoint(state) {
+      const feat = usFeatureById.get(state.id);
+      if (feat && pathGen) {
+        const c = pathGen.centroid(feat);
+        if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+          return c;
+        }
+      }
+      return projection ? projection([state.lon, state.lat]) : null;
+    }
+
+    function setupUsMapSvg(allUsFeatures) {
+      const svgEl = document.getElementById("map-svg");
+      svgEl.setAttribute("aria-label", "Interactive US States Map");
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      svg = d3.select(svgEl);
+      svg.selectAll("*").remove();
+
+      const stateFeatures = allUsFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
+      const neutralUsFeatures = allUsFeatures.filter(f => !US_STATE_BY_ID.has(f._normId));
+
+      projection = d3.geoAlbersUsa().fitExtent(
+        [[24, 145], [width - 24, height - 30]],
+        { type: "FeatureCollection", features: stateFeatures }
+      );
+      pathGen = d3.geoPath(projection);
+      currentTransform = d3.zoomIdentity;
+
+      mapGroup = svg.append("g").attr("id", "map-root");
+
+      // Non-state districts (e.g., Washington, D.C.) rendered neutrally
+      mapGroup.append("g")
+        .attr("id", "neutral-layer")
+        .selectAll("path")
+        .data(neutralUsFeatures)
+        .join("path")
+        .attr("class", "country-neutral")
+        .attr("d", pathGen)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleNeutralClick(d);
+        });
+
+      // 50 US State Polygons
+      mapGroup.append("g")
+        .attr("id", "countries-layer")
+        .selectAll("path")
+        .data(stateFeatures, d => d._normId)
+        .join("path")
+        .attr("class", "country-path")
+        .attr("data-id", d => d._normId)
+        .attr("d", pathGen)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d._normId, event);
+        });
+
+      // Clickable Pins for smaller states (Rhode Island, Delaware, Hawaii) so mobile tapping is effortless
+      const pinStates = US_STATES.filter(s => s.isSmall);
+      const pinGroups = mapGroup.append("g")
+        .attr("id", "pins-layer")
+        .selectAll("g.pin-group")
+        .data(pinStates, d => d.id)
+        .join("g")
+        .attr("class", "pin-group")
+        .attr("transform", d => {
+          const p = getUsPinPoint(d);
+          return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
+        });
+
+      pinGroups.append("circle")
+        .attr("class", "country-pin-hit")
+        .attr("data-id", d => d.id)
+        .attr("r", 10.5)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d.id, event);
+        });
+
+      pinGroups.append("circle")
+        .attr("class", "country-pin")
+        .attr("data-id", d => d.id)
+        .attr("r", 4.6)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapInteraction(d.id, event);
+        });
+
+      attachMapZoomBehavior();
+    }
+
+    function updatePinRadii(k = 1) {
+      if (!mapGroup) return;
+      const pinRadius = clamp(4.8 / Math.pow(k, 0.72), 0.75, 5.2);
+      const hitRadius = clamp(10.5 / Math.pow(k, 0.78), 1.6, 11.5);
+      mapGroup.selectAll(".country-pin").attr("r", pinRadius);
+      mapGroup.selectAll(".country-pin-hit").attr("r", hitRadius);
+    }
+
+    function updateMapVisuals() {
+      if (!mapReady || !mapGroup) return;
+
+      const applyClasses = (sel) => {
+        sel.each(function (d) {
+          const id = d._normId || d.id;
+          const entity = ENTITY_BY_ID.get(id);
+          const inDeck = isInActiveDeck(entity, activeMapMode, currentDeck);
+          const el = d3.select(this);
+
+          el.classed("dimmed", !inDeck);
+          el.classed("state-target", id === failedTargetId);
+          el.classed("state-wrong", id === lastWrongClickedId && id !== failedTargetId);
+          el.classed("state-correct", id === prevHighlightId && prevHighlightClass === "state-correct" && id !== failedTargetId && id !== lastWrongClickedId);
+          el.classed("state-prev-amber", id === prevHighlightId && prevHighlightClass === "state-prev-amber" && id !== failedTargetId && id !== lastWrongClickedId);
+        });
+      };
+
+      applyClasses(mapGroup.selectAll(".country-path"));
+      applyClasses(mapGroup.selectAll(".country-pin"));
+      mapGroup.selectAll(".country-pin-hit").each(function (d) {
+        const entity = ENTITY_BY_ID.get(d.id);
+        d3.select(this).classed("dimmed", !isInActiveDeck(entity, activeMapMode, currentDeck));
+      });
+    }
+
+    function zoomToRegion(deck, animate = true) {
+      if (!mapReady || !svg || !zoomBehavior || !projection) return;
+
+      if (activeMapMode === "us" || deck === "All") {
+        const target = d3.zoomIdentity;
+        if (animate) {
+          svg.transition().duration(550).call(zoomBehavior.transform, target);
+        } else {
+          svg.call(zoomBehavior.transform, target);
+        }
+        return;
+      }
+
+      const view = REGION_VIEWS[deck] || REGION_VIEWS["All"];
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const pt = projection([view.lon, view.lat]);
+      if (!pt) return;
+      const k = view.k;
+      const tx = width / 2 - pt[0] * k;
+      const ty = height / 2 - pt[1] * k + 24;
+      const target = d3.zoomIdentity.translate(tx, ty).scale(k);
+
+      if (animate) {
+        svg.transition().duration(600).call(zoomBehavior.transform, target);
+      } else {
+        svg.call(zoomBehavior.transform, target);
+      }
+    }
+
+    function zoomToEntity(entityId, animate = true) {
+      if (!mapReady || !svg || !zoomBehavior || !projection) return;
+      const entity = ENTITY_BY_ID.get(entityId);
+      if (!entity) return;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const override = activeMapMode === "world" ? COUNTRY_FOCUS_OVERRIDES[entityId] : null;
+      const feat = getActiveFeatureMap().get(entityId);
+
+      let cx, cy, k;
+      if (override) {
+        const pt = projection([override.lon, override.lat]);
+        if (!pt) return;
+        cx = pt[0];
+        cy = pt[1];
+        k = override.k;
+      } else if (feat && (!entity.isSmall || activeMapMode === "us")) {
+        const bounds = pathGen.bounds(feat);
+        const dx = bounds[1][0] - bounds[0][0];
+        const dy = bounds[1][1] - bounds[0][1];
+        // Antimeridian / multi-hemisphere fallback
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx > width * 0.55) {
+          const pt = activeMapMode === "us" ? getUsPinPoint(entity) : projection([entity.lon, entity.lat]);
+          if (!pt) return;
+          cx = pt[0];
+          cy = pt[1];
+          k = activeMapMode === "us" ? 3.5 : 4.2;
+        } else {
+          cx = (bounds[0][0] + bounds[1][0]) / 2;
+          cy = (bounds[0][1] + bounds[1][1]) / 2;
+          const maxZoom = activeMapMode === "us" ? 6.5 : 9.5;
+          const minZoom = activeMapMode === "us" ? 2.2 : 2.5;
+          k = clamp(0.28 / Math.max(dx / width, dy / height, 0.01), minZoom, maxZoom);
+        }
+      } else {
+        const pt = activeMapMode === "us" ? getUsPinPoint(entity) : projection([entity.lon, entity.lat]);
+        if (!pt) return;
+        cx = pt[0];
+        cy = pt[1];
+        k = entity.isSmall ? 7.5 : 4.2;
+      }
+
+      const tx = width / 2 - cx * k;
+      const ty = height / 2 - cy * k + 30;
+      const target = d3.zoomIdentity.translate(tx, ty).scale(k);
+
+      if (animate) {
+        svg.transition().duration(650).call(zoomBehavior.transform, target);
+      } else {
+        svg.call(zoomBehavior.transform, target);
+      }
+    }
+
+    function getEntityScreenCoords(entityId) {
+      const entity = ENTITY_BY_ID.get(entityId);
+      if (!entity || !projection || !currentTransform) {
+        return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      }
+      const pt = activeMapMode === "us"
+        ? getUsPinPoint(entity)
+        : projection([entity.lon, entity.lat]);
+      if (!pt) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      return {
+        x: currentTransform.applyX(pt[0]),
+        y: currentTransform.applyY(pt[1])
+      };
+    }
+
+    function handleResize() {
+      if (!mapReady || !svg || !projection || !mapGroup) return;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        if (renderedMapMode === "us" && usFeatures) {
+          const stateFeatures = usFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
+          projection.fitExtent([[24, 145], [width - 24, height - 30]], {
+            type: "FeatureCollection",
+            features: stateFeatures
+          });
+          pathGen = d3.geoPath(projection);
+          mapGroup.selectAll(".country-neutral, .country-path").attr("d", pathGen);
+          mapGroup.selectAll("g.pin-group")
+            .attr("transform", d => {
+              const p = getUsPinPoint(d);
+              return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
+            });
+        } else {
+          projection.fitExtent([[24, 90], [width - 24, height - 30]], { type: "Sphere" });
+          pathGen = d3.geoPath(projection);
+          mapGroup.selectAll(".sphere, .graticule, .country-neutral, .country-path").attr("d", pathGen);
+          mapGroup.selectAll("g.pin-group")
+            .attr("transform", d => {
+              const p = projection([d.lon, d.lat]);
+              return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
+            });
+        }
+
+        // Re-frame active deck cleanly so rotation/resize never strands the viewport off-center
+        zoomToRegion(currentDeck, false);
+        updatePinRadii(currentTransform ? currentTransform.k : 1);
+      }, 120);
+    }
+
+    /*************************************************************************
+     * 6. STUDY FLOW, MANDATORY TARGET CONFIRMATION & REDO STACK
+     *************************************************************************/
+    function startNextCard() {
+      failedTargetId = null;
+      lastWrongClickedId = null;
+
+      const nextId = pickNextCard(Date.now());
+      if (!nextId) {
+        currentCardId = null;
+        showCaughtUpView();
+        updateStudyHUD();
+        updateMapVisuals();
+        return;
+      }
+
+      currentCardId = nextId;
+      hideCaughtUpView();
+      updatePromptCard();
+      updateStudyHUD();
+      updateMapVisuals();
+    }
+
+    function wasRecentDrag() {
+      return zoomMoved || (Date.now() - lastDragEndTime < 260);
+    }
+
+    function handleNeutralClick(feature) {
+      if (wasRecentDrag() || activeTab === "stats" || !currentCardId) return;
+      const rawName = feature?.properties?.name;
+      const label = activeMapMode === "us"
+        ? (rawName ? `${rawName} is not one of the 50 US states` : "Not one of the 50 US states — try again")
+        : (rawName ? `${rawName} is not a sovereign deck country` : "Non-sovereign territory — try again");
+      showStatusPill(label, "slate");
+    }
+
+    function handleMapInteraction(clickedId, event) {
+      if (wasRecentDrag() || activeTab === "stats" || !currentCardId) return;
+      const coords = event ? { x: event.clientX, y: event.clientY } : null;
+      handleEntityClick(clickedId, coords);
+    }
+
+    function pushUndoSnapshot(gradedCardId) {
+      const cardBefore = store.cards[gradedCardId] ? { ...store.cards[gradedCardId] } : null;
+      undoStack.push({
+        gradedCardId,
+        cardBefore,
+        mapMode: activeMapMode,
+        deck: currentDeck,
+        revlogLengthBefore: store.revlog.length,
+        statsBefore: { ...store.stats },
+        prevCurrentCardId: currentCardId,
+        prevHighlightId,
+        prevHighlightClass,
+        lastAnsweredId
+      });
+      if (undoStack.length > 40) undoStack.shift();
+      updateRedoButton();
+    }
+
+    function handleEntityClick(clickedId, clickCoords) {
+      if (!currentCardId) return;
+      const clickedEntity = ENTITY_BY_ID.get(clickedId);
+      const targetEntity = ENTITY_BY_ID.get(currentCardId);
+      if (!clickedEntity || !targetEntity) return;
+
+      // Clear previous item (n) highlight as soon as user presses item (n+1)
+      prevHighlightId = null;
+      prevHighlightClass = null;
+
+      // If currently locked on a failed item, user MUST click the target item to advance
+      if (failedTargetId) {
+        if (clickedId === failedTargetId) {
+          // Confirmed missed item! Keep subtle amber highlight until next click, then advance
+          prevHighlightId = failedTargetId;
+          prevHighlightClass = "state-prev-amber";
+          lastAnsweredId = failedTargetId;
+          failedTargetId = null;
+          lastWrongClickedId = null;
+          hideStatusPill();
+          startNextCard();
+        } else {
+          // Still clicked wrong — flash red without double-penalizing FSRS
+          lastWrongClickedId = clickedId;
+          const outOfDeckNote = !isInActiveDeck(clickedEntity) ? " (outside deck)" : "";
+          showStatusPill(`That's ${clickedEntity.name}${outOfDeckNote} — click ${targetEntity.name} to continue`, "amber");
+          updateMapVisuals();
+        }
+        return;
+      }
+
+      // First attempt on current card
+      if (!isInActiveDeck(clickedEntity)) {
+        lastWrongClickedId = clickedId;
+        showStatusPill(`${clickedEntity.name} is outside the ${currentDeck} deck`, "slate");
+        updateMapVisuals();
+        return;
+      }
+
+      const now = Date.now();
+      if (clickedId === currentCardId) {
+        // CORRECT! Grade Good (3), highlight green until next click, immediately prompt n+1
+        pushUndoSnapshot(currentCardId);
+        const card = getCard(currentCardId);
+        const prevState = card.state;
+        const result = gradeCard(card, 3, now);
+        store.cards[currentCardId] = result.card;
+        store.stats.totalReviews += 1;
+        store.stats.totalCorrect += 1;
+        recordRevlogEntry(currentCardId, 3, prevState, result.card, now);
+        saveStore();
+
+        prevHighlightId = currentCardId;
+        prevHighlightClass = "state-correct";
+        lastAnsweredId = currentCardId;
+        lastWrongClickedId = null;
+        hideStatusPill();
+
+        showReviewPopup(result.intervalLabel, true, clickCoords);
+        startNextCard();
+      } else {
+        // WRONG! Grade Again (1) once, lock onto target until clicked
+        enterFailedState(clickedId, clickCoords, false);
+      }
+    }
+
+    function enterFailedState(wrongClickedId, clickCoords, wasReveal) {
+      if (!currentCardId || failedTargetId) return;
+      const targetEntity = ENTITY_BY_ID.get(currentCardId);
+      const wrongEntity = wrongClickedId ? ENTITY_BY_ID.get(wrongClickedId) : null;
+      if (!targetEntity) return;
+
+      const now = Date.now();
+      pushUndoSnapshot(currentCardId);
+
+      const card = getCard(currentCardId);
+      const prevState = card.state;
+      const result = gradeCard(card, 1, now);
+      store.cards[currentCardId] = result.card;
+      store.stats.totalReviews += 1;
+      recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
+      saveStore();
+
+      failedTargetId = currentCardId;
+      lastWrongClickedId = wrongClickedId || null;
+      prevHighlightId = null;
+      prevHighlightClass = null;
+
+      if (wasReveal) {
+        showStatusPill(`Click ${targetEntity.name} on the map to continue`, "amber");
+      } else if (wrongEntity) {
+        showStatusPill(`You clicked ${wrongEntity.name} — click ${targetEntity.name} to continue`, "rose");
+      }
+
+      const popupPos = clickCoords || getEntityScreenCoords(currentCardId);
+      showReviewPopup(result.intervalLabel, false, popupPos);
+
+      zoomToEntity(currentCardId, true);
+      updateMapVisuals();
+      updateStudyHUD();
+      updateCardStatsStrip();
+    }
+
+    async function performUndo() {
+      if (undoStack.length === 0) return;
+      const snap = undoStack.pop();
+
+      if (snap.cardBefore) {
+        store.cards[snap.gradedCardId] = { ...snap.cardBefore };
+      } else {
+        delete store.cards[snap.gradedCardId];
+      }
+      if (typeof snap.revlogLengthBefore === "number" && store.revlog.length > snap.revlogLengthBefore) {
+        store.revlog.length = snap.revlogLengthBefore;
+      }
+      store.stats = { ...snap.statsBefore };
+
+      const targetMapMode = snap.mapMode === "us" ? "us" : "world";
+      const mapModeChanged = targetMapMode !== activeMapMode;
+      if (mapModeChanged) {
+        activeMapMode = targetMapMode;
+        activeTab = targetMapMode;
+        store.settings.activeMapMode = targetMapMode;
+      }
+
+      // If user switched world decks since the undone answer, restore that deck cleanly
+      if (snap.deck && snap.deck !== currentDeck && REGION_VIEWS[snap.deck]) {
+        currentDeck = snap.deck;
+        store.settings.selectedDeck = currentDeck;
+        document.getElementById("deck-select").value = currentDeck;
+      }
+      saveStore();
+
+      currentCardId = snap.prevCurrentCardId;
+      failedTargetId = null;
+      lastWrongClickedId = null;
+      prevHighlightId = snap.prevHighlightId;
+      prevHighlightClass = snap.prevHighlightClass;
+      lastAnsweredId = snap.lastAnsweredId;
+
+      if (mapModeChanged) {
+        updateTabButtonsUI();
+        await loadMapMode(activeMapMode, { skipNextCard: true });
+      } else if (activeMapMode === "world" && snap.deck) {
+        zoomToRegion(currentDeck, true);
+      }
+
+      hideCaughtUpView();
+      hideStatusPill();
+      hideReviewPopup();
+      updateRedoButton();
+      updatePromptCard();
+      updateStudyHUD();
+      updateMapVisuals();
+      showToast("Undid last answer");
+    }
+
+    /*************************************************************************
+     * 7. FLOATING REVIEW POPUP, STATUS PILL & UI UPDATES
+     *************************************************************************/
+    function showReviewPopup(intervalText, isCorrect, clickCoords) {
+      const popup = document.getElementById("review-popup");
+      if (!store.settings.showStatistics) {
+        hideReviewPopup();
+        return;
+      }
+
+      const dot = document.getElementById("review-popup-dot");
+      const textEl = document.getElementById("review-popup-text");
+
+      if (reviewPopupTimer) clearTimeout(reviewPopupTimer);
+      if (reviewPopupFadeTimer) clearTimeout(reviewPopupFadeTimer);
+
+      textEl.textContent = intervalText;
+      dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${isCorrect ? "bg-emerald-400" : "bg-amber-400"}`;
+
+      const x = clickCoords ? clickCoords.x : window.innerWidth / 2;
+      const y = clickCoords ? clickCoords.y : window.innerHeight / 2;
+
+      popup.classList.remove("hidden");
+      popup.style.opacity = "1";
+      // Restart entrance animation
+      popup.style.animation = "none";
+      void popup.offsetWidth;
+      popup.style.animation = "";
+
+      const rect = popup.getBoundingClientRect();
+      const left = clamp(x - rect.width / 2, 12, window.innerWidth - rect.width - 12);
+      const top = clamp(y - rect.height - 14, 72, window.innerHeight - rect.height - 12);
+
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
+
+      // Fade out smoothly after 2 seconds
+      reviewPopupTimer = setTimeout(() => {
+        popup.style.opacity = "0";
+        reviewPopupFadeTimer = setTimeout(() => {
+          popup.classList.add("hidden");
+        }, 260);
+      }, 2000);
+    }
+
+    function hideReviewPopup() {
+      const popup = document.getElementById("review-popup");
+      if (reviewPopupTimer) clearTimeout(reviewPopupTimer);
+      if (reviewPopupFadeTimer) clearTimeout(reviewPopupFadeTimer);
+      popup.classList.add("hidden");
+    }
+
+    function showStatusPill(text, tone = "amber") {
+      const wrap = document.getElementById("status-pill-wrap");
+      const dot = document.getElementById("status-pill-dot");
+      const textEl = document.getElementById("status-pill-text");
+
+      const toneColors = {
+        amber: "bg-amber-400",
+        rose: "bg-rose-400",
+        emerald: "bg-emerald-400",
+        slate: "bg-slate-400"
+      };
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${toneColors[tone] || "bg-amber-400"}`;
+      textEl.textContent = text;
+      wrap.classList.remove("hidden");
+    }
+
+    function hideStatusPill() {
+      document.getElementById("status-pill-wrap").classList.add("hidden");
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 2400);
+    }
+
+    function updateRedoButton() {
+      const btn = document.getElementById("btn-redo");
+      btn.disabled = undoStack.length === 0;
+    }
+
+    function applyStatisticsVisibility() {
+      const show = Boolean(store.settings.showStatistics);
+      const hudGroup = document.getElementById("hud-stats-group");
+      const cardStrip = document.getElementById("card-stats-strip");
+      const checkbox = document.getElementById("toggle-statistics");
+
+      checkbox.checked = show;
+
+      if (show) {
+        hudGroup.classList.remove("hidden");
+        hudGroup.classList.add("flex");
+        cardStrip.classList.remove("hidden");
+      } else {
+        hudGroup.classList.add("hidden");
+        hudGroup.classList.remove("flex");
+        cardStrip.classList.add("hidden");
+        hideReviewPopup();
+      }
+      updateStudyHUD();
+      updateCardStatsStrip();
+    }
+
+    function updatePromptCard() {
+      const promptWrap = document.getElementById("prompt-wrapper");
+      const nameEl = document.getElementById("prompt-country-name");
+      const revealBtn = document.getElementById("btn-reveal");
+
+      if (!currentCardId) {
+        promptWrap.classList.add("hidden");
+        return;
+      }
+
+      promptWrap.classList.remove("hidden");
+      const entity = ENTITY_BY_ID.get(currentCardId);
+      nameEl.textContent = entity ? entity.name : "—";
+      revealBtn.classList.toggle("opacity-40", Boolean(failedTargetId));
+      revealBtn.classList.toggle("pointer-events-none", Boolean(failedTargetId));
+
+      updateRedoButton();
+      updateCardStatsStrip();
+    }
+
+    function updateCardStatsStrip() {
+      if (!store.settings.showStatistics || !currentCardId) return;
+      const retEl = document.getElementById("card-stat-retention");
+      const nextEl = document.getElementById("card-stat-next");
+      const card = store.cards[currentCardId] || createNewCard(currentCardId);
+      const now = Date.now();
+
+      const r = getCardRetrievability(card, now);
+      if (r === null) {
+        retEl.textContent = "New";
+        retEl.className = "mono font-bold text-sky-300";
+      } else {
+        const pct = (r * 100).toFixed(1) + "%";
+        retEl.textContent = pct;
+        retEl.className = `mono font-bold ${
+          r >= 0.85 ? "text-emerald-300" : r >= 0.55 ? "text-amber-300" : "text-rose-400"
+        }`;
+      }
+
+      if (failedTargetId === currentCardId) {
+        nextEl.textContent = formatDurationMinutes(card.intradayIntervalMin || 1);
+        nextEl.className = "mono font-bold text-amber-300";
+      } else {
+        nextEl.textContent = predictNextRightIntervalLabel(card, now);
+        nextEl.className = "mono font-bold text-emerald-300";
+      }
+    }
+
+    function updateStudyHUD() {
+      const now = Date.now();
+      const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
+      const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
+      const knownDec = computeKnownCountriesDecimal(deckList, now);
+
+      document.getElementById("hud-known-decimal").textContent = `${knownDec.toFixed(2)} / ${deckList.length}`;
+      document.getElementById("count-new").textContent = counts.newCount;
+      document.getElementById("count-due").textContent = counts.dueCount;
+    }
+
+    function showCaughtUpView() {
+      document.getElementById("prompt-wrapper").classList.add("hidden");
+      document.getElementById("caught-up-card").classList.remove("hidden");
+      updateCaughtUpCountdown();
+
+      if (caughtUpTimer) clearInterval(caughtUpTimer);
+      caughtUpTimer = setInterval(updateCaughtUpCountdown, 1000);
+    }
+
+    function hideCaughtUpView() {
+      document.getElementById("caught-up-card").classList.add("hidden");
+      if (caughtUpTimer) {
+        clearInterval(caughtUpTimer);
+        caughtUpTimer = null;
+      }
+    }
+
+    function updateCaughtUpCountdown() {
+      const now = Date.now();
+      const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
+      if (counts.dueCount > 0 || counts.newCount > 0) {
+        hideCaughtUpView();
+        startNextCard();
+        return;
+      }
+
+      const soonest = getSoonestDueMs(now, activeMapMode, currentDeck);
+      const msgEl = document.getElementById("caught-up-msg");
+      const noun = activeMapMode === "us" ? "state" : "country";
+      if (soonest) {
+        const diffMs = Math.max(0, soonest - now);
+        if (diffMs < 60 * 60 * 1000) {
+          const mins = Math.floor(diffMs / 60000);
+          const secs = Math.floor((diffMs % 60000) / 1000);
+          msgEl.textContent = `Next card due in ${mins}m ${String(secs).padStart(2, "0")}s. It will appear automatically, or you can study ahead now.`;
+        } else {
+          msgEl.textContent = `Next review is ${formatRelativeDue(soonest, now)} (${formatExactDueDate(soonest, diffMs >= 12 * 60 * 60 * 1000)}). You can keep reviewing upcoming cards right now.`;
+        }
+      } else {
+        msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+      }
+    }
+
+    /*************************************************************************
+     * 8. TABS & DEDICATED STATS VIEW (WORLD DECK, ALL WORLD & US STATES)
+     *************************************************************************/
+    function updateTabButtonsUI() {
+      const btnWorld = document.getElementById("tab-world");
+      const btnUs = document.getElementById("tab-us");
+      const btnStats = document.getElementById("tab-stats");
+      const deckSelect = document.getElementById("deck-select");
+
+      const activeCls = "px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleCls = "px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+
+      btnWorld.className = activeTab === "world" ? activeCls : idleCls;
+      btnUs.className = activeTab === "us" ? activeCls : idleCls;
+      btnStats.className = activeTab === "stats" ? activeCls : idleCls;
+
+      // Show World region deck dropdown only when studying World or inspecting World Deck in Stats
+      const showDeckDropdown = activeTab === "world" || (activeTab === "stats" && statsScope === "deck");
+      deckSelect.classList.toggle("hidden", !showDeckDropdown);
+    }
+
+    function updateStatsScopeButtonsUI() {
+      const activeCls = "px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleCls = "px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+
+      document.getElementById("stats-scope-deck").className = statsScope === "deck" ? activeCls : idleCls;
+      document.getElementById("stats-scope-all").className = statsScope === "all" ? activeCls : idleCls;
+      document.getElementById("stats-scope-us").className = statsScope === "us" ? activeCls : idleCls;
+      updateTabButtonsUI();
+    }
+
+    async function switchTab(tab) {
+      const studyView = document.getElementById("study-view");
+      const statsView = document.getElementById("stats-view");
+
+      if (tab === "stats") {
+        activeTab = "stats";
+        // Match the Stats scope to whichever map tab the user was just studying
+        statsScope = activeMapMode === "us" ? "us" : (statsScope === "us" ? "deck" : statsScope);
+        studyView.classList.add("hidden");
+        statsView.classList.remove("hidden");
+        updateStatsScopeButtonsUI();
+        hideReviewPopup();
+        renderStatsTab();
+        return;
+      }
+
+      // Switching to a Study map tab ("world" or "us")
+      const modeChanged = tab !== activeMapMode;
+      activeTab = tab;
+      activeMapMode = tab;
+      store.settings.activeMapMode = tab;
+      saveStore();
+
+      studyView.classList.remove("hidden");
+      statsView.classList.add("hidden");
+      updateTabButtonsUI();
+
+      if (modeChanged || renderedMapMode !== tab) {
+        failedTargetId = null;
+        lastWrongClickedId = null;
+        prevHighlightId = null;
+        prevHighlightClass = null;
+        lastAnsweredId = null;
+        studyAheadMode = false;
+        hideStatusPill();
+        hideReviewPopup();
+        await loadMapMode(tab);
+      } else {
+        updateStudyHUD();
+        updateCardStatsStrip();
+        updateMapVisuals();
+      }
+    }
+
+    function getStatsCountryStatus(card, now) {
+      if (!card || card.state === "new") return "new";
+      if (isCardDue(card, now, true)) return "due";
+      return "scheduled";
+    }
+
+    function renderStatsTab() {
+      const now = Date.now();
+      const isUsScope = statsScope === "us";
+      const baseList = isUsScope
+        ? US_STATES
+        : statsScope === "deck"
+          ? getDeckCountries(currentDeck)
+          : COUNTRIES;
+
+      document.getElementById("kpi-known-label").textContent = isUsScope ? "Known States" : "Known Countries";
+      document.getElementById("stats-col-entity").textContent = isUsScope ? "State" : "Country";
+      document.getElementById("stats-search").placeholder = isUsScope ? "Search state..." : "Search country...";
+      document.getElementById("stats-empty").textContent = isUsScope
+        ? "No states match your current filter."
+        : "No countries match your current filter.";
+
+      // KPIs
+      const knownDec = computeKnownCountriesDecimal(baseList, now);
+      let newCount = 0;
+      let dueCount = 0;
+      let scheduledCount = 0;
+      let scopedReps = 0;
+      let scopedLapses = 0;
+
+      const rows = baseList.map(c => {
+        const card = store.cards[c.id] || createNewCard(c.id);
+        const status = getStatsCountryStatus(card, now);
+        if (status === "new") newCount++;
+        else if (status === "due") dueCount++;
+        else scheduledCount++;
+
+        scopedReps += card.reps || 0;
+        scopedLapses += card.lapses || 0;
+
+        const r = getCardRetrievability(card, now);
+        return {
+          country: c,
+          card,
+          status,
+          retention: r,
+          stability: card.state === "review" ? card.stability : 0,
+          due: card.state === "new" ? Infinity : card.due
+        };
+      });
+
+      document.getElementById("kpi-known").textContent = `${knownDec.toFixed(2)} / ${baseList.length}`;
+      document.getElementById("kpi-new").textContent = newCount;
+      document.getElementById("kpi-due").textContent = dueCount;
+      document.getElementById("kpi-scheduled").textContent = scheduledCount;
+
+      if (scopedReps > 0) {
+        const acc = clamp(((scopedReps - scopedLapses) / scopedReps) * 100, 0, 100);
+        document.getElementById("kpi-accuracy").textContent = `${acc.toFixed(0)}%`;
+      } else {
+        document.getElementById("kpi-accuracy").textContent = "—";
+      }
+
+      // Filter by status & search
+      const q = statsSearchQuery.trim().toLowerCase();
+      let filtered = rows.filter(row => {
+        if (statsFilter !== "all" && row.status !== statsFilter) return false;
+        if (q && !row.country.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      // Sort
+      const statusRank = { due: 0, scheduled: 1, new: 2 };
+      const dir = statsSortDir === "asc" ? 1 : -1;
+      filtered.sort((a, b) => {
+        let cmp = 0;
+        switch (statsSortKey) {
+          case "name":
+            cmp = a.country.name.localeCompare(b.country.name);
+            break;
+          case "status":
+            cmp = statusRank[a.status] - statusRank[b.status] || a.country.name.localeCompare(b.country.name);
+            break;
+          case "retention":
+            cmp = (a.retention ?? -1) - (b.retention ?? -1);
+            break;
+          case "stability":
+            cmp = a.stability - b.stability;
+            break;
+          case "reps":
+            cmp = (a.card.reps || 0) - (b.card.reps || 0);
+            break;
+          case "due":
+          default:
+            if (a.due === b.due) cmp = a.country.name.localeCompare(b.country.name);
+            else cmp = a.due - b.due;
+            break;
+        }
+        return cmp * dir;
+      });
+
+      // Update sort header arrows
+      document.querySelectorAll(".stats-th").forEach(th => {
+        const ind = th.querySelector(".sort-ind");
+        if (th.dataset.sort === statsSortKey) {
+          ind.textContent = statsSortDir === "asc" ? "▲" : "▼";
+        } else {
+          ind.textContent = "";
+        }
+      });
+
+      // Render table rows
+      const tbody = document.getElementById("stats-table-body");
+      const emptyEl = document.getElementById("stats-empty");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      const badgeMap = {
+        new: { cls: "bg-sky-500/15 text-sky-300 border-sky-500/30", label: "New" },
+        due: { cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", label: "Due" },
+        scheduled: { cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", label: "Scheduled" }
+      };
+
+      const html = filtered.map(row => {
+        const { country, card, status, retention } = row;
+        const badge = badgeMap[status];
+
+        let badgeLabel = badge.label;
+        if (card.state === "learning" || card.state === "relearning") {
+          const stepLabel = formatDurationMinutes(card.intradayIntervalMin || card.intradayStability || 1);
+          badgeLabel = status === "due" ? `Due · ${stepLabel}` : `Intraday · ${stepLabel}`;
+        }
+
+        const retText = retention === null ? "—" : `${(retention * 100).toFixed(1)}%`;
+        const retClass = retention === null
+          ? "text-slate-500"
+          : retention >= 0.85
+            ? "text-emerald-300"
+            : retention >= 0.55
+              ? "text-amber-300"
+              : "text-rose-400";
+
+        let stabText = "—";
+        if (card.state === "review" && card.stability > 0) {
+          stabText = `${card.stability.toFixed(1)}d`;
+        } else if ((card.state === "learning" || card.state === "relearning") && card.intradayStability > 0) {
+          stabText = formatDurationMinutes(card.intradayStability);
+        }
+
+        const dueCell = card.state === "new"
+          ? `<span class="text-slate-500 text-xs">Unseen</span>`
+          : `<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+               <span class="mono text-xs font-semibold ${status === "due" ? "text-amber-300" : "text-slate-200"}">${escapeHtml(formatRelativeDue(card.due, now))}</span>
+               <span class="text-[11px] text-slate-400">${escapeHtml(formatExactDueDate(card.due, card.state === "review"))}</span>
+             </div>`;
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="px-4 py-2.5 font-semibold text-white">${escapeHtml(country.name)}</td>
+            <td class="px-4 py-2.5">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.cls}">
+                ${escapeHtml(badgeLabel)}
+              </span>
+            </td>
+            <td class="px-4 py-2.5 text-right mono font-bold ${retClass}">${escapeHtml(retText)}</td>
+            <td class="px-4 py-2.5 text-right mono text-slate-300">${escapeHtml(stabText)}</td>
+            <td class="px-4 py-2.5 text-right mono text-slate-300">
+              <span>${card.reps || 0}</span>
+              <span class="text-slate-500">/</span>
+              <span class="${card.lapses > 0 ? "text-rose-400" : "text-slate-500"}">${card.lapses || 0}</span>
+            </td>
+            <td class="px-4 py-2.5">${dueCell}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.innerHTML = html;
+    }
+
+    /*************************************************************************
+     * 9. SETTINGS, JSON EXPORT / IMPORT & EVENT BINDINGS
+     *************************************************************************/
+    function applyColorblindMode() {
+      document.documentElement.classList.toggle("colorblind", Boolean(store.settings.colorblindMode));
+    }
+
+    function syncSettingsUI() {
+      const retSlider = document.getElementById("setting-retention");
+      const retVal = document.getElementById("retention-val");
+      const learnAheadInput = document.getElementById("setting-learn-ahead");
+      const rolloverSelect = document.getElementById("setting-rollover-hour");
+      const fuzzCheckbox = document.getElementById("setting-fuzz");
+      const colorblindCheckbox = document.getElementById("setting-colorblind");
+
+      retSlider.value = store.settings.desiredRetention.toFixed(2);
+      retVal.textContent = `${Math.round(store.settings.desiredRetention * 100)}%`;
+      learnAheadInput.value = store.settings.learnAheadMin;
+      rolloverSelect.value = String(store.settings.dayRolloverHour ?? 4);
+      fuzzCheckbox.checked = Boolean(store.settings.enableFuzz);
+      colorblindCheckbox.checked = Boolean(store.settings.colorblindMode);
+      applyColorblindMode();
+    }
+
+    function exportBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `geoanki-fsrs-backup-${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Backup exported");
+      } catch (err) {
+        console.error("Export error:", err);
+        showToast("Export failed");
+      }
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed.cards !== "object") {
+            throw new Error("Invalid backup structure");
+          }
+          const def = createDefaultStore();
+          store = {
+            version: 4,
+            cards: sanitizeCardsMap(parsed.cards),
+            revlog: sanitizeRevlog(parsed.revlog),
+            settings: {
+              ...def.settings,
+              ...(parsed.settings || {}),
+              desiredRetention: clamp(Number(parsed.settings?.desiredRetention) || 0.90, 0.75, 0.97),
+              learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? 0), 0, 120),
+              dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? 4, 10) || 0, 0, 6),
+              enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : true,
+              colorblindMode: Boolean(parsed.settings?.colorblindMode),
+              showStatistics: Boolean(parsed.settings?.showStatistics),
+              selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : currentDeck,
+              activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : activeMapMode
+            },
+            stats: {
+              totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
+              totalCorrect: Math.max(0, Number(parsed.stats?.totalCorrect) || 0)
+            }
+          };
+          saveStore();
+          currentDeck = store.settings.selectedDeck;
+          activeMapMode = store.settings.activeMapMode;
+          document.getElementById("deck-select").value = currentDeck;
+          undoStack = [];
+          studyAheadMode = false;
+          syncSettingsUI();
+          applyStatisticsVisibility();
+          updateTabButtonsUI();
+          loadMapMode(activeMapMode).then(() => {
+            if (activeTab === "stats") renderStatsTab();
+          });
+          showToast("Backup imported successfully");
+        } catch (err) {
+          console.error("Import error:", err);
+          showToast("Invalid JSON backup file");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllProgress() {
+      const keepStatsToggle = store.settings.showStatistics;
+      const keepColorblind = store.settings.colorblindMode;
+      const keepDeck = currentDeck;
+      const keepMode = activeMapMode;
+      store = createDefaultStore();
+      store.settings.showStatistics = keepStatsToggle;
+      store.settings.colorblindMode = keepColorblind;
+      store.settings.selectedDeck = keepDeck;
+      store.settings.activeMapMode = keepMode;
+      saveStore();
+
+      undoStack = [];
+      failedTargetId = null;
+      lastWrongClickedId = null;
+      prevHighlightId = null;
+      prevHighlightClass = null;
+      lastAnsweredId = null;
+      studyAheadMode = false;
+
+      document.getElementById("reset-confirm-box").classList.add("hidden");
+      document.getElementById("settings-modal").classList.add("hidden");
+
+      syncSettingsUI();
+      hideStatusPill();
+      hideReviewPopup();
+      startNextCard();
+      if (activeTab === "stats") renderStatsTab();
+      showToast("All progress reset");
+    }
+
+    function bindEvents() {
+      // Deck Selector
+      const deckSelect = document.getElementById("deck-select");
+      deckSelect.value = currentDeck;
+      deckSelect.addEventListener("change", () => {
+        currentDeck = deckSelect.value;
+        store.settings.selectedDeck = currentDeck;
+        saveStore();
+
+        failedTargetId = null;
+        lastWrongClickedId = null;
+        prevHighlightId = null;
+        prevHighlightClass = null;
+        studyAheadMode = false;
+        hideStatusPill();
+        hideReviewPopup();
+
+        zoomToRegion(currentDeck, true);
+        startNextCard();
+        if (activeTab === "stats") renderStatsTab();
+      });
+      // Tabs: World | US States | Stats
+      document.getElementById("tab-world").addEventListener("click", () => switchTab("world"));
+      document.getElementById("tab-us").addEventListener("click", () => switchTab("us"));
+      document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
+
+      // Statistics Checkbox
+      document.getElementById("toggle-statistics").addEventListener("change", e => {
+        store.settings.showStatistics = e.target.checked;
+        saveStore();
+        applyStatisticsVisibility();
+      });
+
+      // Redo & Reveal
+      document.getElementById("btn-redo").addEventListener("click", performUndo);
+      document.getElementById("btn-reveal").addEventListener("click", () => {
+        enterFailedState(null, null, true);
+      });
+
+      // Study Ahead button
+      document.getElementById("btn-study-ahead").addEventListener("click", () => {
+        studyAheadMode = true;
+        startNextCard();
+      });
+
+      // Zoom Controls
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        if (svg && zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1.5);
+      });
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        if (svg && zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1 / 1.5);
+      });
+      document.getElementById("btn-reset-zoom").addEventListener("click", () => {
+        zoomToRegion(currentDeck, true);
+      });
+
+      // Retry Map Load
+      document.getElementById("btn-retry-load").addEventListener("click", () => loadMapMode(activeMapMode));
+
+      // Stats Scope Toggle (World Deck | All World | US States)
+      document.getElementById("stats-scope-deck").addEventListener("click", () => {
+        statsScope = "deck";
+        updateStatsScopeButtonsUI();
+        renderStatsTab();
+      });
+      document.getElementById("stats-scope-all").addEventListener("click", () => {
+        statsScope = "all";
+        updateStatsScopeButtonsUI();
+        renderStatsTab();
+      });
+      document.getElementById("stats-scope-us").addEventListener("click", () => {
+        statsScope = "us";
+        updateStatsScopeButtonsUI();
+        renderStatsTab();
+      });
+
+      // Stats Search
+      document.getElementById("stats-search").addEventListener("input", e => {
+        statsSearchQuery = e.target.value;
+        renderStatsTab();
+      });
+
+      // Stats Filter Pills
+      document.querySelectorAll(".stats-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          statsFilter = btn.dataset.filter;
+          document.querySelectorAll(".stats-pill").forEach(b => {
+            if (b.dataset.filter === statsFilter) {
+              b.className = "stats-pill px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 transition cursor-pointer";
+            } else {
+              b.className = "stats-pill px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer";
+            }
+          });
+          renderStatsTab();
+        });
+      });
+
+      // Stats Sort Headers
+      document.querySelectorAll(".stats-th").forEach(th => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.sort;
+          if (statsSortKey === key) {
+            statsSortDir = statsSortDir === "asc" ? "desc" : "asc";
+          } else {
+            statsSortKey = key;
+            statsSortDir = key === "retention" || key === "stability" || key === "reps" ? "desc" : "asc";
+          }
+          renderStatsTab();
+        });
+      });
+
+      // Settings Modal Open / Close
+      const settingsModal = document.getElementById("settings-modal");
+      document.getElementById("btn-settings").addEventListener("click", () => {
+        syncSettingsUI();
+        document.getElementById("reset-confirm-box").classList.add("hidden");
+        settingsModal.classList.remove("hidden");
+      });
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById(btn.dataset.closeModal).classList.add("hidden");
+        });
+      });
+      settingsModal.addEventListener("click", e => {
+        if (e.target === settingsModal) settingsModal.classList.add("hidden");
+      });
+
+      // Desired Retention Slider
+      const retSlider = document.getElementById("setting-retention");
+      retSlider.addEventListener("input", () => {
+        const val = clamp(parseFloat(retSlider.value) || 0.90, 0.75, 0.97);
+        store.settings.desiredRetention = val;
+        document.getElementById("retention-val").textContent = `${Math.round(val * 100)}%`;
+        saveStore();
+        updateCardStatsStrip();
+      });
+
+      // Learn-Ahead Input
+      const learnAheadInput = document.getElementById("setting-learn-ahead");
+      learnAheadInput.addEventListener("change", () => {
+        const val = clamp(parseInt(learnAheadInput.value, 10) || 0, 0, 120);
+        store.settings.learnAheadMin = val;
+        learnAheadInput.value = val;
+        saveStore();
+        updateStudyHUD();
+      });
+
+      // Next Day Rollover Hour
+      const rolloverSelect = document.getElementById("setting-rollover-hour");
+      rolloverSelect.addEventListener("change", () => {
+        store.settings.dayRolloverHour = clamp(parseInt(rolloverSelect.value, 10) || 0, 0, 6);
+        saveStore();
+        updateCardStatsStrip();
+        if (activeTab === "stats") renderStatsTab();
+      });
+
+      // Interval Fuzzing Toggle
+      document.getElementById("setting-fuzz").addEventListener("change", e => {
+        store.settings.enableFuzz = e.target.checked;
+        saveStore();
+      });
+
+      // Colorblind-Safe Mode Toggle
+      document.getElementById("setting-colorblind").addEventListener("change", e => {
+        store.settings.colorblindMode = e.target.checked;
+        applyColorblindMode();
+        saveStore();
+      });
+
+      // Export / Import / Reset
+      document.getElementById("btn-export").addEventListener("click", exportBackup);
+      document.getElementById("input-import").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (file) importBackup(file);
+        e.target.value = "";
+      });
+      document.getElementById("btn-reset-prompt").addEventListener("click", () => {
+        document.getElementById("reset-confirm-box").classList.toggle("hidden");
+      });
+      document.getElementById("btn-reset-cancel").addEventListener("click", () => {
+        document.getElementById("reset-confirm-box").classList.add("hidden");
+      });
+      document.getElementById("btn-reset-confirm").addEventListener("click", resetAllProgress);
+
+      // Keyboard Shortcuts
+      window.addEventListener("keydown", e => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
+          return;
+        }
+        if (e.key === "Escape") {
+          settingsModal.classList.add("hidden");
+          return;
+        }
+        if (activeTab === "stats") return;
+
+        if ((e.key === "z" || e.key === "Z") && !e.altKey) {
+          e.preventDefault();
+          performUndo();
+        } else if (e.key === "r" || e.key === "R") {
+          zoomToRegion(currentDeck, true);
+        } else if (e.key === "+" || e.key === "=") {
+          if (svg && zoomBehavior) svg.transition().duration(200).call(zoomBehavior.scaleBy, 1.4);
+        } else if (e.key === "-") {
+          if (svg && zoomBehavior) svg.transition().duration(200).call(zoomBehavior.scaleBy, 1 / 1.4);
+        }
+      });
+
+      // Global error guards so unexpected runtime exceptions never silently brick the session
+      window.addEventListener("error", err => {
+        console.error("Unhandled runtime error:", err.error || err.message);
+      });
+      window.addEventListener("unhandledrejection", err => {
+        console.error("Unhandled promise rejection:", err.reason);
+      });
+
+      // Responsive Resize
+      window.addEventListener("resize", handleResize);
+    }
+
+    // Boot Application
+    window.onload = function () {
+      bindEvents();
+      syncSettingsUI();
+      applyStatisticsVisibility();
+      updateTabButtonsUI();
+      loadMapMode(activeMapMode);
+
+      // Refresh live FSRS retrievability & due counts every 5 seconds
+      liveStatsTimer = setInterval(() => {
+        updateStudyHUD();
+        updateCardStatsStrip();
+        if (activeTab === "stats") renderStatsTab();
+      }, 5000);
+    };
+  </script>
+</body>
+</html>
