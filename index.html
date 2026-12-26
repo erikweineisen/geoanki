@@ -511,10 +511,17 @@
           </button>
         </div>
 
-        <!-- Target Country/State Name -->
-        <h1 id="prompt-country-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-          —
-        </h1>
+        <!-- Target Country/State Name + tiny New label -->
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <h1 id="prompt-country-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
+            —
+          </h1>
+          <span id="prompt-new-badge"
+            class="hidden px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-400/35 text-[10px] font-bold uppercase tracking-wider leading-none shrink-0"
+            title="New unseen item">
+            New
+          </span>
+        </div>
       </div>
 
       <!-- Minimal Guidance / Notice Pill -->
@@ -1143,14 +1150,21 @@
   <!-- SETTINGS & BACKUP MODAL -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
     <div class="glass w-full max-w-md rounded-3xl p-6 max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="text-xl font-extrabold text-white">FSRS Settings &amp; Backup</h2>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-extrabold text-white">Settings &amp; Backup</h2>
         <button data-close-modal="settings-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="space-y-4">
+      <!-- Settings Tab Switcher: General | Advanced -->
+      <div class="grid grid-cols-2 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-xs font-bold mb-4">
+        <button id="settings-tab-general" type="button" class="py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">General</button>
+        <button id="settings-tab-advanced" type="button" class="py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Advanced</button>
+      </div>
+
+      <!-- GENERAL SETTINGS TAB -->
+      <div id="settings-panel-general" class="space-y-4">
         <!-- Desired Retention Slider -->
         <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
           <div class="flex items-center justify-between mb-1.5">
@@ -1163,50 +1177,6 @@
             <span>75% (longer intervals)</span>
             <span>97% (more reviews)</span>
           </div>
-        </div>
-
-        <!-- Intraday Steps Override (Automatic vs Custom) -->
-        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-sm font-semibold text-white">Intraday Steps</div>
-              <div class="text-[11px] text-slate-400">Interday always uses Anki FSRS-5</div>
-            </div>
-            <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-[11px] font-bold shrink-0">
-              <button id="btn-intraday-auto" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">Automatic</button>
-              <button id="btn-intraday-custom" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Custom</button>
-            </div>
-          </div>
-
-          <div id="auto-steps-desc" class="text-xs text-slate-400 leading-relaxed">
-            First-try correct answers go straight to 1+ days via FSRS-5. Missed countries use smaller, progressive steps (~20s → 1m → 3m → 8m → 20m → FSRS) with automatic load-spreading.
-          </div>
-
-          <div id="custom-steps-panel" class="hidden space-y-2.5 pt-1">
-            <div>
-              <label for="setting-learning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Learning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
-              <input id="setting-learning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
-                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
-            </div>
-            <div>
-              <label for="setting-relearning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Relearning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
-              <input id="setting-relearning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
-                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
-            </div>
-            <div id="custom-steps-preview" class="text-[11px] mono text-sky-300/90 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
-              Active: 20s → 1m → 3m → 10m → FSRS (1d+)
-            </div>
-          </div>
-        </div>
-
-        <!-- Learn-Ahead Limit -->
-        <div class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
-          <div>
-            <div class="text-sm font-semibold text-white">Learn-Ahead Limit</div>
-            <div class="text-xs text-slate-400">Pull learning cards early (min, 0 = strict timing)</div>
-          </div>
-          <input id="setting-learn-ahead" type="number" min="0" max="120" value="0"
-            class="mono w-16 text-center bg-slate-900 border border-slate-700 rounded-xl py-1.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-sky-400" />
         </div>
 
         <!-- Next Day Starts At (Anki Day Rollover) -->
@@ -1225,15 +1195,6 @@
             <option value="6">06:00</option>
           </select>
         </div>
-
-        <!-- Interval Fuzzing Toggle -->
-        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
-          <div>
-            <div class="text-sm font-semibold text-white">Interval Fuzzing</div>
-            <div class="text-xs text-slate-400">Slightly vary 3d+ intervals to prevent review spikes</div>
-          </div>
-          <input id="setting-fuzz" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
-        </label>
 
         <!-- Auto-Zoom on Wrong Answer Toggle -->
         <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
@@ -1291,11 +1252,76 @@
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Attribution Footer -->
-        <div class="pt-2 text-center text-[11px] text-slate-500 leading-relaxed">
-          Cartography: Natural Earth (world-atlas) &amp; US Census (us-atlas) · Algorithm: Anki FSRS-4.5/5
+      <!-- ADVANCED SETTINGS TAB -->
+      <div id="settings-panel-advanced" class="hidden space-y-4">
+        <!-- Intraday Steps Override (Automatic vs Custom) -->
+        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-semibold text-white">Intraday Steps</div>
+              <div class="text-[11px] text-slate-400">Interday always uses Anki FSRS-5</div>
+            </div>
+            <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-[11px] font-bold shrink-0">
+              <button id="btn-intraday-auto" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">Automatic</button>
+              <button id="btn-intraday-custom" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Custom</button>
+            </div>
+          </div>
+
+          <div id="auto-steps-desc" class="text-xs text-slate-400 leading-relaxed">
+            First-try correct answers go straight to 1+ days via FSRS-5. Missed countries use smaller, progressive steps (~20s → 1m → 3m → 8m → 20m → FSRS) with automatic load-spreading.
+          </div>
+
+          <div id="custom-steps-panel" class="hidden space-y-2.5 pt-1">
+            <div>
+              <label for="setting-learning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Learning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
+              <input id="setting-learning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
+                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            </div>
+            <div>
+              <label for="setting-relearning-steps" class="block text-xs font-semibold text-slate-300 mb-1">Relearning steps <span class="text-slate-500 font-normal">(e.g. 20s, 1m, 3m, 10m)</span></label>
+              <input id="setting-relearning-steps" type="text" value="20s, 1m, 3m, 10m" placeholder="20s, 1m, 3m, 10m"
+                class="mono w-full px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/60" />
+            </div>
+            <div id="custom-steps-preview" class="text-[11px] mono text-sky-300/90 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
+              Active: 20s → 1m → 3m → 10m → FSRS (1d+)
+            </div>
+          </div>
         </div>
+
+        <!-- Learn-Ahead Limit -->
+        <div class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+          <div>
+            <div class="text-sm font-semibold text-white">Learn-Ahead Limit</div>
+            <div class="text-xs text-slate-400">Pull learning cards early (min, 0 = strict timing)</div>
+          </div>
+          <input id="setting-learn-ahead" type="number" min="0" max="120" value="0"
+            class="mono w-16 text-center bg-slate-900 border border-slate-700 rounded-xl py-1.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+
+        <!-- Interval Fuzzing Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Interval Fuzzing</div>
+            <div class="text-xs text-slate-400">Slightly vary 3d+ intervals to prevent review spikes</div>
+          </div>
+          <input id="setting-fuzz" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+        </label>
+
+        <!-- Confused Country Penalty Toggle -->
+        <label class="flex items-center justify-between bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 cursor-pointer">
+          <div class="pr-3">
+            <div class="text-sm font-semibold text-white">Confused Country Penalty (−1%)</div>
+            <div class="text-xs text-slate-400">When you click a known country by mistake, lower its retention by 1%</div>
+          </div>
+          <input id="setting-penalize-wrong-guess" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer shrink-0" />
+        </label>
+      </div>
+
+      <!-- Attribution Footer -->
+      <div class="pt-4 text-center text-[11px] text-slate-500 leading-relaxed">
+        Cartography: Natural Earth (world-atlas) &amp; US Census (us-atlas) · Algorithm: Anki FSRS-4.5/5
       </div>
     </div>
   </div>
@@ -2306,6 +2332,7 @@
           learnAheadMin: 0,
           dayRolloverHour: 4,
           enableFuzz: true,
+          penalizeWrongGuess: true,
           zoomOnWrong: true,
           colorblindMode: false,
           highContrastMode: false,
@@ -2370,6 +2397,7 @@
           learnAheadMin: clamp(Number(parsed.settings?.learnAheadMin ?? baseSettings.learnAheadMin), 0, 120),
           dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
+          penalizeWrongGuess: parsed.settings?.penalizeWrongGuess !== undefined ? Boolean(parsed.settings.penalizeWrongGuess) : baseSettings.penalizeWrongGuess,
           zoomOnWrong: parsed.settings?.zoomOnWrong !== undefined ? Boolean(parsed.settings.zoomOnWrong) : baseSettings.zoomOnWrong,
           colorblindMode: parsed.settings?.colorblindMode !== undefined ? Boolean(parsed.settings.colorblindMode) : baseSettings.colorblindMode,
           highContrastMode: parsed.settings?.highContrastMode !== undefined ? Boolean(parsed.settings.highContrastMode) : baseSettings.highContrastMode,
@@ -2531,8 +2559,9 @@
       appId: "1:290206484615:web:1d33e5608082c4ff62d022"
     };
 
-    const CLOUD_SYNC_DEBOUNCE_MS = 60000;  // 60s idle delay before auto-syncing (reduced Firestore writes)
-    const CLOUD_SYNC_MAX_WAIT_MS = 300000; // 5m max batch window during continuous study sessions
+    const CLOUD_SYNC_DEBOUNCE_MS = 60000;             // 60s idle delay before auto-syncing (reduced Firestore writes)
+    const CLOUD_SYNC_MAX_WAIT_MS = 300000;            // 5m max batch window during continuous study sessions
+    const CLOUD_SYNC_VISIBILITY_COOLDOWN_MS = 120000; // 2m cooldown on alt-tab flushes (pagehide still flushes immediately)
 
     const fb = {
       available: false,
@@ -2544,6 +2573,7 @@
       user: null,
       syncStatus: "idle", // "idle" | "pending" | "saving" | "synced" | "offline" | "error"
       lastSyncedAt: 0,
+      lastWriteAt: 0,
       dirty: false,
       syncing: false,
       debounceTimer: null,
@@ -2714,7 +2744,9 @@
       try {
         const docRef = fb.fsMod.doc(fb.db, "users", fb.user.uid, "sync", "state");
         await fb.fsMod.setDoc(docRef, buildCloudPayload());
-        fb.lastSyncedAt = Date.now();
+        const syncedNow = Date.now();
+        fb.lastSyncedAt = syncedNow;
+        fb.lastWriteAt = syncedNow;
         try { localStorage.setItem(LAST_UID_KEY, fb.user.uid); } catch (_) {}
         if (fb.dirty) {
           // New local edits arrived while the write was in flight; schedule the next batched sync
@@ -2764,6 +2796,28 @@
       return merged;
     }
 
+    function canonicalJson(val) {
+      if (val === null || typeof val !== "object") return JSON.stringify(val);
+      if (Array.isArray(val)) return "[" + val.map(canonicalJson).join(",") + "]";
+      const keys = Object.keys(val).sort();
+      return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(val[k])).join(",") + "}";
+    }
+
+    function getComparableSyncSnapshot(targetStore) {
+      const san = sanitizeStoreObject(targetStore);
+      return {
+        cards: san.cards,
+        revlog: san.revlog.slice(-MAX_CLOUD_REVLOG),
+        settings: san.settings,
+        stats: san.stats
+      };
+    }
+
+    function hasCloudSyncDiff(mergedStore, cloudData) {
+      return canonicalJson(getComparableSyncSnapshot(mergedStore)) !==
+        canonicalJson(getComparableSyncSnapshot(cloudData));
+    }
+
     async function handleUserSignedIn(user) {
       const wasExplicitNewAccount = fb.pendingNewAccountTransfer;
       fb.pendingNewAccountTransfer = false;
@@ -2779,16 +2833,22 @@
         const isDifferentUserOnSameBrowser = Boolean(lastUid && lastUid !== user.uid);
         const localStudiedBefore = getLocalStudiedCount(store);
         let transferredNewAccount = false;
+        let wroteToCloud = false;
+        let cloudUpdatedAt = 0;
 
         if (snap.exists()) {
           const cloudData = snap.data();
+          cloudUpdatedAt = Number(cloudData?.updatedAt) || 0;
           const cloudStudied = getLocalStudiedCount(cloudData);
           const shouldTransferLocal = wasExplicitNewAccount || (cloudStudied.total === 0 && localStudiedBefore.total > 0);
 
           if (shouldTransferLocal) {
             store = mergeStores(store, cloudData);
             saveStore({ skipCloudSync: true });
-            await fb.fsMod.setDoc(docRef, buildCloudPayload());
+            if (hasCloudSyncDiff(store, cloudData)) {
+              await fb.fsMod.setDoc(docRef, buildCloudPayload());
+              wroteToCloud = true;
+            }
             transferredNewAccount = localStudiedBefore.total > 0;
           } else if (isDifferentUserOnSameBrowser) {
             store = sanitizeStoreObject(cloudData);
@@ -2796,18 +2856,30 @@
           } else {
             store = mergeStores(store, cloudData);
             saveStore({ skipCloudSync: true });
-            await fb.fsMod.setDoc(docRef, buildCloudPayload());
+            // Skip redundant Firestore write on reload/revisit when local and cloud are already identical
+            if (hasCloudSyncDiff(store, cloudData)) {
+              await fb.fsMod.setDoc(docRef, buildCloudPayload());
+              wroteToCloud = true;
+            }
           }
         } else {
           // Brand-new account (Username+Password Create Account or first-time Google sign-in):
           // Always transfer the user's current local knowledge into the new account.
           saveStore({ skipCloudSync: true });
           await fb.fsMod.setDoc(docRef, buildCloudPayload());
+          wroteToCloud = true;
           transferredNewAccount = localStudiedBefore.total > 0;
         }
 
         fb.dirty = false;
-        fb.lastSyncedAt = Date.now();
+        if (wroteToCloud) {
+          const syncedNow = Date.now();
+          fb.lastSyncedAt = syncedNow;
+          fb.lastWriteAt = syncedNow;
+        } else {
+          fb.lastSyncedAt = cloudUpdatedAt || Date.now();
+          fb.lastWriteAt = 0;
+        }
         try { localStorage.setItem(LAST_UID_KEY, user.uid); } catch (_) {}
         setSyncStatus("synced");
 
@@ -2824,6 +2896,7 @@
           if (renderedMapMode !== activeMapMode) {
             await loadMapMode(activeMapMode);
           } else {
+            updatePromptCard();
             updateStudyHUD();
             updateMapVisuals();
             if (activeTab === "stats") renderStatsTab();
@@ -2857,6 +2930,7 @@
             fb.user = null;
             fb.dirty = false;
             fb.syncing = false;
+            fb.lastWriteAt = 0;
             clearCloudSyncTimers();
             setSyncStatus("idle");
           }
@@ -3840,11 +3914,60 @@
       });
     }
 
-    function pushUndoSnapshot(gradedCardId) {
+    /**
+     * Lower a known country's live FSRS retention by exactly dropPct (default 1 percentage point)
+     * by advancing its virtual elapsed time (shifting lastReview & due equally without distorting stability).
+     * Only applies when the clicked country is already studied and not currently failed (lastRating !== 1).
+     */
+    function applyConfusedCountryPenalty(wrongCardId, now = Date.now(), dropPct = 0.01) {
+      if (!wrongCardId) return false;
+      const raw = store.cards[wrongCardId];
+      if (!raw || raw.state === "new" || raw.lastRating === 1) return false;
+
+      const currentR = getCardRetrievability(raw, now);
+      if (currentR === null || currentR <= 0.02) return false;
+
+      const targetR = clamp(currentR - dropPct, 0.01, 0.9999);
+      const card = { ...raw };
+
+      if (card.state === "review") {
+        if (card.stability <= 0) return false;
+        const curElapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : 0;
+        const targetElapsedDays = card.stability * ((Math.pow(targetR, 1 / FSRS_DECAY) - 1) / FSRS_FACTOR);
+        const deltaMs = Math.max(0, Math.round((targetElapsedDays - curElapsedDays) * DAY_MS));
+        if (deltaMs <= 0) return false;
+        card.lastReview = (card.lastReview || now) - deltaMs;
+        if (card.due > 0) {
+          card.due = card.due - deltaMs;
+        }
+        store.cards[wrongCardId] = card;
+        return true;
+      }
+
+      const sMin = getIntradayStabilityMin(card);
+      if (sMin <= 0) return false;
+      const curElapsedMin = card.lastReview ? Math.max(0, (now - card.lastReview) / MINUTE_MS) : 0;
+      const targetElapsedMin = sMin * ((Math.pow(targetR, 1 / FSRS_DECAY) - 1) / FSRS_FACTOR);
+      const deltaMs = Math.max(0, Math.round((targetElapsedMin - curElapsedMin) * MINUTE_MS));
+      if (deltaMs <= 0) return false;
+      card.lastReview = (card.lastReview || now) - deltaMs;
+      if (card.due > 0) {
+        card.due = card.due - deltaMs;
+      }
+      store.cards[wrongCardId] = card;
+      return true;
+    }
+
+    function pushUndoSnapshot(gradedCardId, penalizedCardId = null) {
       const cardBefore = store.cards[gradedCardId] ? { ...store.cards[gradedCardId] } : null;
+      const penalizedCardBefore = penalizedCardId && store.cards[penalizedCardId]
+        ? { ...store.cards[penalizedCardId] }
+        : null;
       undoStack.push({
         gradedCardId,
         cardBefore,
+        penalizedCardId: penalizedCardBefore ? penalizedCardId : null,
+        penalizedCardBefore,
         mapMode: activeMapMode,
         deck: currentDeck,
         revlogLengthBefore: store.revlog.length,
@@ -3941,12 +4064,20 @@
       if (!targetEntity) return;
 
       const now = Date.now();
-      pushUndoSnapshot(currentCardId);
+      const shouldPenalizeWrong =
+        !wasReveal &&
+        Boolean(store.settings.penalizeWrongGuess) &&
+        Boolean(wrongClickedId) &&
+        wrongClickedId !== currentCardId;
+      pushUndoSnapshot(currentCardId, shouldPenalizeWrong ? wrongClickedId : null);
 
       const card = getCard(currentCardId);
       const prevState = card.state;
       const result = gradeCard(card, 1, now);
       store.cards[currentCardId] = result.card;
+      if (shouldPenalizeWrong) {
+        applyConfusedCountryPenalty(wrongClickedId, now, 0.01);
+      }
       store.stats.totalReviews += 1;
       recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
       saveStore();
@@ -3981,6 +4112,9 @@
         store.cards[snap.gradedCardId] = { ...snap.cardBefore };
       } else {
         delete store.cards[snap.gradedCardId];
+      }
+      if (snap.penalizedCardId && snap.penalizedCardBefore) {
+        store.cards[snap.penalizedCardId] = { ...snap.penalizedCardBefore };
       }
       if (typeof snap.revlogLengthBefore === "number" && store.revlog.length > snap.revlogLengthBefore) {
         store.revlog.length = snap.revlogLengthBefore;
@@ -4114,6 +4248,7 @@
     function updatePromptCard() {
       const promptWrap = document.getElementById("prompt-wrapper");
       const nameEl = document.getElementById("prompt-country-name");
+      const newBadgeEl = document.getElementById("prompt-new-badge");
       const revealBtn = document.getElementById("btn-reveal");
 
       if (!currentCardId) {
@@ -4124,6 +4259,11 @@
       promptWrap.classList.remove("hidden");
       const entity = ENTITY_BY_ID.get(currentCardId);
       nameEl.textContent = entity ? entity.name : "—";
+      if (newBadgeEl) {
+        const card = store.cards[currentCardId];
+        const isNewCard = !card || card.state === "new";
+        newBadgeEl.classList.toggle("hidden", !isNewCard);
+      }
       revealBtn.classList.toggle("opacity-40", Boolean(failedTargetId));
       revealBtn.classList.toggle("pointer-events-none", Boolean(failedTargetId));
 
@@ -4308,7 +4448,7 @@
       activeTab = tab;
       activeMapMode = tab;
       store.settings.activeMapMode = tab;
-      saveStore();
+      saveStore({ skipCloudSync: true });
 
       studyView.classList.remove("hidden");
       statsView.classList.add("hidden");
@@ -5070,6 +5210,7 @@
       const learnAheadInput = document.getElementById("setting-learn-ahead");
       const rolloverSelect = document.getElementById("setting-rollover-hour");
       const fuzzCheckbox = document.getElementById("setting-fuzz");
+      const penalizeWrongCheckbox = document.getElementById("setting-penalize-wrong-guess");
       const zoomOnWrongCheckbox = document.getElementById("setting-zoom-on-wrong");
       const colorblindCheckbox = document.getElementById("setting-colorblind");
       const highContrastCheckbox = document.getElementById("setting-high-contrast");
@@ -5085,6 +5226,7 @@
       learnAheadInput.value = store.settings.learnAheadMin;
       rolloverSelect.value = String(store.settings.dayRolloverHour ?? 4);
       fuzzCheckbox.checked = Boolean(store.settings.enableFuzz);
+      if (penalizeWrongCheckbox) penalizeWrongCheckbox.checked = Boolean(store.settings.penalizeWrongGuess);
       if (zoomOnWrongCheckbox) zoomOnWrongCheckbox.checked = Boolean(store.settings.zoomOnWrong);
       colorblindCheckbox.checked = Boolean(store.settings.colorblindMode);
       if (highContrastCheckbox) highContrastCheckbox.checked = Boolean(store.settings.highContrastMode);
@@ -5157,6 +5299,7 @@
 
     function resetAllProgress() {
       clearAllFades();
+      const keepPenalizeWrong = store.settings.penalizeWrongGuess;
       const keepZoomOnWrong = store.settings.zoomOnWrong;
       const keepColorblind = store.settings.colorblindMode;
       const keepHighContrast = store.settings.highContrastMode;
@@ -5166,6 +5309,7 @@
       const keepDeck = currentDeck;
       const keepMode = activeMapMode;
       store = createDefaultStore();
+      store.settings.penalizeWrongGuess = keepPenalizeWrong;
       store.settings.zoomOnWrong = keepZoomOnWrong;
       store.settings.colorblindMode = keepColorblind;
       store.settings.highContrastMode = keepHighContrast;
@@ -5204,7 +5348,7 @@
         clearAllFades();
         currentDeck = deckSelect.value;
         store.settings.selectedDeck = currentDeck;
-        saveStore();
+        saveStore({ skipCloudSync: true });
 
         failedTargetId = null;
         pendingFailedIntervalLabel = null;
@@ -5446,10 +5590,13 @@
         }
       });
 
-      // Flush pending cloud sync when tab goes hidden or page closes
+      // Flush pending cloud sync when tab goes hidden (throttled to avoid alt-tab write spikes) or page closes
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden" && fb.dirty) {
-          flushCloudSyncNow();
+          const sinceLastWrite = Date.now() - (fb.lastWriteAt || 0);
+          if (sinceLastWrite >= CLOUD_SYNC_VISIBILITY_COOLDOWN_MS) {
+            flushCloudSyncNow();
+          }
         }
       });
       window.addEventListener("pagehide", () => {
@@ -5494,10 +5641,23 @@
         });
       }
 
-      // Settings Modal Open / Close
+      // Settings Modal Open / Close & General/Advanced Tabs
       const settingsModal = document.getElementById("settings-modal");
+      const setSettingsTab = (tab) => {
+        const isAdv = tab === "advanced";
+        const activeCls = "py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
+        const idleCls = "py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+        document.getElementById("settings-tab-general").className = isAdv ? idleCls : activeCls;
+        document.getElementById("settings-tab-advanced").className = isAdv ? activeCls : idleCls;
+        document.getElementById("settings-panel-general").classList.toggle("hidden", isAdv);
+        document.getElementById("settings-panel-advanced").classList.toggle("hidden", !isAdv);
+      };
+      document.getElementById("settings-tab-general").addEventListener("click", () => setSettingsTab("general"));
+      document.getElementById("settings-tab-advanced").addEventListener("click", () => setSettingsTab("advanced"));
+
       document.getElementById("btn-settings").addEventListener("click", () => {
         syncSettingsUI();
+        setSettingsTab("general");
         document.getElementById("reset-confirm-box").classList.add("hidden");
         settingsModal.classList.remove("hidden");
       });
@@ -5564,6 +5724,12 @@
       // Interval Fuzzing Toggle
       document.getElementById("setting-fuzz").addEventListener("change", e => {
         store.settings.enableFuzz = e.target.checked;
+        saveStore();
+      });
+
+      // Confused Country Penalty (-1%) Toggle
+      document.getElementById("setting-penalize-wrong-guess").addEventListener("change", e => {
+        store.settings.penalizeWrongGuess = e.target.checked;
         saveStore();
       });
 
