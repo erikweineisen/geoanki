@@ -879,12 +879,13 @@
         </div>
 
         <button id="hud-shortterm-warning" type="button"
-          class="hidden items-center justify-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 transition cursor-pointer"
-          aria-label="High short-term memory load">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/75 hover:bg-slate-800/90 border border-slate-700/70 transition cursor-pointer"
+          aria-label="Short-term memory mode">
+          <span id="hud-shortterm-blob" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.55)] shrink-0"></span>
+          <svg id="hud-shortterm-icon" class="hidden w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
           </svg>
-          <span id="hud-shortterm-count" class="mono text-[11px] font-extrabold leading-none">0</span>
+          <span id="hud-shortterm-count" class="hidden mono text-[11px] font-extrabold leading-none">0</span>
         </button>
       </div>
 
@@ -1040,7 +1041,7 @@
             <span>Short-Term Memory Indicator</span>
           </div>
           <p class="text-xs text-slate-300">
-            When more than 10 missed items are active in short-term memory (configurable in Settings → Advanced), an amber warning triangle with your miss count appears in the top menu. Hover over it for details, or click to cycle between <strong class="text-amber-300">Normal</strong>, <strong class="text-sky-300">Safe Wait</strong> (pause new cards until due), and <strong class="text-emerald-300">Safe Free Play</strong> (practice lowest-retention studied cards while waiting for due).
+            When more than 10 missed items are active in short-term memory (configurable in Settings → Advanced), a warning triangle with your miss count appears in the top menu and activates your chosen mode (<strong class="text-amber-300">Normal</strong>, <strong class="text-sky-300">Safe Wait</strong>, or <strong class="text-emerald-300">Safe Free Play</strong>). Once you drop back under the limit, the warning disappears into a compact colored dot showing your remembered mode—and automatically reactivates it if you go over the limit again.
           </p>
         </div>
 
@@ -2386,6 +2387,7 @@
           desiredRetention: 0.90,
           learnAheadMin: 0,
           shortTermWarningLimit: 10,
+          safeReviewMode: "normal",
           dayRolloverHour: 4,
           enableFuzz: true,
           penalizeWrongGuess: true,
@@ -2396,7 +2398,8 @@
           customLearningSteps: "20s, 1m, 3m, 10m",
           customRelearningSteps: "20s, 1m, 3m, 10m",
           selectedDeck: "All",
-          activeMapMode: "world"
+          activeMapMode: "world",
+          settingsUpdatedAt: 0
         },
         stats: {
           totalReviews: 0,
@@ -2454,6 +2457,9 @@
           shortTermWarningLimit: (parsed.settings?.shortTermWarningLimit !== undefined && Number.isFinite(Number(parsed.settings.shortTermWarningLimit)))
             ? clamp(parseInt(parsed.settings.shortTermWarningLimit, 10), 0, 100)
             : baseSettings.shortTermWarningLimit,
+          safeReviewMode: ["normal", "wait", "freeplay"].includes(parsed.settings?.safeReviewMode)
+            ? parsed.settings.safeReviewMode
+            : baseSettings.safeReviewMode,
           dayRolloverHour: clamp(parseInt(parsed.settings?.dayRolloverHour ?? baseSettings.dayRolloverHour, 10) || 0, 0, 6),
           enableFuzz: parsed.settings?.enableFuzz !== undefined ? Boolean(parsed.settings.enableFuzz) : baseSettings.enableFuzz,
           penalizeWrongGuess: parsed.settings?.penalizeWrongGuess !== undefined ? Boolean(parsed.settings.penalizeWrongGuess) : baseSettings.penalizeWrongGuess,
@@ -2464,7 +2470,8 @@
           customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
           customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
           selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : "All",
-          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world"
+          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world",
+          settingsUpdatedAt: Number.isFinite(Number(parsed.settings?.settingsUpdatedAt)) ? Number(parsed.settings.settingsUpdatedAt) : 0
         },
         stats: {
           totalReviews: Math.max(0, Number(parsed.stats?.totalReviews) || 0),
@@ -2535,6 +2542,10 @@
 
     let store = loadStore();
 
+    function markSettingsChanged() {
+      store.settings.settingsUpdatedAt = Date.now();
+    }
+
     function getCard(id) {
       if (!store.cards[id]) {
         store.cards[id] = createNewCard(id);
@@ -2556,8 +2567,20 @@
     const DOUBLE_CLICK_GRACE_MS = 2000;
     const HINT_COOLDOWN_TURNS = 3;
     const HINT_COOLDOWN_MS = 90 * 1000;
-    let studyAheadMode = false;
-    let safeReviewMode = "normal"; // "normal" | "wait" | "freeplay"
+    let studyAheadByMode = { world: false, us: false };
+    let safeReviewMode = store.settings.safeReviewMode || "normal"; // "normal" | "wait" | "freeplay" (remembered over-limit mode)
+
+    function isStudyAheadActive(mode = activeMapMode) {
+      return Boolean(studyAheadByMode[mode === "us" ? "us" : "world"]);
+    }
+
+    function setStudyAheadActive(val, mode = activeMapMode) {
+      studyAheadByMode[mode === "us" ? "us" : "world"] = Boolean(val);
+    }
+
+    function resetAllStudyAhead() {
+      studyAheadByMode = { world: false, us: false };
+    }
     let recentHintedIds = new Map(); // id -> { at: number, turnsLeft: number }
     let undoStack = [];
 
@@ -2830,6 +2853,12 @@
       const merged = sanitizeStoreObject(cloudData);
       const localSan = sanitizeStoreObject(localData);
 
+      const localSettingsTs = localSan.settings.settingsUpdatedAt || 0;
+      const cloudSettingsTs = merged.settings.settingsUpdatedAt || Number(cloudData?.updatedAt) || 0;
+      if (localSettingsTs > cloudSettingsTs) {
+        merged.settings = { ...localSan.settings };
+      }
+
       for (const [id, lCard] of Object.entries(localSan.cards)) {
         const cCard = merged.cards[id];
         if (!cCard) {
@@ -2952,6 +2981,7 @@
 
         currentDeck = store.settings.selectedDeck || "All";
         activeMapMode = store.settings.activeMapMode || "world";
+        safeReviewMode = store.settings.safeReviewMode || "normal";
         document.getElementById("deck-select").value = currentDeck;
         syncSettingsUI();
         updateTabButtonsUI();
@@ -3064,9 +3094,18 @@
         }
       }
       const limit = getShortTermWarningLimit();
-      // Show menu warning triangle when active missed short-term items exceed the configured limit (> 10 by default)
+      // Over-limit state triggers when active missed short-term items exceed the configured limit (> 10 by default)
       const atCap = missedIntraday > limit;
       return { totalIntraday, missedIntraday, limit, atCap };
+    }
+
+    /**
+     * Effective Safe Review mode: only activates the user's chosen mode while over the short-term limit.
+     * Once back under/at the limit, study automatically resumes normal behavior while remembering the mode.
+     */
+    function getEffectiveSafeReviewMode(loadInfo = null) {
+      const info = loadInfo || getIntradayLoadInfo(getActiveStudyEntities(activeMapMode, currentDeck));
+      return info.atCap ? safeReviewMode : "normal";
     }
 
     function isCardDue(card, now = Date.now(), includeLearnAhead = true, forcedDueSet = null) {
@@ -3137,8 +3176,10 @@
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       if (deckList.length === 0) return null;
 
-      const allowNewCards = safeReviewMode === "normal";
-      const allowFreePlay = studyAheadMode || safeReviewMode === "freeplay";
+      const loadInfo = getIntradayLoadInfo(deckList);
+      const effectiveMode = getEffectiveSafeReviewMode(loadInfo);
+      const allowNewCards = effectiveMode === "normal";
+      const allowFreePlay = isStudyAheadActive() || effectiveMode === "freeplay";
       const forcedDueSet = getBelowRetentionDueSet(deckList, now);
       const dueIntraday = [];
       const dueReview = [];
@@ -4466,39 +4507,67 @@
         lowestWrap.classList.remove("flex");
       }
 
-      // Warning triangle + miss count in the menu: shown when missedIntraday > limit OR while a Safe Review mode is active.
-      // Clicking cycles: Normal (amber) -> Safe Wait (sky blue) -> Safe Free Play (emerald green) -> Normal.
+      // Over limit (> limit): show warning triangle + miss count colored by active mode.
+      // Under/at limit (<= limit): hide warning sign & count, keep a compact colored blob showing your remembered mode.
       const loadInfo = getIntradayLoadInfo(deckList);
       const warnBtn = document.getElementById("hud-shortterm-warning");
+      const warnBlobEl = document.getElementById("hud-shortterm-blob");
+      const warnIconEl = document.getElementById("hud-shortterm-icon");
       const warnCountEl = document.getElementById("hud-shortterm-count");
       if (warnBtn) {
-        const showBtn = loadInfo.atCap || safeReviewMode !== "normal";
+        const nounSingular = activeMapMode === "us" ? "state" : "country";
+        const nounPlural = activeMapMode === "us" ? "states" : "countries";
+        const missWord = loadInfo.missedIntraday === 1 ? nounSingular : nounPlural;
+        const modeName = safeReviewMode === "wait"
+          ? "Safe Wait"
+          : safeReviewMode === "freeplay"
+            ? "Safe Free Play"
+            : "Normal";
+
         if (warnCountEl) warnCountEl.textContent = String(loadInfo.missedIntraday);
-        if (showBtn) {
-          const nounSingular = activeMapMode === "us" ? "state" : "country";
-          const nounPlural = activeMapMode === "us" ? "states" : "countries";
-          const missWord = loadInfo.missedIntraday === 1 ? nounSingular : nounPlural;
+
+        if (loadInfo.atCap) {
+          if (warnBlobEl) warnBlobEl.classList.add("hidden");
+          if (warnIconEl) warnIconEl.classList.remove("hidden");
+          if (warnCountEl) warnCountEl.classList.remove("hidden");
+
           const baseBtnCls = "inline-flex items-center justify-center gap-1 px-2 py-1 rounded-xl border transition cursor-pointer";
-          let modeCls, msg;
-          if (safeReviewMode === "wait") {
-            modeCls = "bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/70 text-sky-300";
-            msg = `Safe Review (Wait): New ${nounPlural} paused — waiting for due (${loadInfo.missedIntraday} missed ${missWord} in short-term, limit >${loadInfo.limit}).`;
-          } else if (safeReviewMode === "freeplay") {
-            modeCls = "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/70 text-emerald-300";
-            msg = `Safe Review (Free Play): New ${nounPlural} paused — practicing studied ${nounPlural} while waiting for due (${loadInfo.missedIntraday} missed ${missWord} in short-term, limit >${loadInfo.limit}).`;
-          } else {
-            modeCls = "bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-amber-300";
-            msg = `${loadInfo.missedIntraday} missed ${missWord} in short-term memory (limit >${loadInfo.limit}) — click to toggle Safe Review (Wait / Free Play).`;
-          }
+          const modeCls = safeReviewMode === "wait"
+            ? "bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/70 text-sky-300"
+            : safeReviewMode === "freeplay"
+              ? "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/70 text-emerald-300"
+              : "bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-amber-300";
+          const msg = `${loadInfo.missedIntraday} missed ${missWord} in short-term memory (over limit >${loadInfo.limit}). Active mode: ${modeName}.`;
+
           warnBtn.className = `${baseBtnCls} ${modeCls}`;
           warnBtn.removeAttribute("title");
           warnBtn.setAttribute("aria-label", msg);
           warnBtn.dataset.warningMsg = msg;
-          updateShortTermTooltipContent(loadInfo);
         } else {
-          warnBtn.className = "hidden items-center justify-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 transition cursor-pointer";
-          hideShortTermTooltip();
+          if (warnBlobEl) {
+            const blobCls = safeReviewMode === "wait"
+              ? "w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)] shrink-0"
+              : safeReviewMode === "freeplay"
+                ? "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)] shrink-0"
+                : "w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.55)] shrink-0";
+            warnBlobEl.className = blobCls;
+          }
+          if (warnIconEl) warnIconEl.classList.add("hidden");
+          if (warnCountEl) warnCountEl.classList.add("hidden");
+
+          const ringCls = safeReviewMode === "wait"
+            ? "border-sky-400/45 hover:border-sky-400/75"
+            : safeReviewMode === "freeplay"
+              ? "border-emerald-400/45 hover:border-emerald-400/75"
+              : "border-amber-400/40 hover:border-amber-400/70";
+          const msg = `Short-term memory mode: ${modeName} (${loadInfo.missedIntraday} missed ${missWord}, under limit >${loadInfo.limit}).`;
+
+          warnBtn.className = `inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/75 hover:bg-slate-800/90 border transition cursor-pointer ${ringCls}`;
+          warnBtn.removeAttribute("title");
+          warnBtn.setAttribute("aria-label", msg);
+          warnBtn.dataset.warningMsg = msg;
         }
+        updateShortTermTooltipContent(loadInfo);
       }
     }
 
@@ -4526,11 +4595,19 @@
       }[safeReviewMode] || { text: "Normal", cls: "bg-amber-500/15 text-amber-300 border-amber-400/40" };
 
       if (badge) {
-        badge.textContent = badgeCfg.text;
+        badge.textContent = (!info.atCap && safeReviewMode !== "normal")
+          ? `${badgeCfg.text} · Ready`
+          : badgeCfg.text;
         badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badgeCfg.cls}`;
       }
       if (summary) {
-        summary.textContent = `You have ${info.missedIntraday} missed ${missWord} currently in short-term memory (warning shows above ${info.limit}).`;
+        if (info.atCap) {
+          summary.textContent = `You have ${info.missedIntraday} missed ${missWord} in short-term memory (over limit >${info.limit}). ${badgeCfg.text} is active.`;
+        } else if (safeReviewMode !== "normal") {
+          summary.textContent = `You have ${info.missedIntraday} missed ${missWord} in short-term memory (under limit >${info.limit}). ${badgeCfg.text} will reactivate automatically above ${info.limit}.`;
+        } else {
+          summary.textContent = `You have ${info.missedIntraday} missed ${missWord} in short-term memory (warning shows above ${info.limit}).`;
+        }
       }
       if (limitNote) {
         limitNote.textContent = `Limit: >${info.limit}`;
@@ -4596,7 +4673,9 @@
       const now = Date.now();
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
-      const allowNewCards = safeReviewMode === "normal";
+      const loadInfo = getIntradayLoadInfo(deckList);
+      const effectiveMode = getEffectiveSafeReviewMode(loadInfo);
+      const allowNewCards = effectiveMode === "normal";
 
       if (counts.dueCount > 0 || (allowNewCards && counts.newCount > 0)) {
         hideCaughtUpView();
@@ -4611,7 +4690,7 @@
       const resumeNormalBtn = document.getElementById("btn-resume-normal");
       const noun = activeMapMode === "us" ? "state" : "country";
       const nounPlural = activeMapMode === "us" ? "states" : "countries";
-      const isSafeWait = safeReviewMode === "wait" && counts.newCount > 0;
+      const isSafeWait = effectiveMode === "wait" && counts.newCount > 0;
 
       // Show Known Countries + Lowest Retention summary
       if (deckList.length > 0) {
@@ -4724,8 +4803,11 @@
       const modeChanged = tab !== activeMapMode;
       activeTab = tab;
       activeMapMode = tab;
-      store.settings.activeMapMode = tab;
-      saveStore({ skipCloudSync: true });
+      if (modeChanged) {
+        store.settings.activeMapMode = tab;
+        markSettingsChanged();
+        saveStore({ skipCloudSync: true });
+      }
 
       studyView.classList.remove("hidden");
       statsView.classList.add("hidden");
@@ -4733,17 +4815,17 @@
 
       if (modeChanged || renderedMapMode !== tab) {
         clearAllFades();
+        hideCaughtUpView();
         failedTargetId = null;
         pendingFailedIntervalLabel = null;
         lastWrongClickedId = null;
         lastAnsweredId = null;
         lastCorrectClickedId = null;
         lastCorrectClickedAt = 0;
-        studyAheadMode = false;
-        safeReviewMode = "normal";
         recentHintedIds.clear();
         hideStatusPill();
         hideReviewPopup();
+        updateStudyHUD();
         await loadMapMode(tab);
       } else if (prevTab === "stats") {
         // Returning from Stats back to World / US States -> recalculate which card should be active now
@@ -5566,8 +5648,8 @@
           activeMapMode = store.settings.activeMapMode;
           document.getElementById("deck-select").value = currentDeck;
           undoStack = [];
-          studyAheadMode = false;
-          safeReviewMode = "normal";
+          resetAllStudyAhead();
+          safeReviewMode = store.settings.safeReviewMode || "normal";
           recentHintedIds.clear();
             syncSettingsUI();
           updateTabButtonsUI();
@@ -5586,6 +5668,7 @@
     function resetAllProgress() {
       clearAllFades();
       const keepShortTermLimit = getShortTermWarningLimit();
+      const keepSafeReviewMode = store.settings.safeReviewMode || "normal";
       const keepPenalizeWrong = store.settings.penalizeWrongGuess;
       const keepZoomOnWrong = store.settings.zoomOnWrong;
       const keepColorblind = store.settings.colorblindMode;
@@ -5597,6 +5680,7 @@
       const keepMode = activeMapMode;
       store = createDefaultStore();
       store.settings.shortTermWarningLimit = keepShortTermLimit;
+      store.settings.safeReviewMode = keepSafeReviewMode;
       store.settings.penalizeWrongGuess = keepPenalizeWrong;
       store.settings.zoomOnWrong = keepZoomOnWrong;
       store.settings.colorblindMode = keepColorblind;
@@ -5615,8 +5699,8 @@
       lastAnsweredId = null;
       lastCorrectClickedId = null;
       lastCorrectClickedAt = 0;
-      studyAheadMode = false;
-      safeReviewMode = "normal";
+      resetAllStudyAhead();
+      safeReviewMode = keepSafeReviewMode;
       recentHintedIds.clear();
 
       document.getElementById("reset-confirm-box").classList.add("hidden");
@@ -5638,6 +5722,7 @@
         clearAllFades();
         currentDeck = deckSelect.value;
         store.settings.selectedDeck = currentDeck;
+        markSettingsChanged();
         saveStore({ skipCloudSync: true });
 
         failedTargetId = null;
@@ -5645,8 +5730,7 @@
         lastWrongClickedId = null;
         lastCorrectClickedId = null;
         lastCorrectClickedAt = 0;
-        studyAheadMode = false;
-        safeReviewMode = "normal";
+        setStudyAheadActive(false, "world");
         recentHintedIds.clear();
         hideStatusPill();
         hideReviewPopup();
@@ -5678,20 +5762,24 @@
         enterFailedState(null, null, true);
       });
 
-      // Study Ahead / Free Play & 3-Mode Clickable Warning Triangle
+      // Study Ahead / Free Play & 3-Mode Clickable Warning Triangle / Colored Mode Blob
       document.getElementById("btn-study-ahead").addEventListener("click", () => {
-        if (safeReviewMode === "wait") {
+        if (getEffectiveSafeReviewMode() === "wait") {
           safeReviewMode = "freeplay";
-          showToast("Safe Review: Free Play — practicing studied cards while waiting");
+          store.settings.safeReviewMode = safeReviewMode;
+          markSettingsChanged();
+          saveStore();
         } else {
-          studyAheadMode = true;
+          setStudyAheadActive(true);
         }
         startNextCard();
       });
 
       document.getElementById("btn-resume-normal").addEventListener("click", () => {
         safeReviewMode = "normal";
-        showToast("Normal Mode — new cards enabled");
+        store.settings.safeReviewMode = safeReviewMode;
+        markSettingsChanged();
+        saveStore();
         recalculateCurrentCard();
       });
 
@@ -5703,22 +5791,21 @@
       shortTermWarnBtn.addEventListener("click", () => {
         const cycle = { normal: "wait", wait: "freeplay", freeplay: "normal" };
         safeReviewMode = cycle[safeReviewMode] || "normal";
-        if (safeReviewMode !== "normal") {
-          studyAheadMode = false;
+        store.settings.safeReviewMode = safeReviewMode;
+        markSettingsChanged();
+        saveStore();
+
+        const loadInfo = getIntradayLoadInfo(getActiveStudyEntities(activeMapMode, currentDeck));
+        if (loadInfo.atCap && safeReviewMode !== "normal") {
+          setStudyAheadActive(false);
         }
-        const labels = {
-          normal: "Normal Mode — new cards enabled",
-          wait: "Safe Review (Wait) — new cards paused until due",
-          freeplay: "Safe Review (Free Play) — practicing studied cards while waiting"
-        };
-        showToast(labels[safeReviewMode]);
-        if (activeTab === "stats") {
+        if (activeTab === "stats" || !loadInfo.atCap) {
           updateStudyHUD();
         } else {
           recalculateCurrentCard();
         }
         if (shortTermTooltipHovered) {
-          updateShortTermTooltipContent();
+          updateShortTermTooltipContent(loadInfo);
         }
       });
 
@@ -6045,8 +6132,13 @@
           const val = Number.isFinite(parsed) ? clamp(parsed, 0, 100) : DEFAULT_SHORT_TERM_WARNING_LIMIT;
           store.settings.shortTermWarningLimit = val;
           shortTermLimitInput.value = val;
+          markSettingsChanged();
           saveStore();
-          updateStudyHUD();
+          if (activeTab === "stats") {
+            updateStudyHUD();
+          } else {
+            recalculateCurrentCard();
+          }
         };
         shortTermLimitInput.addEventListener("change", applyLimit);
       }
