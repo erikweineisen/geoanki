@@ -593,22 +593,139 @@
   <!-- DEDICATED STATS TAB VIEW -->
   <section id="stats-view" class="hidden fixed inset-0 z-20 pt-[4.9rem] pb-6 px-3 sm:px-6 overflow-y-auto bg-ocean/95">
     <div class="max-w-6xl mx-auto space-y-5">
-      <!-- Scope Toggle + Show Map Checkbox -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- In-Tab Stats Navigation: Overview | World (+ Deck) | States (+ Country) -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
         <h2 class="text-lg font-extrabold text-white tracking-tight">FSRS Schedule &amp; Mastery</h2>
         <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/70 cursor-pointer transition select-none text-xs font-semibold text-slate-200">
+          <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
+            <button id="stats-scope-overview" type="button" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Overview</button>
+            <button id="stats-scope-world" type="button" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World</button>
+            <button id="stats-scope-states" type="button" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">States</button>
+          </div>
+
+          <!-- In-Stats World Deck Selector -->
+          <select id="stats-world-deck-select" aria-label="Stats World Deck"
+            class="bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs font-semibold rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
+            <option value="All">All World (195)</option>
+            <option value="Nordics">Nordics (5)</option>
+            <option value="Middle East">Middle East (17)</option>
+            <option value="Europe">Europe</option>
+            <option value="Asia">Asia</option>
+            <option value="Africa">Africa</option>
+            <option value="North America">North America</option>
+            <option value="South America">South America</option>
+            <option value="Oceania">Oceania</option>
+          </select>
+
+          <!-- In-Stats States Country Selector -->
+          <select id="stats-states-country-select" aria-label="Stats States Country"
+            class="hidden bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs font-semibold rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
+            <option value="us">USA (50)</option>
+            <option value="ca">Canada (13)</option>
+            <option value="de">Germany (16)</option>
+            <option value="se">Sweden (21)</option>
+          </select>
+
+          <label id="stats-show-map-wrap" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/70 cursor-pointer transition select-none text-xs font-semibold text-slate-200">
             <input id="stats-show-map-toggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer" />
             <span>Show Map</span>
           </label>
-          <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
-            <button id="stats-scope-deck" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World Deck</button>
-            <button id="stats-scope-all" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">All World</button>
-            <button id="stats-scope-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
-          </div>
         </div>
       </div>
 
+      <!-- OVERVIEW STATS PAGE (All World + All States Countries) -->
+      <div id="stats-overview-section" class="hidden space-y-5">
+        <!-- Global KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+          <div class="glass rounded-2xl p-3.5" title="Total expected remembered items (ΣR) across World + all States decks">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-indigo-300">Total Known</div>
+            <div id="ov-kpi-known" class="mono text-xl sm:text-2xl font-extrabold text-white mt-0.5">0.00 / 295</div>
+            <div id="ov-kpi-known-pct" class="mono text-[11px] text-slate-400 mt-0.5">0.0% overall</div>
+          </div>
+          <div class="glass rounded-2xl p-3.5">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-sky-400">Studied</div>
+            <div id="ov-kpi-studied" class="mono text-2xl font-extrabold text-sky-400 mt-0.5">0</div>
+            <div id="ov-kpi-new-left" class="mono text-[11px] text-slate-400 mt-0.5">295 unseen</div>
+          </div>
+          <div class="glass rounded-2xl p-3.5">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-400">Due Now</div>
+            <div id="ov-kpi-due" class="mono text-2xl font-extrabold text-amber-400 mt-0.5">0</div>
+            <div id="ov-kpi-due-sub" class="text-[11px] text-slate-400 mt-0.5">Across all decks</div>
+          </div>
+          <div class="glass rounded-2xl p-3.5">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-purple-300">Mature (&gt;21d)</div>
+            <div id="ov-kpi-mature" class="mono text-2xl font-extrabold text-purple-300 mt-0.5">0</div>
+            <div id="ov-kpi-mature-sub" class="mono text-[11px] text-slate-400 mt-0.5">0% of studied</div>
+          </div>
+          <div class="glass rounded-2xl p-3.5">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-300">Lifetime Reviews</div>
+            <div id="ov-kpi-reviews" class="mono text-2xl font-extrabold text-slate-100 mt-0.5">0</div>
+            <div id="ov-kpi-accuracy" class="mono text-[11px] text-slate-400 mt-0.5">Accuracy: —</div>
+          </div>
+        </div>
+
+        <!-- Activity (Last 7 Days) + Forecast & Weakest Items -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- 7-Day Study Activity -->
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">7-Day Study Activity</h3>
+                <p id="ov-activity-sub" class="text-[11px] text-slate-400">Reviews per Anki day (correct vs. missed)</p>
+              </div>
+              <div id="ov-streak-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mono">0d streak</div>
+            </div>
+            <div id="ov-activity-chart" class="grid grid-cols-7 gap-2 items-end h-32 pt-2"></div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-700/50">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>Correct</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-rose-400"></span>Missed</span>
+              </div>
+              <span id="ov-activity-total" class="mono text-slate-300 font-semibold">0 reviews (7d)</span>
+            </div>
+          </div>
+
+          <!-- Upcoming Forecast + Needs Attention -->
+          <div class="glass rounded-2xl p-4 space-y-3.5">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="text-sm font-extrabold text-white">Upcoming Reviews</h3>
+                <span class="text-[11px] text-slate-400">All decks combined</span>
+              </div>
+              <div id="ov-forecast-grid" class="grid grid-cols-5 gap-1.5 text-center"></div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-700/60">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Lowest Retention Right Now</h3>
+                <span class="text-[11px] text-slate-500">Top 5 studied</span>
+              </div>
+              <div id="ov-weakest-list" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- World Regions Breakdown -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white tracking-tight">World Decks</h3>
+            <span class="text-[11px] text-slate-400">Click any deck to inspect detailed stats</span>
+          </div>
+          <div id="ov-world-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- States & Subdivisions Breakdown -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white tracking-tight">States &amp; Subdivisions</h3>
+            <span class="text-[11px] text-slate-400">USA · Canada · Germany · Sweden</span>
+          </div>
+          <div id="ov-states-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- DETAILED STATS SECTION (World or States) -->
+      <div id="stats-detail-section" class="space-y-5">
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
         <div class="glass rounded-2xl p-3.5" title="Expected number of remembered items (ΣR across all studied cards)">
           <div id="kpi-known-label" class="text-[11px] uppercase tracking-wider font-semibold text-indigo-300">Known Countries</div>
@@ -766,6 +883,7 @@
           No countries match your current filter.
         </div>
       </div>
+      </div>
     </div>
   </section>
 
@@ -837,14 +955,14 @@
           </span>
         </button>
 
-        <!-- Tab Switcher: World | US States | Stats -->
+        <!-- Tab Switcher: World | States | Stats -->
         <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-700/70 text-xs font-bold">
           <button id="tab-world" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer">World</button>
-          <button id="tab-us" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">US States</button>
+          <button id="tab-states" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">States</button>
           <button id="tab-stats" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Stats</button>
         </div>
         <!-- Deck Dropdown (World Regions) -->
-        <select id="deck-select" aria-label="Select Deck"
+        <select id="deck-select" aria-label="Select World Deck"
           class="bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
           <option value="All">World (All)</option>
           <option value="Nordics">Nordics (5)</option>
@@ -855,6 +973,14 @@
           <option value="North America">North America</option>
           <option value="South America">South America</option>
           <option value="Oceania">Oceania</option>
+        </select>
+        <!-- States Country Dropdown (USA, Canada, Germany, Sweden) -->
+        <select id="states-country-select" aria-label="Select States Country"
+          class="hidden bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-sky-400/60 cursor-pointer transition">
+          <option value="us">USA (50)</option>
+          <option value="ca">Canada (13)</option>
+          <option value="de">Germany (16)</option>
+          <option value="se">Sweden (21)</option>
         </select>
       </div>
 
@@ -879,9 +1005,11 @@
         </div>
 
         <button id="hud-shortterm-warning" type="button"
-          class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/75 hover:bg-slate-800/90 border border-slate-700/70 transition cursor-pointer"
+          class="inline-flex items-center justify-center w-5 h-5 rounded-md hover:bg-slate-800/55 text-amber-300/45 hover:text-amber-200 transition cursor-pointer"
           aria-label="Short-term memory mode">
-          <span id="hud-shortterm-blob" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.55)] shrink-0"></span>
+          <svg id="hud-shortterm-glyph" class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="4.2" />
+          </svg>
           <svg id="hud-shortterm-icon" class="hidden w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
           </svg>
@@ -1019,7 +1147,7 @@
             <span>Interactive Infinite Map</span>
           </div>
           <p class="text-xs text-slate-300">
-            Click the prompted country or US state on the map. Scroll seamlessly east–west around the globe, pinch or scroll to zoom, and tap glowing blue circles for microstates and small island nations.
+            Click the prompted country or state/province/county (USA, Canada, Germany, Sweden) on the map. Scroll seamlessly east–west around the globe, pinch or scroll to zoom, and tap glowing blue circles for small states and island nations.
           </p>
         </div>
 
@@ -1041,7 +1169,7 @@
             <span>Short-Term Memory Indicator</span>
           </div>
           <p class="text-xs text-slate-300">
-            When more than 10 missed items are active in short-term memory (configurable in Settings → Advanced), a warning triangle with your miss count appears in the top menu and activates your chosen mode (<strong class="text-amber-300">Normal</strong>, <strong class="text-sky-300">Safe Wait</strong>, or <strong class="text-emerald-300">Safe Free Play</strong>). Once you drop back under the limit, the warning disappears into a compact colored dot showing your remembered mode—and automatically reactivates it if you go over the limit again.
+            When more than 10 missed items are active in short-term memory (configurable in Settings → Advanced), a warning triangle with your miss count appears in the top menu and activates your chosen mode (<strong class="text-amber-300">Normal</strong>, <strong class="text-sky-300">Safe Wait</strong>, or <strong class="text-emerald-300">Safe Free Play</strong>). Once you drop back under the limit, the warning disappears into a subtle mode icon (○ Normal, || Safe Wait, ▷ Safe Free Play) showing your remembered mode—and automatically reactivates it if you go over the limit again.
           </p>
         </div>
 
@@ -1364,7 +1492,7 @@
 
       <!-- Attribution Footer -->
       <div class="pt-4 text-center text-[11px] text-slate-500 leading-relaxed">
-        Cartography: Natural Earth (world-atlas) &amp; US Census (us-atlas) · Algorithm: Anki FSRS-4.5/5
+        Cartography: Natural Earth, US Census, OpenStreetMap &amp; SCB · Algorithm: Anki FSRS-4.5/5
       </div>
     </div>
   </div>
@@ -1643,9 +1771,150 @@
       { id: "US-56", name: "Wyoming", region: "United States", lat: 42.76, lon: -107.30, isSmall: false }
     ];
 
+    // Canada: 10 Provinces & 3 Territories
+    const CA_PROVINCES = [
+      { id: "CA-AB", name: "Alberta", region: "Canada", lat: 53.93, lon: -116.58, isSmall: false, aliases: ["ab"] },
+      { id: "CA-BC", name: "British Columbia", region: "Canada", lat: 53.73, lon: -127.65, isSmall: false, aliases: ["bc", "colombie britannique"] },
+      { id: "CA-MB", name: "Manitoba", region: "Canada", lat: 53.76, lon: -98.81, isSmall: false, aliases: ["mb"] },
+      { id: "CA-NB", name: "New Brunswick", region: "Canada", lat: 46.56, lon: -66.46, isSmall: false, aliases: ["nb", "nouveau brunswick"] },
+      { id: "CA-NL", name: "Newfoundland and Labrador", region: "Canada", lat: 53.14, lon: -57.66, isSmall: false, aliases: ["nl", "newfoundland", "newfoundland & labrador", "terre neuve et labrador"] },
+      { id: "CA-NT", name: "Northwest Territories", region: "Canada", lat: 64.83, lon: -124.85, isSmall: false, aliases: ["nt", "northwest territory", "territoires du nord ouest"] },
+      { id: "CA-NS", name: "Nova Scotia", region: "Canada", lat: 44.68, lon: -63.74, isSmall: false, aliases: ["ns", "nouvelle ecosse"] },
+      { id: "CA-NU", name: "Nunavut", region: "Canada", lat: 70.30, lon: -83.11, isSmall: false, aliases: ["nu"] },
+      { id: "CA-ON", name: "Ontario", region: "Canada", lat: 51.25, lon: -85.32, isSmall: false, aliases: ["on"] },
+      { id: "CA-PE", name: "Prince Edward Island", region: "Canada", lat: 46.51, lon: -63.42, isSmall: true, aliases: ["pe", "pei", "ile du prince edouard"] },
+      { id: "CA-QC", name: "Quebec", region: "Canada", lat: 52.94, lon: -73.55, isSmall: false, aliases: ["qc", "quebec"] },
+      { id: "CA-SK", name: "Saskatchewan", region: "Canada", lat: 52.94, lon: -106.45, isSmall: false, aliases: ["sk"] },
+      { id: "CA-YT", name: "Yukon", region: "Canada", lat: 64.28, lon: -135.00, isSmall: false, aliases: ["yt", "yukon territory"] }
+    ];
+
+    // Germany: 16 Federal States (Bundesländer)
+    const DE_STATES = [
+      { id: "DE-BW", name: "Baden-Württemberg", region: "Germany", lat: 48.66, lon: 9.35, isSmall: false, aliases: ["bw", "baden wuerttemberg", "baden wurttemberg"] },
+      { id: "DE-BY", name: "Bavaria", region: "Germany", lat: 48.79, lon: 11.50, isSmall: false, aliases: ["by", "bayern", "freistaat bayern"] },
+      { id: "DE-BE", name: "Berlin", region: "Germany", lat: 52.52, lon: 13.40, isSmall: true, aliases: ["be", "land berlin"] },
+      { id: "DE-BB", name: "Brandenburg", region: "Germany", lat: 52.41, lon: 12.53, isSmall: false, aliases: ["bb"] },
+      { id: "DE-HB", name: "Bremen", region: "Germany", lat: 53.08, lon: 8.80, isSmall: true, aliases: ["hb", "freie hansestadt bremen"] },
+      { id: "DE-HH", name: "Hamburg", region: "Germany", lat: 53.55, lon: 9.99, isSmall: true, aliases: ["hh", "freie und hansestadt hamburg"] },
+      { id: "DE-HE", name: "Hesse", region: "Germany", lat: 50.65, lon: 9.16, isSmall: false, aliases: ["he", "hessen"] },
+      { id: "DE-NI", name: "Lower Saxony", region: "Germany", lat: 52.64, lon: 9.85, isSmall: false, aliases: ["ni", "niedersachsen"] },
+      { id: "DE-MV", name: "Mecklenburg-Western Pomerania", region: "Germany", lat: 53.61, lon: 12.43, isSmall: false, aliases: ["mv", "mecklenburg vorpommern", "mecklenburg pomerania"] },
+      { id: "DE-NW", name: "North Rhine-Westphalia", region: "Germany", lat: 51.43, lon: 7.66, isSmall: false, aliases: ["nw", "nrw", "nordrhein westfalen", "north rhine westphalia"] },
+      { id: "DE-RP", name: "Rhineland-Palatinate", region: "Germany", lat: 50.12, lon: 7.31, isSmall: false, aliases: ["rp", "rheinland pfalz", "rhineland palatinate"] },
+      { id: "DE-SL", name: "Saarland", region: "Germany", lat: 49.40, lon: 7.03, isSmall: true, aliases: ["sl"] },
+      { id: "DE-SN", name: "Saxony", region: "Germany", lat: 51.10, lon: 13.20, isSmall: false, aliases: ["sn", "sachsen", "freistaat sachsen"] },
+      { id: "DE-ST", name: "Saxony-Anhalt", region: "Germany", lat: 51.95, lon: 11.69, isSmall: false, aliases: ["st", "sachsen anhalt", "saxony anhalt"] },
+      { id: "DE-SH", name: "Schleswig-Holstein", region: "Germany", lat: 54.22, lon: 9.70, isSmall: false, aliases: ["sh", "schleswig holstein"] },
+      { id: "DE-TH", name: "Thuringia", region: "Germany", lat: 50.98, lon: 11.03, isSmall: false, aliases: ["th", "thuringen", "thueringen", "freistaat thuringen"] }
+    ];
+
+    // Sweden: 21 Counties (Län)
+    const SE_COUNTIES = [
+      { id: "SE-K",  name: "Blekinge", region: "Sweden", lat: 56.28, lon: 15.25, isSmall: true,  aliases: ["10", "blekinge lan", "blekinge county"] },
+      { id: "SE-W",  name: "Dalarna", region: "Sweden", lat: 61.09, lon: 14.67, isSmall: false, aliases: ["20", "dalarnas", "dalarnas lan", "dalarna lan", "kopparberg", "kopparbergs"] },
+      { id: "SE-X",  name: "Gävleborg", region: "Sweden", lat: 61.30, lon: 16.15, isSmall: false, aliases: ["21", "gavleborgs", "gavleborgs lan", "gavleborg lan"] },
+      { id: "SE-I",  name: "Gotland", region: "Sweden", lat: 57.47, lon: 18.49, isSmall: true,  aliases: ["09", "9", "gotlands", "gotlands lan", "gotland lan"] },
+      { id: "SE-N",  name: "Halland", region: "Sweden", lat: 56.90, lon: 12.86, isSmall: false, aliases: ["13", "hallands", "hallands lan", "halland lan"] },
+      { id: "SE-Z",  name: "Jämtland", region: "Sweden", lat: 63.17, lon: 14.96, isSmall: false, aliases: ["23", "jamtlands", "jamtlands lan", "jamtland lan"] },
+      { id: "SE-F",  name: "Jönköping", region: "Sweden", lat: 57.52, lon: 14.37, isSmall: false, aliases: ["06", "6", "jonkopings", "jonkopings lan", "jonkoping lan"] },
+      { id: "SE-H",  name: "Kalmar", region: "Sweden", lat: 57.24, lon: 16.05, isSmall: false, aliases: ["08", "8", "kalmars", "kalmar lan"] },
+      { id: "SE-G",  name: "Kronoberg", region: "Sweden", lat: 56.79, lon: 14.54, isSmall: false, aliases: ["07", "7", "kronobergs", "kronobergs lan", "kronoberg lan"] },
+      { id: "SE-BD", name: "Norrbotten", region: "Sweden", lat: 66.83, lon: 20.40, isSmall: false, aliases: ["25", "norrbottens", "norrbottens lan", "norrbotten lan"] },
+      { id: "SE-T",  name: "Örebro", region: "Sweden", lat: 59.54, lon: 15.01, isSmall: false, aliases: ["18", "orebro lan", "orebros"] },
+      { id: "SE-E",  name: "Östergötland", region: "Sweden", lat: 58.35, lon: 15.52, isSmall: false, aliases: ["05", "5", "ostergotlands", "ostergotlands lan", "ostergotland lan"] },
+      { id: "SE-M",  name: "Skåne", region: "Sweden", lat: 55.99, lon: 13.60, isSmall: false, aliases: ["12", "skane", "skane lan", "skanes", "scania"] },
+      { id: "SE-D",  name: "Södermanland", region: "Sweden", lat: 59.03, lon: 16.75, isSmall: false, aliases: ["04", "4", "sodermanlands", "sodermanlands lan", "sodermanland lan", "sormland"] },
+      { id: "SE-AB", name: "Stockholm", region: "Sweden", lat: 59.41, lon: 18.12, isSmall: true,  aliases: ["01", "1", "stockholms", "stockholms lan", "stockholm lan"] },
+      { id: "SE-C",  name: "Uppsala", region: "Sweden", lat: 60.01, lon: 17.64, isSmall: false, aliases: ["03", "3", "uppsala lan"] },
+      { id: "SE-S",  name: "Värmland", region: "Sweden", lat: 59.73, lon: 13.24, isSmall: false, aliases: ["17", "varmlands", "varmlands lan", "varmland lan"] },
+      { id: "SE-AC", name: "Västerbotten", region: "Sweden", lat: 64.94, lon: 17.75, isSmall: false, aliases: ["24", "vasterbottens", "vasterbottens lan", "vasterbotten lan"] },
+      { id: "SE-Y",  name: "Västernorrland", region: "Sweden", lat: 63.00, lon: 17.60, isSmall: false, aliases: ["22", "vasternorrlands", "vasternorrlands lan", "vasternorrland lan"] },
+      { id: "SE-U",  name: "Västmanland", region: "Sweden", lat: 59.67, lon: 16.22, isSmall: false, aliases: ["19", "vastmanlands", "vastmanlands lan", "vastmanland lan"] },
+      { id: "SE-O",  name: "Västra Götaland", region: "Sweden", lat: 58.25, lon: 12.75, isSmall: false, aliases: ["14", "vastra gotalands", "vastra gotalands lan", "vastra gotaland lan"] }
+    ];
+
+    const STATE_COUNTRY_ORDER = ["us", "ca", "de", "se"];
+    const STATE_COUNTRY_CONFIG = {
+      us: {
+        key: "us",
+        name: "USA",
+        fullName: "USA States",
+        dropdownLabel: "USA (50)",
+        nounSingular: "state",
+        nounPlural: "states",
+        knownLabel: "Known States",
+        colLabel: "State",
+        entities: US_STATES,
+        byId: new Map(US_STATES.map(s => [s.id, s])),
+        format: "topojson-us",
+        urls: [
+          "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json",
+          "https://unpkg.com/us-atlas@3/states-10m.json"
+        ]
+      },
+      ca: {
+        key: "ca",
+        name: "Canada",
+        fullName: "Canada Provinces & Territories",
+        dropdownLabel: "Canada (13)",
+        nounSingular: "province",
+        nounPlural: "provinces",
+        knownLabel: "Known Provinces",
+        colLabel: "Province / Territory",
+        entities: CA_PROVINCES,
+        byId: new Map(CA_PROVINCES.map(s => [s.id, s])),
+        format: "geojson",
+        urls: [
+          "https://cdn.jsdelivr.net/gh/codeforgermany/click_that_hood@main/public/data/canada.geojson",
+          "https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/canada.geojson",
+          "https://cdn.jsdelivr.net/gh/codeforamerica/click_that_hood@master/public/data/canada.geojson"
+        ]
+      },
+      de: {
+        key: "de",
+        name: "Germany",
+        fullName: "Germany States (Bundesländer)",
+        dropdownLabel: "Germany (16)",
+        nounSingular: "state",
+        nounPlural: "states",
+        knownLabel: "Known States",
+        colLabel: "State",
+        entities: DE_STATES,
+        byId: new Map(DE_STATES.map(s => [s.id, s])),
+        format: "geojson",
+        urls: [
+          "https://cdn.jsdelivr.net/gh/isellsoap/deutschlandGeoJSON@main/2_bundeslaender/3_mittel.geo.json",
+          "https://raw.githubusercontent.com/isellsoap/deutschlandGeoJSON/main/2_bundeslaender/3_mittel.geo.json",
+          "https://cdn.jsdelivr.net/gh/isellsoap/deutschlandGeoJSON@main/2_bundeslaender/4_niedrig.geo.json",
+          "https://cdn.jsdelivr.net/gh/codeforgermany/click_that_hood@main/public/data/germany.geojson"
+        ]
+      },
+      se: {
+        key: "se",
+        name: "Sweden",
+        fullName: "Sweden Counties (Län)",
+        dropdownLabel: "Sweden (21)",
+        nounSingular: "county",
+        nounPlural: "counties",
+        knownLabel: "Known Counties",
+        colLabel: "County",
+        entities: SE_COUNTIES,
+        byId: new Map(SE_COUNTIES.map(s => [s.id, s])),
+        format: "geojson",
+        urls: [
+          "https://cdn.jsdelivr.net/gh/okfse/sweden-geojson@master/swedish_regions.geojson",
+          "https://raw.githubusercontent.com/okfse/sweden-geojson/master/swedish_regions.geojson",
+          "https://cdn.jsdelivr.net/gh/codeforgermany/click_that_hood@main/public/data/sweden-counties.geojson",
+          "https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/sweden-counties.geojson"
+        ]
+      }
+    };
+
+    const ALL_STATE_ENTITIES = STATE_COUNTRY_ORDER.flatMap(k => STATE_COUNTRY_CONFIG[k].entities);
     const COUNTRY_BY_ID = new Map(COUNTRIES.map(c => [c.id, c]));
-    const US_STATE_BY_ID = new Map(US_STATES.map(s => [s.id, s]));
-    const ENTITY_BY_ID = new Map([...COUNTRIES, ...US_STATES].map(e => [e.id, e]));
+    const US_STATE_BY_ID = STATE_COUNTRY_CONFIG.us.byId;
+    const ALL_STATE_BY_ID = new Map(ALL_STATE_ENTITIES.map(s => [s.id, s]));
+    const ENTITY_BY_ID = new Map([...COUNTRIES, ...ALL_STATE_ENTITIES].map(e => [e.id, e]));
 
     const REGION_VIEWS = {
       "All":           { lon: 10,   lat: 15,  k: 1.0 },
@@ -1692,13 +1961,35 @@
       return COUNTRIES.filter(c => isInDeck(c, deck));
     }
 
-    function getActiveStudyEntities(mode = activeMapMode, deck = currentDeck) {
-      return mode === "us" ? US_STATES : getDeckCountries(deck);
+    function getStateCountryCfg(countryKey = currentStateCountry) {
+      return STATE_COUNTRY_CONFIG[countryKey] || STATE_COUNTRY_CONFIG.us;
     }
 
-    function isInActiveDeck(entity, mode = activeMapMode, deck = currentDeck) {
+    function getActiveEntityNouns(mode = activeMapMode, stateCountry = currentStateCountry) {
+      if (mode === "states") {
+        const cfg = getStateCountryCfg(stateCountry);
+        return {
+          singular: cfg.nounSingular,
+          plural: cfg.nounPlural,
+          knownLabel: cfg.knownLabel,
+          colLabel: cfg.colLabel
+        };
+      }
+      return {
+        singular: "country",
+        plural: "countries",
+        knownLabel: "Known Countries",
+        colLabel: "Country"
+      };
+    }
+
+    function getActiveStudyEntities(mode = activeMapMode, deck = currentDeck, stateCountry = currentStateCountry) {
+      return mode === "states" ? getStateCountryCfg(stateCountry).entities : getDeckCountries(deck);
+    }
+
+    function isInActiveDeck(entity, mode = activeMapMode, deck = currentDeck, stateCountry = currentStateCountry) {
       if (!entity) return false;
-      if (mode === "us") return US_STATE_BY_ID.has(entity.id);
+      if (mode === "states") return getStateCountryCfg(stateCountry).byId.has(entity.id);
       return isInDeck(entity, deck);
     }
 
@@ -2398,6 +2689,7 @@
           customLearningSteps: "20s, 1m, 3m, 10m",
           customRelearningSteps: "20s, 1m, 3m, 10m",
           selectedDeck: "All",
+          selectedStateCountry: "us",
           activeMapMode: "world",
           settingsUpdatedAt: 0
         },
@@ -2470,7 +2762,8 @@
           customLearningSteps: typeof parsed.settings?.customLearningSteps === "string" ? parsed.settings.customLearningSteps : baseSettings.customLearningSteps,
           customRelearningSteps: typeof parsed.settings?.customRelearningSteps === "string" ? parsed.settings.customRelearningSteps : baseSettings.customRelearningSteps,
           selectedDeck: REGION_VIEWS[parsed.settings?.selectedDeck] ? parsed.settings.selectedDeck : "All",
-          activeMapMode: parsed.settings?.activeMapMode === "us" ? "us" : "world",
+          selectedStateCountry: STATE_COUNTRY_CONFIG[parsed.settings?.selectedStateCountry] ? parsed.settings.selectedStateCountry : "us",
+          activeMapMode: (parsed.settings?.activeMapMode === "states" || parsed.settings?.activeMapMode === "us") ? "states" : "world",
           settingsUpdatedAt: Number.isFinite(Number(parsed.settings?.settingsUpdatedAt)) ? Number(parsed.settings.settingsUpdatedAt) : 0
         },
         stats: {
@@ -2554,9 +2847,10 @@
     }
 
     // Active UI & Study Session State
-    let activeMapMode = store.settings.activeMapMode || "world"; // "world" | "us"
-    let activeTab = activeMapMode;                               // "world" | "us" | "stats"
+    let activeMapMode = store.settings.activeMapMode === "states" ? "states" : "world"; // "world" | "states"
+    let activeTab = activeMapMode;                               // "world" | "states" | "stats"
     let currentDeck = store.settings.selectedDeck || "All";
+    let currentStateCountry = STATE_COUNTRY_CONFIG[store.settings.selectedStateCountry] ? store.settings.selectedStateCountry : "us";
     let currentCardId = null;
     let failedTargetId = null;
     let pendingFailedIntervalLabel = null;
@@ -2567,19 +2861,23 @@
     const DOUBLE_CLICK_GRACE_MS = 2000;
     const HINT_COOLDOWN_TURNS = 3;
     const HINT_COOLDOWN_MS = 90 * 1000;
-    let studyAheadByMode = { world: false, us: false };
+    let studyAheadByMode = { world: false, us: false, ca: false, de: false, se: false };
     let safeReviewMode = store.settings.safeReviewMode || "normal"; // "normal" | "wait" | "freeplay" (remembered over-limit mode)
 
-    function isStudyAheadActive(mode = activeMapMode) {
-      return Boolean(studyAheadByMode[mode === "us" ? "us" : "world"]);
+    function getStudyAheadKey(mode = activeMapMode, stateCountry = currentStateCountry) {
+      return mode === "states" ? (STATE_COUNTRY_CONFIG[stateCountry] ? stateCountry : "us") : "world";
     }
 
-    function setStudyAheadActive(val, mode = activeMapMode) {
-      studyAheadByMode[mode === "us" ? "us" : "world"] = Boolean(val);
+    function isStudyAheadActive(mode = activeMapMode, stateCountry = currentStateCountry) {
+      return Boolean(studyAheadByMode[getStudyAheadKey(mode, stateCountry)]);
+    }
+
+    function setStudyAheadActive(val, mode = activeMapMode, stateCountry = currentStateCountry) {
+      studyAheadByMode[getStudyAheadKey(mode, stateCountry)] = Boolean(val);
     }
 
     function resetAllStudyAhead() {
-      studyAheadByMode = { world: false, us: false };
+      studyAheadByMode = { world: false, us: false, ca: false, de: false, se: false };
     }
     let recentHintedIds = new Map(); // id -> { at: number, turnsLeft: number }
     let undoStack = [];
@@ -2587,8 +2885,10 @@
     // Independent per-country fade lifecycles: id -> { cls, phase: 'hold' | 'fading', holdTimer, fadeTimer }
     const activeFades = new Map();
 
-    // Stats Tab State
-    let statsScope = activeMapMode === "us" ? "us" : "deck";
+    // Stats Tab State (independent in-tab view & selectors)
+    let statsViewMode = activeMapMode === "states" ? "states" : "world"; // "overview" | "world" | "states"
+    let statsWorldDeck = currentDeck;
+    let statsStateCountry = currentStateCountry;
     let statsFilter = "all";
     let statsSortKey = "due";
     let statsSortDir = "asc";
@@ -2600,7 +2900,7 @@
     let statsMapProj = null;
     let statsMapPathGen = null;
     let statsMapZoom = null;
-    let statsMapRenderedMode = null;  // "world" | "us"
+    let statsMapRenderedKey = null;  // "world" | "us" | "ca" | "de" | "se"
     let statsMapWidth = 0;
     let statsWorldTileWidth = 0;
     let statsWorldCenterX = 0;
@@ -2623,10 +2923,10 @@
     let worldTileWidth = 0;
     let worldCenterX = 0;
     let worldFeatures = null;
-    let usFeatures = null;
     let worldFeatureById = new Map();
-    let usFeatureById = new Map();
-    let renderedMapMode = null;
+    const stateFeaturesCache = { us: null, ca: null, de: null, se: null };
+    const stateFeatureByIdCache = { us: new Map(), ca: new Map(), de: new Map(), se: new Map() };
+    let renderedMapKey = null; // "world" | "us" | "ca" | "de" | "se" 
     let mapReady = false;
     let resizeTimer = null;
     let zoomGestureStart = null;
@@ -2672,7 +2972,7 @@
       let states = 0;
       for (const [id, c] of Object.entries(targetStore?.cards || {})) {
         if (!c || c.state === "new") continue;
-        if (US_STATE_BY_ID.has(id)) states++;
+        if (ALL_STATE_BY_ID.has(id)) states++;
         else if (COUNTRY_BY_ID.has(id)) countries++;
       }
       const total = countries + states;
@@ -2980,13 +3280,17 @@
         }
 
         currentDeck = store.settings.selectedDeck || "All";
-        activeMapMode = store.settings.activeMapMode || "world";
+        currentStateCountry = STATE_COUNTRY_CONFIG[store.settings.selectedStateCountry] ? store.settings.selectedStateCountry : "us";
+        activeMapMode = store.settings.activeMapMode === "states" ? "states" : "world";
         safeReviewMode = store.settings.safeReviewMode || "normal";
         document.getElementById("deck-select").value = currentDeck;
+        const scSel = document.getElementById("states-country-select");
+        if (scSel) scSel.value = currentStateCountry;
         syncSettingsUI();
         updateTabButtonsUI();
         if (mapReady) {
-          if (renderedMapMode !== activeMapMode) {
+          const desiredKey = activeMapMode === "states" ? currentStateCountry : "world";
+          if (renderedMapKey !== desiredKey) {
             await loadMapMode(activeMapMode);
           } else {
             updatePromptCard();
@@ -3317,26 +3621,191 @@
       throw lastError || new Error("Unable to fetch world map geometry.");
     }
 
-    async function fetchUsTopoJson() {
-      const urls = [
-        "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json",
-        "https://unpkg.com/us-atlas@3/states-10m.json"
+    function normGeoLabel(str) {
+      return String(str ?? "")
+        .toLowerCase()
+        .replace(/ß/g, "ss")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/['’`]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function buildStateAliasLookup(countryKey) {
+      const cfg = getStateCountryCfg(countryKey);
+      const map = new Map();
+      const register = (rawKey, id) => {
+        const k = normGeoLabel(rawKey);
+        if (k && !map.has(k)) map.set(k, id);
+      };
+      for (const e of cfg.entities) {
+        register(e.id, e.id);
+        register(e.name, e.id);
+        const parts = e.id.split("-");
+        if (parts.length === 2) register(parts[1], e.id);
+        if (Array.isArray(e.aliases)) {
+          for (const a of e.aliases) register(a, e.id);
+        }
+      }
+      return map;
+    }
+
+    const STATE_ALIAS_LOOKUPS = {
+      us: buildStateAliasLookup("us"),
+      ca: buildStateAliasLookup("ca"),
+      de: buildStateAliasLookup("de"),
+      se: buildStateAliasLookup("se")
+    };
+
+    function matchStateFeatureId(countryKey, feature) {
+      if (countryKey === "us") {
+        const normId = "US-" + String(feature.id ?? "").padStart(2, "0");
+        return normId;
+      }
+      const lookup = STATE_ALIAS_LOOKUPS[countryKey];
+      if (!lookup) return null;
+      const props = feature.properties || {};
+      const priorityKeys = [
+        "name", "NAME", "Name", "NAME_1", "name_en", "l_namn", "lan_namn", "L_NAMN", "namn", "NAMN",
+        "gn_name", "gen", "GEN", "iso", "ISO", "iso_3166_2", "HASC_1", "code", "l_id", "lan_kod",
+        "lanskod", "id", "ID", "ref", "postal", "ABBREV", "abbr"
       ];
+      const candidates = [];
+      for (const k of priorityKeys) {
+        if (props[k] !== undefined && props[k] !== null && props[k] !== "") {
+          candidates.push(props[k]);
+        }
+      }
+      if (feature.id !== undefined && feature.id !== null) candidates.push(feature.id);
+      for (const [k, v] of Object.entries(props)) {
+        if ((typeof v === "string" || typeof v === "number") && !priorityKeys.includes(k)) {
+          candidates.push(v);
+        }
+      }
+
+      for (const raw of candidates) {
+        const cleaned = normGeoLabel(raw);
+        if (!cleaned) continue;
+        if (lookup.has(cleaned)) return lookup.get(cleaned);
+        // Strip common administrative prefixes/suffixes (e.g. "Dalarnas län", "Region Skåne", "Freistaat Bayern")
+        const stripped = cleaned
+          .replace(/^(region|land|freistaat|freie und hansestadt|freie hansestadt)\s+/, "")
+          .replace(/\s+(lan|county|province|state|territory|region)$/, "")
+          .trim();
+        if (stripped && lookup.has(stripped)) return lookup.get(stripped);
+        if (stripped.endsWith("s") && lookup.has(stripped.slice(0, -1))) {
+          return lookup.get(stripped.slice(0, -1));
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Normalize RFC 7946 GeoJSON ring winding order to D3's spherical convention
+     * (clockwise exterior rings, counter-clockwise holes) so no polygon ever inverts across the globe.
+     */
+    function rewindPolygonRings(rings) {
+      if (!Array.isArray(rings)) return rings;
+      return rings.map((ring, idx) => {
+        if (!Array.isArray(ring) || ring.length < 4) return ring;
+        const area = d3.geoArea({ type: "Polygon", coordinates: [ring] });
+        const isExterior = idx === 0;
+        if (isExterior ? area > 2 * Math.PI : area < 2 * Math.PI) {
+          return ring.slice().reverse();
+        }
+        return ring;
+      });
+    }
+
+    function normalizeGeoJsonWinding(features) {
+      return features.map(f => {
+        if (!f || !f.geometry) return f;
+        const g = f.geometry;
+        if (g.type === "Polygon") {
+          return { ...f, geometry: { ...g, coordinates: rewindPolygonRings(g.coordinates) } };
+        }
+        if (g.type === "MultiPolygon") {
+          return { ...f, geometry: { ...g, coordinates: g.coordinates.map(poly => rewindPolygonRings(poly)) } };
+        }
+        return f;
+      });
+    }
+
+    function createStateProjection(countryKey, extent, featureCollection) {
+      if (countryKey === "us") {
+        return d3.geoAlbersUsa().fitExtent(extent, featureCollection);
+      }
+      if (countryKey === "ca") {
+        return d3.geoConicEqualArea().parallels([49, 77]).rotate([96, 0]).fitExtent(extent, featureCollection);
+      }
+      if (countryKey === "de") {
+        return d3.geoConicConformal().parallels([48, 54]).rotate([-10.5, 0]).fitExtent(extent, featureCollection);
+      }
+      if (countryKey === "se") {
+        return d3.geoConicConformal().parallels([57, 67]).rotate([-16, 0]).fitExtent(extent, featureCollection);
+      }
+      return d3.geoMercator().fitExtent(extent, featureCollection);
+    }
+
+    async function ensureStateCountryGeometry(countryKey) {
+      const cfg = getStateCountryCfg(countryKey);
+      if (stateFeaturesCache[cfg.key]) return stateFeaturesCache[cfg.key];
+
       let lastError = null;
-      for (const url of urls) {
+      for (const url of cfg.urls) {
         try {
           const res = await fetch(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return await res.json();
+          const data = await res.json();
+
+          let rawFeatures;
+          if (cfg.format === "topojson-us") {
+            rawFeatures = topojson.feature(data, data.objects.states).features;
+          } else if (data.type === "Topology" && data.objects) {
+            const firstKey = Object.keys(data.objects)[0];
+            rawFeatures = topojson.feature(data, data.objects[firstKey]).features;
+          } else if (Array.isArray(data.features)) {
+            rawFeatures = normalizeGeoJsonWinding(data.features);
+          } else {
+            throw new Error("Unsupported geometry payload");
+          }
+
+          const featById = new Map();
+          const matchedIds = new Set();
+          for (const f of rawFeatures) {
+            const normId = matchStateFeatureId(cfg.key, f);
+            f._normId = normId || "";
+            if (normId && cfg.byId.has(normId)) {
+              matchedIds.add(normId);
+              const existing = featById.get(normId);
+              if (!existing || d3.geoArea(f) > d3.geoArea(existing)) {
+                featById.set(normId, f);
+              }
+            }
+          }
+
+          if (matchedIds.size < Math.floor(cfg.entities.length * 0.75)) {
+            throw new Error(`Matched only ${matchedIds.size}/${cfg.entities.length} features from ${url}`);
+          }
+
+          // Sort larger polygons first so enclaves (e.g. Berlin inside Brandenburg, Bremen inside Lower Saxony) render on top
+          rawFeatures.sort((a, b) => d3.geoArea(b) - d3.geoArea(a));
+
+          stateFeatureByIdCache[cfg.key] = featById;
+          stateFeaturesCache[cfg.key] = rawFeatures;
+          return rawFeatures;
         } catch (err) {
           lastError = err;
         }
       }
-      throw lastError || new Error("Unable to fetch US states geometry.");
+      throw lastError || new Error(`Unable to fetch ${cfg.name} map geometry.`);
     }
 
     function getActiveFeatureMap() {
-      return activeMapMode === "us" ? usFeatureById : worldFeatureById;
+      return activeMapMode === "states"
+        ? (stateFeatureByIdCache[currentStateCountry] || stateFeatureByIdCache.us)
+        : worldFeatureById;
     }
 
     async function loadMapMode(mode = activeMapMode, options = {}) {
@@ -3345,13 +3814,17 @@
       const loadingText = document.getElementById("loading-text");
       const retryBtn = document.getElementById("btn-retry-load");
 
-      const needsFetch = !window.d3 || !window.topojson || (mode === "us" ? !usFeatures : !worldFeatures);
+      const stateKey = options.stateCountry || currentStateCountry;
+      const targetKey = mode === "states" ? stateKey : "world";
+      const cfg = mode === "states" ? getStateCountryCfg(stateKey) : null;
+      const needsFetch = !window.d3 || !window.topojson || (mode === "states" ? !stateFeaturesCache[stateKey] : !worldFeatures);
+
       if (needsFetch) {
         overlay.classList.remove("hidden", "opacity-0", "pointer-events-none");
         spinner.classList.remove("hidden");
         retryBtn.classList.add("hidden");
-        loadingText.textContent = mode === "us"
-          ? "Loading US states cartography..."
+        loadingText.textContent = mode === "states"
+          ? `Loading ${cfg.name} cartography...`
           : "Loading world cartography...";
       }
 
@@ -3367,23 +3840,11 @@
           "https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"
         ]);
 
-        if (mode === "us") {
-          if (!usFeatures) {
-            const usData = await fetchUsTopoJson();
-            const geo = topojson.feature(usData, usData.objects.states);
-            usFeatureById.clear();
-            for (const f of geo.features) {
-              const normId = "US-" + String(f.id ?? "").padStart(2, "0");
-              f._normId = normId;
-              if (US_STATE_BY_ID.has(normId)) {
-                usFeatureById.set(normId, f);
-              }
-            }
-            usFeatures = geo.features;
-          }
-          if (renderedMapMode !== "us" || !mapReady) {
-            setupUsMapSvg(usFeatures);
-            renderedMapMode = "us";
+        if (mode === "states") {
+          const features = await ensureStateCountryGeometry(stateKey);
+          if (renderedMapKey !== targetKey || !mapReady) {
+            setupStateMapSvg(stateKey, features);
+            renderedMapKey = targetKey;
           }
         } else {
           if (!worldFeatures) {
@@ -3399,9 +3860,9 @@
             }
             worldFeatures = geo.features;
           }
-          if (renderedMapMode !== "world" || !mapReady) {
+          if (renderedMapKey !== "world" || !mapReady) {
             setupWorldMapSvg(worldFeatures);
-            renderedMapMode = "world";
+            renderedMapKey = "world";
           }
         }
 
@@ -3467,7 +3928,7 @@
               zoomMoved = true;
             }
           }
-          currentRenderTransform = (renderedMapMode === "world" && worldTileWidth > 0)
+          currentRenderTransform = (renderedMapKey === "world" && worldTileWidth > 0)
             ? wrapHorizontalTransform(currentTransform, window.innerWidth, worldTileWidth, worldCenterX)
             : currentTransform;
           mapGroup.attr("transform", currentRenderTransform);
@@ -3521,7 +3982,7 @@
     function refreshPinFeatureRadii() {
       if (!mapGroup || !pathGen) return;
       const vw = window.innerWidth || 1200;
-      const featMap = renderedMapMode === "us" ? usFeatureById : worldFeatureById;
+      const featMap = renderedMapKey && renderedMapKey !== "world" ? (stateFeatureByIdCache[renderedMapKey] || worldFeatureById) : worldFeatureById;
       mapGroup.selectAll("g.pin-group").each(function (d) {
         d._featRadius = getFeatureEquivalentRadius(featMap.get(d.id), pathGen, vw);
       });
@@ -3634,30 +4095,33 @@
       attachMapZoomBehavior();
     }
 
-    function getUsPinPoint(state) {
-      const feat = usFeatureById.get(state.id);
-      if (feat && pathGen) {
-        const c = pathGen.centroid(feat);
+    function getStatePinPoint(state, countryKey = currentStateCountry, pg = pathGen, proj = projection) {
+      const featMap = stateFeatureByIdCache[countryKey];
+      const feat = featMap ? featMap.get(state.id) : null;
+      if (feat && pg) {
+        const c = pg.centroid(feat);
         if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
           return c;
         }
       }
-      return projection ? projection([state.lon, state.lat]) : null;
+      return proj ? proj([state.lon, state.lat]) : null;
     }
 
-    function setupUsMapSvg(allUsFeatures) {
+    function setupStateMapSvg(countryKey, allFeatures) {
+      const cfg = getStateCountryCfg(countryKey);
       const svgEl = document.getElementById("map-svg");
-      svgEl.setAttribute("aria-label", "Interactive US States Map");
+      svgEl.setAttribute("aria-label", `Interactive ${cfg.fullName} Map`);
       const width = window.innerWidth;
       const height = window.innerHeight;
 
       svg = d3.select(svgEl);
       svg.selectAll("*").remove();
 
-      const stateFeatures = allUsFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
-      const neutralUsFeatures = allUsFeatures.filter(f => !US_STATE_BY_ID.has(f._normId));
+      const stateFeatures = allFeatures.filter(f => cfg.byId.has(f._normId));
+      const neutralFeatures = allFeatures.filter(f => !cfg.byId.has(f._normId));
 
-      projection = d3.geoAlbersUsa().fitExtent(
+      projection = createStateProjection(
+        cfg.key,
         [[24, 145], [width - 24, height - 30]],
         { type: "FeatureCollection", features: stateFeatures }
       );
@@ -3666,25 +4130,28 @@
       worldCenterX = 0;
       currentTransform = d3.zoomIdentity;
       currentRenderTransform = d3.zoomIdentity;
+      renderedMapKey = cfg.key;
 
       mapGroup = svg.append("g").attr("id", "map-root");
 
-      mapGroup.append("g")
-        .attr("id", "neutral-layer")
-        .selectAll("path")
-        .data(neutralUsFeatures)
-        .join("path")
-        .attr("class", "country-neutral")
-        .attr("d", pathGen)
-        .on("click", function (event, d) {
-          event.stopPropagation();
-          handleNeutralClick(d);
-        });
+      if (neutralFeatures.length > 0) {
+        mapGroup.append("g")
+          .attr("id", "neutral-layer")
+          .selectAll("path")
+          .data(neutralFeatures)
+          .join("path")
+          .attr("class", "country-neutral")
+          .attr("d", pathGen)
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            handleNeutralClick(d);
+          });
+      }
 
       mapGroup.append("g")
         .attr("id", "countries-layer")
         .selectAll("path")
-        .data(stateFeatures, d => d._normId)
+        .data(stateFeatures, (d, i) => `${d._normId || "x"}-${i}`)
         .join("path")
         .attr("class", "country-path")
         .attr("data-id", d => d._normId)
@@ -3694,7 +4161,8 @@
           handleMapInteraction(d._normId, event);
         });
 
-      const pinStates = US_STATES.filter(s => s.isSmall);
+      const featMap = stateFeatureByIdCache[cfg.key] || new Map();
+      const pinStates = cfg.entities.filter(s => s.isSmall || !featMap.has(s.id));
       const pinGroups = mapGroup.append("g")
         .attr("id", "pins-layer")
         .selectAll("g.pin-group")
@@ -3702,7 +4170,7 @@
         .join("g")
         .attr("class", "pin-group")
         .attr("transform", d => {
-          const p = getUsPinPoint(d);
+          const p = getStatePinPoint(d, cfg.key);
           return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
         });
 
@@ -3751,7 +4219,7 @@
     }
 
     function syncWrappedZoomBeforeTransition() {
-      if (renderedMapMode === "world" && worldTileWidth > 0 && currentRenderTransform && svg && zoomBehavior) {
+      if (renderedMapKey === "world" && worldTileWidth > 0 && currentRenderTransform && svg && zoomBehavior) {
         if (!currentTransform || Math.abs(currentTransform.x - currentRenderTransform.x) > 0.5) {
           svg.call(zoomBehavior.transform, currentRenderTransform);
         }
@@ -3759,7 +4227,7 @@
     }
 
     function pickShortestWorldX(targetX, viewportWidth) {
-      if (renderedMapMode !== "world" || worldTileWidth <= 0 || !currentRenderTransform) {
+      if (renderedMapKey !== "world" || worldTileWidth <= 0 || !currentRenderTransform) {
         return targetX;
       }
       const curMapCenterX = (viewportWidth / 2 - currentRenderTransform.x) / currentRenderTransform.k;
@@ -3781,7 +4249,7 @@
 
       if (animate) syncWrappedZoomBeforeTransition();
 
-      if (activeMapMode === "us" || deck === "All") {
+      if (activeMapMode === "states" || deck === "All") {
         const target = d3.zoomIdentity;
         if (animate) {
           svg.transition().duration(550).call(zoomBehavior.transform, target);
@@ -3818,7 +4286,8 @@
 
       const width = window.innerWidth;
       const height = window.innerHeight;
-      const override = activeMapMode === "world" ? COUNTRY_FOCUS_OVERRIDES[entityId] : null;
+      const isStates = activeMapMode === "states";
+      const override = !isStates ? COUNTRY_FOCUS_OVERRIDES[entityId] : null;
       const feat = getActiveFeatureMap().get(entityId);
 
       let cx, cy, k;
@@ -3828,25 +4297,25 @@
         cx = pt[0];
         cy = pt[1];
         k = override.k;
-      } else if (feat && (!entity.isSmall || activeMapMode === "us")) {
+      } else if (feat && (!entity.isSmall || isStates)) {
         const bounds = pathGen.bounds(feat);
         const dx = bounds[1][0] - bounds[0][0];
         const dy = bounds[1][1] - bounds[0][1];
         if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx > width * 0.55) {
-          const pt = activeMapMode === "us" ? getUsPinPoint(entity) : projection([entity.lon, entity.lat]);
+          const pt = isStates ? getStatePinPoint(entity, currentStateCountry) : projection([entity.lon, entity.lat]);
           if (!pt) return;
           cx = pt[0];
           cy = pt[1];
-          k = activeMapMode === "us" ? 3.5 : 4.2;
+          k = isStates ? 3.5 : 4.2;
         } else {
           cx = (bounds[0][0] + bounds[1][0]) / 2;
           cy = (bounds[0][1] + bounds[1][1]) / 2;
-          const maxZoom = activeMapMode === "us" ? 6.5 : 9.5;
-          const minZoom = activeMapMode === "us" ? 2.2 : 2.5;
+          const maxZoom = isStates ? 6.5 : 9.5;
+          const minZoom = isStates ? 2.0 : 2.5;
           k = clamp(0.28 / Math.max(dx / width, dy / height, 0.01), minZoom, maxZoom);
         }
       } else {
-        const pt = activeMapMode === "us" ? getUsPinPoint(entity) : projection([entity.lon, entity.lat]);
+        const pt = isStates ? getStatePinPoint(entity, currentStateCountry) : projection([entity.lon, entity.lat]);
         if (!pt) return;
         cx = pt[0];
         cy = pt[1];
@@ -3874,13 +4343,13 @@
       if (!entity || !projection || !t) {
         return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       }
-      const pt = activeMapMode === "us"
-        ? getUsPinPoint(entity)
+      const pt = activeMapMode === "states"
+        ? getStatePinPoint(entity, currentStateCountry)
         : projection([entity.lon, entity.lat]);
       if (!pt) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
       let screenX = t.applyX(pt[0]);
-      if (renderedMapMode === "world" && worldTileWidth > 0) {
+      if (renderedMapKey === "world" && worldTileWidth > 0) {
         const halfW = window.innerWidth / 2;
         let bestDist = Math.abs(screenX - halfW);
         for (const m of [-2, -1, 1, 2]) {
@@ -3905,17 +4374,19 @@
         const width = window.innerWidth;
         const height = window.innerHeight;
 
-        if (renderedMapMode === "us" && usFeatures) {
-          const stateFeatures = usFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
-          projection.fitExtent([[24, 145], [width - 24, height - 30]], {
-            type: "FeatureCollection",
-            features: stateFeatures
-          });
+        if (renderedMapKey && renderedMapKey !== "world" && stateFeaturesCache[renderedMapKey]) {
+          const cfg = getStateCountryCfg(renderedMapKey);
+          const stateFeatures = stateFeaturesCache[renderedMapKey].filter(f => cfg.byId.has(f._normId));
+          projection = createStateProjection(
+            cfg.key,
+            [[24, 145], [width - 24, height - 30]],
+            { type: "FeatureCollection", features: stateFeatures }
+          );
           pathGen = d3.geoPath(projection);
           mapGroup.selectAll(".country-neutral, .country-path").attr("d", pathGen);
           mapGroup.selectAll("g.pin-group")
             .attr("transform", d => {
-              const p = getUsPinPoint(d);
+              const p = getStatePinPoint(d, cfg.key);
               return p ? `translate(${p[0]},${p[1]})` : "translate(-9999,-9999)";
             });
           refreshPinFeatureRadii();
@@ -3927,7 +4398,7 @@
           updateMapVisuals();
           updatePinRadii(currentRenderTransform ? currentRenderTransform.k : 1);
         }
-        if (activeTab === "stats" && statsShowMap) {
+        if (activeTab === "stats" && statsViewMode !== "overview" && statsShowMap) {
           renderStatsMap(true);
         }
       }, 120);
@@ -4004,8 +4475,9 @@
     function handleNeutralClick(feature) {
       if (wasRecentDrag() || activeTab === "stats" || !currentCardId) return;
       const rawName = feature?.properties?.name;
-      const label = activeMapMode === "us"
-        ? (rawName ? `${rawName} is not one of the 50 US states` : "Not one of the 50 US states — try again")
+      const stateCfg = getStateCountryCfg(currentStateCountry);
+      const label = activeMapMode === "states"
+        ? (rawName ? `${rawName} is not part of the ${stateCfg.name} deck` : `Not part of the ${stateCfg.name} deck — try again`)
         : (rawName ? `${rawName} is not a sovereign deck country` : "Non-sovereign territory — try again");
       showStatusPill(label, "slate");
     }
@@ -4167,6 +4639,7 @@
         recentHintedBefore: Array.from(recentHintedIds.entries()).map(([k, v]) => [k, { ...v }]),
         mapMode: activeMapMode,
         deck: currentDeck,
+        stateCountry: currentStateCountry,
         revlogLengthBefore: store.revlog.length,
         statsBefore: { ...store.stats },
         prevCurrentCardId: currentCardId,
@@ -4332,13 +4805,20 @@
       }
       store.stats = { ...snap.statsBefore };
 
-      const targetMapMode = snap.mapMode === "us" ? "us" : "world";
-      const mapModeChanged = targetMapMode !== activeMapMode;
+      const targetMapMode = (snap.mapMode === "states" || snap.mapMode === "us") ? "states" : "world";
+      const targetStateCountry = STATE_COUNTRY_CONFIG[snap.stateCountry] ? snap.stateCountry : currentStateCountry;
+      const mapModeChanged = targetMapMode !== activeMapMode || (targetMapMode === "states" && targetStateCountry !== currentStateCountry);
       if (mapModeChanged) {
         clearAllFades();
         activeMapMode = targetMapMode;
         activeTab = targetMapMode;
         store.settings.activeMapMode = targetMapMode;
+        if (targetMapMode === "states") {
+          currentStateCountry = targetStateCountry;
+          store.settings.selectedStateCountry = currentStateCountry;
+          const scSel = document.getElementById("states-country-select");
+          if (scSel) scSel.value = currentStateCountry;
+        }
       }
 
       if (snap.deck && snap.deck !== currentDeck && REGION_VIEWS[snap.deck]) {
@@ -4359,7 +4839,7 @@
 
       if (mapModeChanged) {
         updateTabButtonsUI();
-        await loadMapMode(activeMapMode, { skipNextCard: true });
+        await loadMapMode(activeMapMode, { skipNextCard: true, stateCountry: currentStateCountry });
       } else if (activeMapMode === "world" && snap.deck) {
         zoomToRegion(currentDeck, true);
       }
@@ -4508,15 +4988,16 @@
       }
 
       // Over limit (> limit): show warning triangle + miss count colored by active mode.
-      // Under/at limit (<= limit): hide warning sign & count, keep a compact colored blob showing your remembered mode.
+      // Under/at limit (<= limit): hide warning sign & count, show subtle Ghost Mode Glyph (○ / || / ▷).
       const loadInfo = getIntradayLoadInfo(deckList);
       const warnBtn = document.getElementById("hud-shortterm-warning");
-      const warnBlobEl = document.getElementById("hud-shortterm-blob");
+      const warnGlyphEl = document.getElementById("hud-shortterm-glyph");
       const warnIconEl = document.getElementById("hud-shortterm-icon");
       const warnCountEl = document.getElementById("hud-shortterm-count");
       if (warnBtn) {
-        const nounSingular = activeMapMode === "us" ? "state" : "country";
-        const nounPlural = activeMapMode === "us" ? "states" : "countries";
+        const nouns = getActiveEntityNouns(activeMapMode, currentStateCountry);
+        const nounSingular = nouns.singular;
+        const nounPlural = nouns.plural;
         const missWord = loadInfo.missedIntraday === 1 ? nounSingular : nounPlural;
         const modeName = safeReviewMode === "wait"
           ? "Safe Wait"
@@ -4527,7 +5008,7 @@
         if (warnCountEl) warnCountEl.textContent = String(loadInfo.missedIntraday);
 
         if (loadInfo.atCap) {
-          if (warnBlobEl) warnBlobEl.classList.add("hidden");
+          if (warnGlyphEl) warnGlyphEl.classList.add("hidden");
           if (warnIconEl) warnIconEl.classList.remove("hidden");
           if (warnCountEl) warnCountEl.classList.remove("hidden");
 
@@ -4544,25 +5025,27 @@
           warnBtn.setAttribute("aria-label", msg);
           warnBtn.dataset.warningMsg = msg;
         } else {
-          if (warnBlobEl) {
-            const blobCls = safeReviewMode === "wait"
-              ? "w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)] shrink-0"
-              : safeReviewMode === "freeplay"
-                ? "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)] shrink-0"
-                : "w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.55)] shrink-0";
-            warnBlobEl.className = blobCls;
+          if (warnGlyphEl) {
+            warnGlyphEl.classList.remove("hidden");
+            if (safeReviewMode === "wait") {
+              warnGlyphEl.innerHTML = '<line x1="6" y1="4.2" x2="6" y2="11.8" stroke-linecap="round"/><line x1="10" y1="4.2" x2="10" y2="11.8" stroke-linecap="round"/>';
+            } else if (safeReviewMode === "freeplay") {
+              warnGlyphEl.innerHTML = '<polygon points="6,4.2 12,8 6,11.8" stroke-linejoin="round"/>';
+            } else {
+              warnGlyphEl.innerHTML = '<circle cx="8" cy="8" r="4.2"/>';
+            }
           }
           if (warnIconEl) warnIconEl.classList.add("hidden");
           if (warnCountEl) warnCountEl.classList.add("hidden");
 
-          const ringCls = safeReviewMode === "wait"
-            ? "border-sky-400/45 hover:border-sky-400/75"
+          const txtCls = safeReviewMode === "wait"
+            ? "text-sky-300/60 hover:text-sky-200"
             : safeReviewMode === "freeplay"
-              ? "border-emerald-400/45 hover:border-emerald-400/75"
-              : "border-amber-400/40 hover:border-amber-400/70";
+              ? "text-emerald-300/60 hover:text-emerald-200"
+              : "text-amber-300/45 hover:text-amber-200";
           const msg = `Short-term memory mode: ${modeName} (${loadInfo.missedIntraday} missed ${missWord}, under limit >${loadInfo.limit}).`;
 
-          warnBtn.className = `inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/75 hover:bg-slate-800/90 border transition cursor-pointer ${ringCls}`;
+          warnBtn.className = `inline-flex items-center justify-center w-5 h-5 rounded-md hover:bg-slate-800/55 transition cursor-pointer ${txtCls}`;
           warnBtn.removeAttribute("title");
           warnBtn.setAttribute("aria-label", msg);
           warnBtn.dataset.warningMsg = msg;
@@ -4577,8 +5060,9 @@
       const tooltip = document.getElementById("hud-shortterm-tooltip");
       if (!tooltip) return;
       const info = loadInfo || getIntradayLoadInfo(getActiveStudyEntities(activeMapMode, currentDeck));
-      const nounSingular = activeMapMode === "us" ? "state" : "country";
-      const nounPlural = activeMapMode === "us" ? "states" : "countries";
+      const nouns = getActiveEntityNouns(activeMapMode, currentStateCountry);
+      const nounSingular = nouns.singular;
+      const nounPlural = nouns.plural;
       const missWord = info.missedIntraday === 1 ? nounSingular : nounPlural;
 
       const badge = document.getElementById("hst-mode-badge");
@@ -4688,15 +5172,16 @@
       const summaryBox = document.getElementById("caught-up-summary");
       const studyAheadBtn = document.getElementById("btn-study-ahead");
       const resumeNormalBtn = document.getElementById("btn-resume-normal");
-      const noun = activeMapMode === "us" ? "state" : "country";
-      const nounPlural = activeMapMode === "us" ? "states" : "countries";
+      const nouns = getActiveEntityNouns(activeMapMode, currentStateCountry);
+      const noun = nouns.singular;
+      const nounPlural = nouns.plural;
       const isSafeWait = effectiveMode === "wait" && counts.newCount > 0;
 
-      // Show Known Countries + Lowest Retention summary
+      // Show Known + Lowest Retention summary
       if (deckList.length > 0) {
         const knownDec = computeKnownCountriesDecimal(deckList, now);
         const lowest = getLowestRetentionInfo(deckList, now);
-        document.getElementById("caught-up-known-label").textContent = activeMapMode === "us" ? "Known States" : "Known Countries";
+        document.getElementById("caught-up-known-label").textContent = nouns.knownLabel;
         document.getElementById("caught-up-known-val").textContent = `${knownDec.toFixed(2)} / ${deckList.length}`;
         const lowestValEl = document.getElementById("caught-up-lowest-val");
         const lowestNameEl = document.getElementById("caught-up-lowest-name");
@@ -4755,32 +5240,56 @@
     }
 
     /*************************************************************************
-     * 8. TABS & DEDICATED STATS VIEW (WORLD DECK, ALL WORLD & US STATES)
+     * 8. TABS & DEDICATED STATS VIEW (OVERVIEW, WORLD & STATES)
      *************************************************************************/
     function updateTabButtonsUI() {
       const btnWorld = document.getElementById("tab-world");
-      const btnUs = document.getElementById("tab-us");
+      const btnStates = document.getElementById("tab-states");
       const btnStats = document.getElementById("tab-stats");
       const deckSelect = document.getElementById("deck-select");
+      const statesSelect = document.getElementById("states-country-select");
 
       const activeCls = "px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
       const idleCls = "px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
 
       btnWorld.className = activeTab === "world" ? activeCls : idleCls;
-      btnUs.className = activeTab === "us" ? activeCls : idleCls;
+      btnStates.className = activeTab === "states" ? activeCls : idleCls;
       btnStats.className = activeTab === "stats" ? activeCls : idleCls;
 
-      const showDeckDropdown = activeTab === "world" || (activeTab === "stats" && statsScope === "deck");
-      deckSelect.classList.toggle("hidden", !showDeckDropdown);
+      // Top bar shows World deck dropdown on World tab, States country dropdown on States tab,
+      // and hides both on Stats tab (Stats has its own independent controls inside the tab).
+      deckSelect.classList.toggle("hidden", activeTab !== "world");
+      if (statesSelect) {
+        statesSelect.classList.toggle("hidden", activeTab !== "states");
+      }
     }
 
     function updateStatsScopeButtonsUI() {
       const activeCls = "px-3 py-1 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer";
       const idleCls = "px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
 
-      document.getElementById("stats-scope-deck").className = statsScope === "deck" ? activeCls : idleCls;
-      document.getElementById("stats-scope-all").className = statsScope === "all" ? activeCls : idleCls;
-      document.getElementById("stats-scope-us").className = statsScope === "us" ? activeCls : idleCls;
+      const btnOverview = document.getElementById("stats-scope-overview");
+      const btnWorld = document.getElementById("stats-scope-world");
+      const btnStates = document.getElementById("stats-scope-states");
+      const worldSel = document.getElementById("stats-world-deck-select");
+      const statesSel = document.getElementById("stats-states-country-select");
+      const showMapWrap = document.getElementById("stats-show-map-wrap");
+
+      if (btnOverview) btnOverview.className = statsViewMode === "overview" ? activeCls : idleCls;
+      if (btnWorld) btnWorld.className = statsViewMode === "world" ? activeCls : idleCls;
+      if (btnStates) btnStates.className = statsViewMode === "states" ? activeCls : idleCls;
+
+      if (worldSel) {
+        worldSel.value = statsWorldDeck;
+        worldSel.classList.toggle("hidden", statsViewMode !== "world");
+      }
+      if (statesSel) {
+        statesSel.value = statsStateCountry;
+        statesSel.classList.toggle("hidden", statsViewMode !== "states");
+      }
+      if (showMapWrap) {
+        showMapWrap.classList.toggle("hidden", statsViewMode === "overview");
+      }
       updateTabButtonsUI();
     }
 
@@ -4791,7 +5300,14 @@
 
       if (tab === "stats") {
         activeTab = "stats";
-        statsScope = activeMapMode === "us" ? "us" : (statsScope === "us" ? "deck" : statsScope);
+        if (prevTab !== "stats") {
+          // Sync initial Stats view with what the user was studying (unless already on Overview)
+          if (statsViewMode !== "overview") {
+            statsViewMode = activeMapMode === "states" ? "states" : "world";
+          }
+          statsWorldDeck = currentDeck;
+          statsStateCountry = currentStateCountry;
+        }
         studyView.classList.add("hidden");
         statsView.classList.remove("hidden");
         updateStatsScopeButtonsUI();
@@ -4800,11 +5316,13 @@
         return;
       }
 
-      const modeChanged = tab !== activeMapMode;
-      activeTab = tab;
-      activeMapMode = tab;
+      const targetMode = tab === "states" ? "states" : "world";
+      const modeChanged = targetMode !== activeMapMode;
+      const desiredMapKey = targetMode === "states" ? currentStateCountry : "world";
+      activeTab = targetMode;
+      activeMapMode = targetMode;
       if (modeChanged) {
-        store.settings.activeMapMode = tab;
+        store.settings.activeMapMode = targetMode;
         markSettingsChanged();
         saveStore({ skipCloudSync: true });
       }
@@ -4813,7 +5331,7 @@
       statsView.classList.add("hidden");
       updateTabButtonsUI();
 
-      if (modeChanged || renderedMapMode !== tab) {
+      if (modeChanged || renderedMapKey !== desiredMapKey) {
         clearAllFades();
         hideCaughtUpView();
         failedTargetId = null;
@@ -4826,9 +5344,9 @@
         hideStatusPill();
         hideReviewPopup();
         updateStudyHUD();
-        await loadMapMode(tab);
+        await loadMapMode(targetMode);
       } else if (prevTab === "stats") {
-        // Returning from Stats back to World / US States -> recalculate which card should be active now
+        // Returning from Stats back to World / States -> recalculate which card should be active now
         recalculateCurrentCard();
       } else {
         updateStudyHUD();
@@ -4956,13 +5474,14 @@
       const lowPct = Math.round(Math.max(0, desired - 0.10) * 100);
 
       if (scopeEl) {
-        scopeEl.textContent = statsScope === "us"
-          ? "US States (50)"
-          : statsScope === "all"
+        if (statsViewMode === "states") {
+          const cfg = getStateCountryCfg(statsStateCountry);
+          scopeEl.textContent = cfg.dropdownLabel;
+        } else {
+          scopeEl.textContent = statsWorldDeck === "All"
             ? "All World (195)"
-            : currentDeck === "All"
-              ? "World (All)"
-              : currentDeck;
+            : statsWorldDeck;
+        }
       }
 
       if (statsMapMetric === "stability") {
@@ -5001,11 +5520,9 @@
 
       const now = Date.now();
       const card = store.cards[entityId] || createNewCard(entityId);
-      const baseList = statsScope === "us"
-        ? US_STATES
-        : statsScope === "deck"
-          ? getDeckCountries(currentDeck)
-          : COUNTRIES;
+      const baseList = statsViewMode === "states"
+        ? getStateCountryCfg(statsStateCountry).entities
+        : getDeckCountries(statsWorldDeck);
       const forcedDueSet = getBelowRetentionDueSet(baseList, now);
       const status = getStatsCountryStatus(card, now, forcedDueSet);
       const isForcedLowR = forcedDueSet.has(entityId) && card.due > now;
@@ -5067,8 +5584,8 @@
       const height = container?.clientHeight || 320;
 
       let target = d3.zoomIdentity;
-      if (statsScope === "deck" && currentDeck !== "All") {
-        const view = REGION_VIEWS[currentDeck] || REGION_VIEWS["All"];
+      if (statsViewMode === "world" && statsWorldDeck !== "All") {
+        const view = REGION_VIEWS[statsWorldDeck] || REGION_VIEWS["All"];
         const pt = statsMapProj([view.lon, view.lat]);
         if (pt) {
           const k = view.k;
@@ -5078,7 +5595,7 @@
         }
       }
 
-      if (animate && statsMapRenderedMode === "world" && statsWorldTileWidth > 0 && statsMapSvg.node()) {
+      if (animate && statsMapRenderedKey === "world" && statsWorldTileWidth > 0 && statsMapSvg.node()) {
         const curT = d3.zoomTransform(statsMapSvg.node());
         const wrappedT = wrapHorizontalTransform(curT, width, statsWorldTileWidth, statsWorldCenterX);
         if (Math.abs(curT.x - wrappedT.x) > 0.5) {
@@ -5113,18 +5630,16 @@
     function updateStatsMapColors() {
       if (!statsMapGroup) return;
       const now = Date.now();
-      const isUs = statsScope === "us";
-      const isDeckScope = statsScope === "deck";
+      const isStates = statsViewMode === "states";
+      const stateCfg = isStates ? getStateCountryCfg(statsStateCountry) : null;
 
       const colorize = (sel, isPin) => {
         sel.each(function (d) {
           const id = d._normId || d.id;
           const entity = ENTITY_BY_ID.get(id);
-          const inScope = isUs
-            ? US_STATE_BY_ID.has(id)
-            : isDeckScope
-              ? isInDeck(entity, currentDeck)
-              : COUNTRY_BY_ID.has(id);
+          const inScope = isStates
+            ? stateCfg.byId.has(id)
+            : isInDeck(entity, statsWorldDeck);
 
           const el = d3.select(this);
           el.classed("stats-dimmed", !inScope);
@@ -5151,20 +5666,20 @@
       const loadingEl = document.getElementById("stats-map-loading");
       if (!cardEl || !container) return;
 
-      cardEl.classList.toggle("hidden", !statsShowMap);
-      if (!statsShowMap) {
+      cardEl.classList.toggle("hidden", !statsShowMap || statsViewMode === "overview");
+      if (!statsShowMap || statsViewMode === "overview") {
         hideStatsMapTooltip();
         return;
       }
 
       updateStatsMapLegend();
 
-      const targetMode = statsScope === "us" ? "us" : "world";
+      const targetKey = statsViewMode === "states" ? statsStateCountry : "world";
       const width = container.clientWidth || 640;
       const height = container.clientHeight || 320;
 
-      // Ensure geometry is available (auto-fetch US or World if not yet loaded)
-      const needsData = targetMode === "us" ? !usFeatures : !worldFeatures;
+      // Ensure geometry is available (auto-fetch on-demand if not yet loaded)
+      const needsData = targetKey !== "world" ? !stateFeaturesCache[targetKey] : !worldFeatures;
       if (needsData || !window.d3 || !window.topojson) {
         loadingEl.classList.remove("hidden");
         try {
@@ -5178,17 +5693,9 @@
             "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js",
             "https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"
           ]);
-          if (targetMode === "us" && !usFeatures) {
-            const usData = await fetchUsTopoJson();
-            const geo = topojson.feature(usData, usData.objects.states);
-            usFeatureById.clear();
-            for (const f of geo.features) {
-              const normId = "US-" + String(f.id ?? "").padStart(2, "0");
-              f._normId = normId;
-              if (US_STATE_BY_ID.has(normId)) usFeatureById.set(normId, f);
-            }
-            usFeatures = geo.features;
-          } else if (targetMode === "world" && !worldFeatures) {
+          if (targetKey !== "world") {
+            await ensureStateCountryGeometry(targetKey);
+          } else if (!worldFeatures) {
             const worldData = await fetchWorldTopoJson();
             const geo = topojson.feature(worldData, worldData.objects.countries);
             worldFeatureById.clear();
@@ -5209,10 +5716,14 @@
         loadingEl.classList.add("hidden");
       }
 
-      const needsRebuild = forceRebuild || statsMapRenderedMode !== targetMode || Math.abs(statsMapWidth - width) > 40 || !statsMapGroup;
+      // Guard if user switched stats mode while geometry was downloading
+      const currentTargetKey = statsViewMode === "states" ? statsStateCountry : "world";
+      if (statsViewMode === "overview" || currentTargetKey !== targetKey) return;
+
+      const needsRebuild = forceRebuild || statsMapRenderedKey !== targetKey || Math.abs(statsMapWidth - width) > 40 || !statsMapGroup;
       if (needsRebuild) {
         statsMapWidth = width;
-        statsMapRenderedMode = targetMode;
+        statsMapRenderedKey = targetKey;
 
         statsMapSvg = d3.select("#stats-map-svg");
         statsMapSvg.selectAll("*").remove();
@@ -5220,17 +5731,22 @@
 
         statsMapGroup = statsMapSvg.append("g");
 
-        if (targetMode === "us") {
-          const stateFeatures = usFeatures.filter(f => US_STATE_BY_ID.has(f._normId));
-          statsMapProj = d3.geoAlbersUsa().fitExtent([[12, 12], [width - 12, height - 12]], {
-            type: "FeatureCollection",
-            features: stateFeatures
-          });
+        if (targetKey !== "world") {
+          const cfg = getStateCountryCfg(targetKey);
+          const allFeats = stateFeaturesCache[targetKey] || [];
+          const stateFeatures = allFeats.filter(f => cfg.byId.has(f._normId));
+          const featMap = stateFeatureByIdCache[targetKey] || new Map();
+
+          statsMapProj = createStateProjection(
+            cfg.key,
+            [[14, 14], [width - 14, height - 14]],
+            { type: "FeatureCollection", features: stateFeatures }
+          );
           statsMapPathGen = d3.geoPath(statsMapProj);
 
           statsMapGroup.append("g")
             .selectAll("path")
-            .data(stateFeatures, d => d._normId)
+            .data(stateFeatures, (d, i) => `${d._normId || "x"}-${i}`)
             .join("path")
             .attr("class", "stats-map-path")
             .attr("d", statsMapPathGen)
@@ -5238,9 +5754,9 @@
             .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d._normId, event); })
             .on("mouseleave", hideStatsMapTooltip);
 
-          const pinStates = US_STATES.filter(s => s.isSmall);
+          const pinStates = cfg.entities.filter(s => s.isSmall || !featMap.has(s.id));
           for (const s of pinStates) {
-            s._statsFeatRadius = getFeatureEquivalentRadius(usFeatureById.get(s.id), statsMapPathGen, width);
+            s._statsFeatRadius = getFeatureEquivalentRadius(featMap.get(s.id), statsMapPathGen, width);
           }
           statsMapGroup.append("g")
             .selectAll("circle")
@@ -5249,18 +5765,19 @@
             .attr("class", "stats-map-pin")
             .attr("r", 4.2)
             .attr("cx", d => {
-              const feat = usFeatureById.get(d.id);
-              const c = feat ? statsMapPathGen.centroid(feat) : statsMapProj([d.lon, d.lat]);
-              return c && Number.isFinite(c[0]) ? c[0] : -9999;
+              const p = getStatePinPoint(d, cfg.key, statsMapPathGen, statsMapProj);
+              return p && Number.isFinite(p[0]) ? p[0] : -9999;
             })
             .attr("cy", d => {
-              const feat = usFeatureById.get(d.id);
-              const c = feat ? statsMapPathGen.centroid(feat) : statsMapProj([d.lon, d.lat]);
-              return c && Number.isFinite(c[1]) ? c[1] : -9999;
+              const p = getStatePinPoint(d, cfg.key, statsMapPathGen, statsMapProj);
+              return p && Number.isFinite(p[1]) ? p[1] : -9999;
             })
             .on("mousemove", (event, d) => showStatsMapTooltip(d.id, event))
             .on("click", (event, d) => { event.stopPropagation(); showStatsMapTooltip(d.id, event); })
             .on("mouseleave", hideStatsMapTooltip);
+
+          statsWorldTileWidth = 0;
+          statsWorldCenterX = 0;
         } else {
           statsMapProj = d3.geoEquirectangular().fitExtent([[0, 8], [width, height - 8]], { type: "Sphere" });
           statsMapPathGen = d3.geoPath(statsMapProj);
@@ -5320,15 +5837,10 @@
           }
         }
 
-        if (targetMode === "us") {
-          statsWorldTileWidth = 0;
-          statsWorldCenterX = 0;
-        }
-
         statsMapZoom = d3.zoom()
           .scaleExtent([0.9, 18])
           .on("zoom", event => {
-            const t = (statsMapRenderedMode === "world" && statsWorldTileWidth > 0)
+            const t = (statsMapRenderedKey === "world" && statsWorldTileWidth > 0)
               ? wrapHorizontalTransform(event.transform, container.clientWidth || width, statsWorldTileWidth, statsWorldCenterX)
               : event.transform;
             statsMapGroup.attr("transform", t);
@@ -5344,21 +5856,322 @@
       updateStatsMapColors();
     }
 
+    function computeDeckStatsSummary(entities, now = Date.now()) {
+      const forcedDueSet = getBelowRetentionDueSet(entities, now);
+      let knownSum = 0;
+      let newCount = 0;
+      let dueCount = 0;
+      let scheduledCount = 0;
+      let matureCount = 0;
+      let studiedCount = 0;
+      let reps = 0;
+      let lapses = 0;
+      let lowestR = Infinity;
+      let lowestEntity = null;
+
+      for (const e of entities) {
+        const card = store.cards[e.id];
+        if (!card || card.state === "new") {
+          newCount++;
+          continue;
+        }
+        studiedCount++;
+        reps += card.reps || 0;
+        lapses += card.lapses || 0;
+        if (card.state === "review" && card.stability > 21) matureCount++;
+        if (isCardDue(card, now, true, forcedDueSet)) dueCount++;
+        else scheduledCount++;
+
+        const r = getCardRetrievability(card, now);
+        if (r !== null) {
+          knownSum += r;
+          if (r < lowestR) {
+            lowestR = r;
+            lowestEntity = e;
+          }
+        }
+      }
+
+      return {
+        total: entities.length,
+        knownSum,
+        newCount,
+        dueCount,
+        scheduledCount,
+        matureCount,
+        studiedCount,
+        avgRetention: studiedCount > 0 ? knownSum / studiedCount : null,
+        reps,
+        lapses,
+        lowest: lowestEntity ? { value: lowestR, entity: lowestEntity } : null
+      };
+    }
+
+    function renderStatsOverview(now = Date.now()) {
+      const allEntities = [...COUNTRIES, ...ALL_STATE_ENTITIES];
+      const worldSummary = computeDeckStatsSummary(COUNTRIES, now);
+      const stateSummaries = STATE_COUNTRY_ORDER.map(k => ({
+        cfg: STATE_COUNTRY_CONFIG[k],
+        summary: computeDeckStatsSummary(STATE_COUNTRY_CONFIG[k].entities, now)
+      }));
+
+      // Aggregate global totals across World + all 4 States decks
+      const totalItems = allEntities.length;
+      let totalKnown = worldSummary.knownSum;
+      let totalStudied = worldSummary.studiedCount;
+      let totalNew = worldSummary.newCount;
+      let totalDue = worldSummary.dueCount;
+      let totalMature = worldSummary.matureCount;
+      let totalReps = worldSummary.reps;
+      let totalLapses = worldSummary.lapses;
+
+      for (const s of stateSummaries) {
+        totalKnown += s.summary.knownSum;
+        totalStudied += s.summary.studiedCount;
+        totalNew += s.summary.newCount;
+        totalDue += s.summary.dueCount;
+        totalMature += s.summary.matureCount;
+        totalReps += s.summary.reps;
+        totalLapses += s.summary.lapses;
+      }
+
+      const knownPct = totalItems > 0 ? (totalKnown / totalItems) * 100 : 0;
+      const maturePct = totalStudied > 0 ? (totalMature / totalStudied) * 100 : 0;
+      const lifetimeReviews = Math.max(store.stats.totalReviews || 0, totalReps);
+      const accPct = (store.stats.totalReviews || 0) > 0
+        ? clamp(((store.stats.totalCorrect || 0) / store.stats.totalReviews) * 100, 0, 100)
+        : (totalReps > 0 ? clamp(((totalReps - totalLapses) / totalReps) * 100, 0, 100) : null);
+
+      document.getElementById("ov-kpi-known").textContent = `${totalKnown.toFixed(2)} / ${totalItems}`;
+      document.getElementById("ov-kpi-known-pct").textContent = `${knownPct.toFixed(1)}% mastery`;
+      document.getElementById("ov-kpi-studied").textContent = String(totalStudied);
+      document.getElementById("ov-kpi-new-left").textContent = `${totalNew} unseen`;
+      document.getElementById("ov-kpi-due").textContent = String(totalDue);
+      document.getElementById("ov-kpi-mature").textContent = String(totalMature);
+      document.getElementById("ov-kpi-mature-sub").textContent = `${maturePct.toFixed(0)}% of studied`;
+      document.getElementById("ov-kpi-reviews").textContent = lifetimeReviews.toLocaleString();
+      document.getElementById("ov-kpi-accuracy").textContent = accPct !== null ? `Accuracy: ${accPct.toFixed(0)}%` : "Accuracy: —";
+
+      // 7-Day Activity Chart + Streak from store.revlog
+      const rolloverHour = store.settings.dayRolloverHour ?? 4;
+      const todayStart = getRolloverDayStart(now, rolloverHour);
+      const dayBuckets = [];
+      const bucketByStart = new Map();
+      const reviewedDays = new Set();
+
+      for (let offset = 6; offset >= 0; offset--) {
+        const d = new Date(todayStart);
+        d.setDate(d.getDate() - offset);
+        d.setHours(rolloverHour, 0, 0, 0);
+        const startMs = d.getTime();
+        const label = offset === 0 ? "Today" : d.toLocaleDateString([], { weekday: "short" });
+        const b = { startMs, label, correct: 0, missed: 0, total: 0 };
+        dayBuckets.push(b);
+        bucketByStart.set(startMs, b);
+      }
+
+      for (const entry of store.revlog) {
+        if (!entry || !Number.isFinite(entry.ts)) continue;
+        const dStart = getRolloverDayStart(entry.ts, rolloverHour);
+        reviewedDays.add(dStart);
+        const b = bucketByStart.get(dStart);
+        if (b) {
+          b.total++;
+          if (entry.rating === 3) b.correct++;
+          else b.missed++;
+        }
+      }
+
+      let streak = 0;
+      const checkDay = new Date(todayStart);
+      if (!reviewedDays.has(checkDay.getTime())) {
+        checkDay.setDate(checkDay.getDate() - 1);
+      }
+      while (reviewedDays.has(checkDay.getTime())) {
+        streak++;
+        checkDay.setDate(checkDay.getDate() - 1);
+        checkDay.setHours(rolloverHour, 0, 0, 0);
+      }
+
+      const maxDayTotal = Math.max(1, ...dayBuckets.map(b => b.total));
+      const sum7d = dayBuckets.reduce((acc, b) => acc + b.total, 0);
+      document.getElementById("ov-streak-badge").textContent = `${streak}d streak`;
+      document.getElementById("ov-activity-total").textContent = `${sum7d.toLocaleString()} reviews (7d)`;
+
+      document.getElementById("ov-activity-chart").innerHTML = dayBuckets.map(b => {
+        const totalH = b.total > 0 ? Math.max(8, Math.round((b.total / maxDayTotal) * 84)) : 4;
+        const missH = b.total > 0 ? Math.round((b.missed / b.total) * totalH) : 0;
+        const corrH = Math.max(0, totalH - missH);
+        const barHtml = b.total > 0
+          ? `<div class="w-full max-w-[28px] rounded-t-md overflow-hidden flex flex-col justify-end" style="height:${totalH}px" title="${escapeHtml(b.label)}: ${b.correct} correct, ${b.missed} missed">
+               ${missH > 0 ? `<div class="w-full bg-rose-400/90" style="height:${missH}px"></div>` : ""}
+               ${corrH > 0 ? `<div class="w-full bg-emerald-400/90" style="height:${corrH}px"></div>` : ""}
+             </div>`
+          : `<div class="w-full max-w-[28px] h-1 rounded-full bg-slate-800"></div>`;
+        return `
+          <div class="flex flex-col items-center justify-end gap-1 h-full">
+            <span class="mono text-[10px] font-bold ${b.total > 0 ? "text-slate-200" : "text-slate-600"}">${b.total > 0 ? b.total : ""}</span>
+            <div class="w-full flex items-end justify-center flex-1">${barHtml}</div>
+            <span class="text-[10px] font-semibold ${b.label === "Today" ? "text-sky-300" : "text-slate-400"}">${escapeHtml(b.label)}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Upcoming Review Forecast across all decks
+      const forecast = [
+        { label: "Due Now", count: totalDue, cls: "text-amber-300" },
+        { label: "Later Today", count: 0, cls: "text-sky-300" },
+        { label: "Tomorrow", count: 0, cls: "text-emerald-300" },
+        { label: "2–7 Days", count: 0, cls: "text-indigo-300" },
+        { label: "8+ Days", count: 0, cls: "text-purple-300" }
+      ];
+      const worldForced = getBelowRetentionDueSet(COUNTRIES, now);
+      const stateForced = new Map(STATE_COUNTRY_ORDER.map(k => [k, getBelowRetentionDueSet(STATE_COUNTRY_CONFIG[k].entities, now)]));
+
+      for (const e of allEntities) {
+        const card = store.cards[e.id];
+        if (!card || card.state === "new") continue;
+        const forced = COUNTRY_BY_ID.has(e.id) ? worldForced : (stateForced.get(e.id.slice(0, 2).toLowerCase()) || null);
+        if (isCardDue(card, now, true, forced)) continue;
+        const dayDiff = getAnkiDayDiff(now, card.due, rolloverHour);
+        if (dayDiff <= 0) forecast[1].count++;
+        else if (dayDiff === 1) forecast[2].count++;
+        else if (dayDiff <= 7) forecast[3].count++;
+        else forecast[4].count++;
+      }
+
+      document.getElementById("ov-forecast-grid").innerHTML = forecast.map(f => `
+        <div class="bg-slate-900/70 border border-slate-700/60 rounded-xl py-2 px-1.5">
+          <div class="mono text-base font-extrabold ${f.cls}">${f.count}</div>
+          <div class="text-[10px] text-slate-400 font-semibold leading-tight mt-0.5">${escapeHtml(f.label)}</div>
+        </div>
+      `).join("");
+
+      // Weakest Studied Items Spotlight (Top 5 lowest retention across all decks)
+      const weakestItems = [];
+      for (const e of allEntities) {
+        const card = store.cards[e.id];
+        if (!card || card.state === "new") continue;
+        const r = getCardRetrievability(card, now);
+        if (r === null) continue;
+        weakestItems.push({ entity: e, card, r });
+      }
+      weakestItems.sort((a, b) => a.r - b.r || (a.card.due - b.card.due));
+      const topWeak = weakestItems.slice(0, 5);
+      const weakestEl = document.getElementById("ov-weakest-list");
+      if (topWeak.length === 0) {
+        weakestEl.innerHTML = `<div class="text-xs text-slate-500 py-2">Start studying any deck to see retention insights here.</div>`;
+      } else {
+        weakestEl.innerHTML = topWeak.map(w => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/65 border border-slate-800/80 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-semibold text-white truncate">${escapeHtml(w.entity.name)}</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 text-[10px] font-semibold shrink-0">${escapeHtml(w.entity.region)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="mono text-[11px] text-slate-400">${escapeHtml(formatRelativeDue(w.card.due, now))}</span>
+              <span class="mono font-bold ${getRetentionColorClass(w.r)}">${(w.r * 100).toFixed(1)}%</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // World Decks Breakdown Cards
+      const worldDeckSpecs = [
+        { deck: "All", title: "All World", sub: "195 sovereign countries" },
+        { deck: "Europe", title: "Europe", sub: "Regional deck" },
+        { deck: "Asia", title: "Asia", sub: "Regional deck" },
+        { deck: "Africa", title: "Africa", sub: "Regional deck" },
+        { deck: "North America", title: "North America", sub: "Regional deck" },
+        { deck: "South America", title: "South America", sub: "Regional deck" },
+        { deck: "Oceania", title: "Oceania", sub: "Regional deck" },
+        { deck: "Nordics", title: "Nordics", sub: "Focused deck" },
+        { deck: "Middle East", title: "Middle East", sub: "Focused deck" }
+      ];
+
+      const buildDeckCardHtml = (title, sub, s, dataAttr) => {
+        const pct = s.total > 0 ? clamp((s.knownSum / s.total) * 100, 0, 100) : 0;
+        const avgText = s.avgRetention !== null ? `${(s.avgRetention * 100).toFixed(1)}%` : "—";
+        const avgCls = s.avgRetention !== null ? getRetentionColorClass(s.avgRetention) : "text-slate-500";
+        return `
+          <button type="button" ${dataAttr}
+            class="ov-drill-card glass text-left rounded-2xl p-3.5 hover:border-sky-400/50 hover:bg-slate-800/75 transition cursor-pointer space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-white truncate">${escapeHtml(title)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(sub)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="mono text-sm font-extrabold text-indigo-300">${s.knownSum.toFixed(1)}<span class="text-slate-500 font-semibold">/${s.total}</span></div>
+                <div class="mono text-[10px] font-bold ${avgCls}">Avg ${avgText}</div>
+              </div>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 transition-all" style="width:${pct.toFixed(1)}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] mono">
+              <span class="text-sky-400">New ${s.newCount}</span>
+              <span class="${s.dueCount > 0 ? "text-amber-400 font-bold" : "text-slate-500"}">Due ${s.dueCount}</span>
+              <span class="text-emerald-400">Sched ${s.scheduledCount}</span>
+              <span class="text-purple-300">Mat ${s.matureCount}</span>
+            </div>
+          </button>
+        `;
+      };
+
+      document.getElementById("ov-world-cards").innerHTML = worldDeckSpecs.map(spec => {
+        const summary = computeDeckStatsSummary(getDeckCountries(spec.deck), now);
+        return buildDeckCardHtml(spec.title, spec.sub, summary, `data-ov-mode="world" data-ov-key="${escapeHtml(spec.deck)}"`);
+      }).join("");
+
+      document.getElementById("ov-states-cards").innerHTML = stateSummaries.map(({ cfg, summary }) => {
+        return buildDeckCardHtml(cfg.name, cfg.fullName, summary, `data-ov-mode="states" data-ov-key="${escapeHtml(cfg.key)}"`);
+      }).join("");
+
+      document.querySelectorAll(".ov-drill-card").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.ovMode;
+          const key = btn.dataset.ovKey;
+          if (mode === "states") {
+            statsViewMode = "states";
+            statsStateCountry = key;
+          } else {
+            statsViewMode = "world";
+            statsWorldDeck = key;
+          }
+          updateStatsScopeButtonsUI();
+          renderStatsTab();
+          if (statsShowMap) resetStatsMapZoom(true);
+        });
+      });
+    }
+
     function renderStatsTab() {
       const now = Date.now();
-      const isUsScope = statsScope === "us";
-      const baseList = isUsScope
-        ? US_STATES
-        : statsScope === "deck"
-          ? getDeckCountries(currentDeck)
-          : COUNTRIES;
+      const overviewEl = document.getElementById("stats-overview-section");
+      const detailEl = document.getElementById("stats-detail-section");
 
-      document.getElementById("kpi-known-label").textContent = isUsScope ? "Known States" : "Known Countries";
-      document.getElementById("stats-col-entity").textContent = isUsScope ? "State" : "Country";
-      document.getElementById("stats-search").placeholder = isUsScope ? "Search state..." : "Search country...";
-      document.getElementById("stats-empty").textContent = isUsScope
-        ? "No states match your current filter."
-        : "No countries match your current filter.";
+      if (statsViewMode === "overview") {
+        if (overviewEl) overviewEl.classList.remove("hidden");
+        if (detailEl) detailEl.classList.add("hidden");
+        hideStatsMapTooltip();
+        renderStatsOverview(now);
+        return;
+      }
+
+      if (overviewEl) overviewEl.classList.add("hidden");
+      if (detailEl) detailEl.classList.remove("hidden");
+
+      const isStatesView = statsViewMode === "states";
+      const nouns = getActiveEntityNouns(isStatesView ? "states" : "world", statsStateCountry);
+      const baseList = isStatesView
+        ? getStateCountryCfg(statsStateCountry).entities
+        : getDeckCountries(statsWorldDeck);
+
+      document.getElementById("kpi-known-label").textContent = nouns.knownLabel;
+      document.getElementById("stats-col-entity").textContent = nouns.colLabel;
+      document.getElementById("stats-search").placeholder = `Search ${nouns.singular}...`;
+      document.getElementById("stats-empty").textContent = `No ${nouns.plural} match your current filter.`;
 
       const forcedDueSet = getBelowRetentionDueSet(baseList, now);
       const knownDec = computeKnownCountriesDecimal(baseList, now);
@@ -5645,8 +6458,11 @@
           store = sanitizeStoreObject(parsed);
           saveStore({ immediateCloudSync: true });
           currentDeck = store.settings.selectedDeck;
-          activeMapMode = store.settings.activeMapMode;
+          currentStateCountry = store.settings.selectedStateCountry || "us";
+          activeMapMode = store.settings.activeMapMode === "states" ? "states" : "world";
           document.getElementById("deck-select").value = currentDeck;
+          const scSelImp = document.getElementById("states-country-select");
+          if (scSelImp) scSelImp.value = currentStateCountry;
           undoStack = [];
           resetAllStudyAhead();
           safeReviewMode = store.settings.safeReviewMode || "normal";
@@ -5677,6 +6493,7 @@
       const keepCustomLearn = store.settings.customLearningSteps;
       const keepCustomRelearn = store.settings.customRelearningSteps;
       const keepDeck = currentDeck;
+      const keepStateCountry = currentStateCountry;
       const keepMode = activeMapMode;
       store = createDefaultStore();
       store.settings.shortTermWarningLimit = keepShortTermLimit;
@@ -5689,6 +6506,7 @@
       store.settings.customLearningSteps = keepCustomLearn;
       store.settings.customRelearningSteps = keepCustomRelearn;
       store.settings.selectedDeck = keepDeck;
+      store.settings.selectedStateCountry = keepStateCountry;
       store.settings.activeMapMode = keepMode;
       saveStore({ immediateCloudSync: true });
 
@@ -5740,6 +6558,33 @@
         if (activeTab === "stats") renderStatsTab();
       });
 
+      // States Country Selector (USA, Canada, Germany, Sweden)
+      const statesCountrySelect = document.getElementById("states-country-select");
+      if (statesCountrySelect) {
+        statesCountrySelect.value = currentStateCountry;
+        statesCountrySelect.addEventListener("change", async () => {
+          clearAllFades();
+          hideCaughtUpView();
+          currentStateCountry = STATE_COUNTRY_CONFIG[statesCountrySelect.value] ? statesCountrySelect.value : "us";
+          store.settings.selectedStateCountry = currentStateCountry;
+          markSettingsChanged();
+          saveStore({ skipCloudSync: true });
+
+          failedTargetId = null;
+          pendingFailedIntervalLabel = null;
+          lastWrongClickedId = null;
+          lastAnsweredId = null;
+          lastCorrectClickedId = null;
+          lastCorrectClickedAt = 0;
+          recentHintedIds.clear();
+          hideStatusPill();
+          hideReviewPopup();
+          updateStudyHUD();
+
+          await loadMapMode("states", { stateCountry: currentStateCountry });
+        });
+      }
+
       // Playful click bounce on brand logo
       const brandLogoBtn = document.getElementById("brand-logo");
       if (brandLogoBtn) {
@@ -5751,9 +6596,9 @@
         });
       }
 
-      // Tabs: World | US States | Stats
+      // Tabs: World | States | Stats
       document.getElementById("tab-world").addEventListener("click", () => switchTab("world"));
-      document.getElementById("tab-us").addEventListener("click", () => switchTab("us"));
+      document.getElementById("tab-states").addEventListener("click", () => switchTab("states"));
       document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
 
       // Redo & Reveal
@@ -5783,12 +6628,7 @@
         recalculateCurrentCard();
       });
 
-      const shortTermWarnBtn = document.getElementById("hud-shortterm-warning");
-      shortTermWarnBtn.addEventListener("mouseenter", showShortTermTooltip);
-      shortTermWarnBtn.addEventListener("mouseleave", hideShortTermTooltip);
-      shortTermWarnBtn.addEventListener("focus", showShortTermTooltip);
-      shortTermWarnBtn.addEventListener("blur", hideShortTermTooltip);
-      shortTermWarnBtn.addEventListener("click", () => {
+      const cycleSafeReviewMode = () => {
         const cycle = { normal: "wait", wait: "freeplay", freeplay: "normal" };
         safeReviewMode = cycle[safeReviewMode] || "normal";
         store.settings.safeReviewMode = safeReviewMode;
@@ -5807,7 +6647,14 @@
         if (shortTermTooltipHovered) {
           updateShortTermTooltipContent(loadInfo);
         }
-      });
+      };
+
+      const shortTermWarnBtn = document.getElementById("hud-shortterm-warning");
+      shortTermWarnBtn.addEventListener("mouseenter", showShortTermTooltip);
+      shortTermWarnBtn.addEventListener("mouseleave", hideShortTermTooltip);
+      shortTermWarnBtn.addEventListener("focus", showShortTermTooltip);
+      shortTermWarnBtn.addEventListener("blur", hideShortTermTooltip);
+      shortTermWarnBtn.addEventListener("click", cycleSafeReviewMode);
 
       // Zoom Controls
       document.getElementById("btn-zoom-in").addEventListener("click", () => {
@@ -5823,21 +6670,39 @@
       // Retry Map Load
       document.getElementById("btn-retry-load").addEventListener("click", () => loadMapMode(activeMapMode));
 
-      // Stats Scope Toggle
-      document.getElementById("stats-scope-deck").addEventListener("click", () => {
-        statsScope = "deck";
+      // In-Stats Navigation: Overview | World (+ Deck dropdown) | States (+ Country dropdown)
+      document.getElementById("stats-scope-overview").addEventListener("click", () => {
+        statsViewMode = "overview";
+        updateStatsScopeButtonsUI();
+        renderStatsTab();
+      });
+      document.getElementById("stats-scope-world").addEventListener("click", () => {
+        statsViewMode = "world";
         updateStatsScopeButtonsUI();
         renderStatsTab();
         if (statsShowMap) resetStatsMapZoom(true);
       });
-      document.getElementById("stats-scope-all").addEventListener("click", () => {
-        statsScope = "all";
+      document.getElementById("stats-scope-states").addEventListener("click", () => {
+        statsViewMode = "states";
+        updateStatsScopeButtonsUI();
+        renderStatsTab();
+      });
+
+      const statsWorldDeckSelect = document.getElementById("stats-world-deck-select");
+      statsWorldDeckSelect.value = statsWorldDeck;
+      statsWorldDeckSelect.addEventListener("change", () => {
+        statsWorldDeck = statsWorldDeckSelect.value;
+        statsViewMode = "world";
         updateStatsScopeButtonsUI();
         renderStatsTab();
         if (statsShowMap) resetStatsMapZoom(true);
       });
-      document.getElementById("stats-scope-us").addEventListener("click", () => {
-        statsScope = "us";
+
+      const statsStatesCountrySelect = document.getElementById("stats-states-country-select");
+      statsStatesCountrySelect.value = statsStateCountry;
+      statsStatesCountrySelect.addEventListener("change", () => {
+        statsStateCountry = STATE_COUNTRY_CONFIG[statsStatesCountrySelect.value] ? statsStatesCountrySelect.value : "us";
+        statsViewMode = "states";
         updateStatsScopeButtonsUI();
         renderStatsTab();
       });
@@ -6174,7 +7039,7 @@
         store.settings.colorblindMode = e.target.checked;
         applyColorblindMode();
         saveStore();
-        if (activeTab === "stats" && statsShowMap) {
+        if (activeTab === "stats" && statsViewMode !== "overview" && statsShowMap) {
           updateStatsMapLegend();
           updateStatsMapColors();
         }
@@ -6185,7 +7050,7 @@
         store.settings.highContrastMode = e.target.checked;
         applyHighContrastMode();
         saveStore();
-        if (activeTab === "stats" && statsShowMap) {
+        if (activeTab === "stats" && statsViewMode !== "overview" && statsShowMap) {
           updateStatsMapLegend();
           updateStatsMapColors();
         }
