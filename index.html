@@ -562,6 +562,9 @@
         <button id="btn-study-ahead" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
           Keep Playing (Study Ahead)
         </button>
+        <button id="btn-resume-normal" class="hidden w-full py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 font-semibold text-xs transition cursor-pointer">
+          Resume Normal Mode (Allow New Cards)
+        </button>
       </div>
     </div>
 
@@ -1008,7 +1011,7 @@
             <span>Short-Term Memory Indicator</span>
           </div>
           <p class="text-xs text-slate-300">
-            When 5 or more missed items are active in short-term memory, an amber warning triangle appears in the top menu as a gentle nudge — without interrupting your study session.
+            When 5 or more missed items are active in short-term memory, an amber warning triangle appears in the top menu. Click it anytime to cycle between <strong class="text-amber-300">Normal</strong>, <strong class="text-sky-300">Safe Wait</strong> (pause new cards until due), and <strong class="text-emerald-300">Safe Free Play</strong> (practice lowest-retention studied cards while waiting for due).
           </p>
         </div>
 
@@ -2072,11 +2075,13 @@
       }
 
       // RIGHT (rating === 3)
+      const isHintDampened = Boolean(options.hintDampened);
       if (prevState === "new") {
         card.difficulty = fsrsInitDifficulty(3);
         // First-try correct goes directly to 1+ days via authentic Anki FSRS-5 initial stability
-        // (FSRS_W[2] = 3.173d -> ~3d, fuzzed 2-4d at 90% DR; >= 1d at every retention setting)
-        card.stability = fsrsInitStability(3);
+        // (FSRS_W[2] = 3.173d -> ~3d, fuzzed 2-4d at 90% DR; >= 1d at every retention setting).
+        // If this country was just revealed via a wrong guess on another card, cap initial stability at 1d.
+        card.stability = isHintDampened ? 1.0 : fsrsInitStability(3);
         card.state = "review";
         card.hadIntradayMiss = false;
         card.consecutiveMisses = 0;
@@ -2111,6 +2116,14 @@
         card.intradayReps = (card.intradayReps || 0) + 1;
         card.lastRating = 3;
         card.lastReview = now;
+
+        // If recalled right after the app revealed this country's name on a wrong click,
+        // avoid advancing rungs or graduating early.
+        if (isHintDampened) {
+          card.intradayReps = Math.max(1, card.intradayReps - 1);
+          const gentleMin = clamp(plannedMin * 1.15, 1, 20);
+          return scheduleIntraday(gentleMin, !isCustomSteps);
+        }
 
         // Graduate an intraday card to FSRS interday review, factoring in actual elapsed time
         // when the card was recalled many hours or days late (authentic FSRS late-recall spacing bonus).
@@ -2233,10 +2246,13 @@
       }
 
       // INTERDAY REVIEW -> 100% authentic Anki FSRS-4.5/5 with day-boundary rollover + fuzzing
+      const prevReviewS = Math.max(0.1, card.stability);
       const elapsedDays = card.lastReview ? Math.max(0, (now - card.lastReview) / DAY_MS) : Math.max(1, card.stability);
-      const r = fsrsRetrievability(elapsedDays, Math.max(0.1, card.stability));
+      const r = fsrsRetrievability(elapsedDays, prevReviewS);
       card.difficulty = fsrsNextDifficulty(card.difficulty || fsrsInitDifficulty(3), 3);
-      card.stability = fsrsStabilityAfterRecall(card.difficulty, Math.max(0.1, card.stability), r, 3);
+      const fullNextS = fsrsStabilityAfterRecall(card.difficulty, prevReviewS, r, 3);
+      // If recalled right after this country's name was revealed on a wrong guess, dampen stability gain to 20%
+      card.stability = isHintDampened ? prevReviewS + (fullNextS - prevReviewS) * 0.20 : fullNextS;
       card.hadIntradayMiss = false;
       card.consecutiveMisses = 0;
       card.lastRating = 3;
@@ -2495,7 +2511,11 @@
     let lastCorrectClickedId = null;
     let lastCorrectClickedAt = 0;
     const DOUBLE_CLICK_GRACE_MS = 2000;
+    const HINT_COOLDOWN_TURNS = 3;
+    const HINT_COOLDOWN_MS = 90 * 1000;
     let studyAheadMode = false;
+    let safeReviewMode = "normal"; // "normal" | "wait" | "freeplay"
+    let recentHintedIds = new Map(); // id -> { at: number, turnsLeft: number }
     let undoStack = [];
 
     // Independent per-country fade lifecycles: id -> { cls, phase: 'hold' | 'fading', holdTimer, fadeTimer }
@@ -3035,10 +3055,39 @@
       return Number.isFinite(soonest) ? soonest : null;
     }
 
+    function markRecentlyHinted(id, now = Date.now()) {
+      if (!id) return;
+      recentHintedIds.set(id, { at: now, turnsLeft: HINT_COOLDOWN_TURNS });
+    }
+
+    function isRecentlyHinted(id, now = Date.now()) {
+      if (!id) return false;
+      const entry = recentHintedIds.get(id);
+      if (!entry) return false;
+      if (entry.turnsLeft <= 0 || (now - entry.at) >= HINT_COOLDOWN_MS) {
+        recentHintedIds.delete(id);
+        return false;
+      }
+      return true;
+    }
+
+    function advanceHintCooldowns(now = Date.now()) {
+      for (const [id, entry] of recentHintedIds.entries()) {
+        const nextTurns = entry.turnsLeft - 1;
+        if (nextTurns <= 0 || (now - entry.at) >= HINT_COOLDOWN_MS) {
+          recentHintedIds.delete(id);
+        } else {
+          entry.turnsLeft = nextTurns;
+        }
+      }
+    }
+
     function pickNextCard(now = Date.now()) {
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       if (deckList.length === 0) return null;
 
+      const allowNewCards = safeReviewMode === "normal";
+      const allowFreePlay = studyAheadMode || safeReviewMode === "freeplay";
       const forcedDueSet = getBelowRetentionDueSet(deckList, now);
       const dueIntraday = [];
       const dueReview = [];
@@ -3063,13 +3112,13 @@
         }
       }
 
+      const pickClean = (list) => list.find(c => c.id !== lastAnsweredId && !isRecentlyHinted(c.id, now));
+      const pickNonRepeat = (list) => list.find(c => c.id !== lastAnsweredId) || list[0];
+
       if (dueIntraday.length > 0) {
         dueIntraday.sort((a, b) => a.due - b.due);
-        const nonRepeat = dueIntraday.find(c => c.id !== lastAnsweredId);
-        if (nonRepeat) return nonRepeat.id;
-        if (dueReview.length === 0 && newIds.length === 0) {
-          return dueIntraday[0].id;
-        }
+        const clean = pickClean(dueIntraday);
+        if (clean) return clean.id;
       }
 
       if (dueReview.length > 0) {
@@ -3079,38 +3128,53 @@
           if (Math.abs(rA - rB) > 0.005) return rA - rB;
           return a.due - b.due;
         });
-        const nonRepeat = dueReview.find(c => c.id !== lastAnsweredId);
-        return (nonRepeat || dueReview[0]).id;
+        const clean = pickClean(dueReview);
+        if (clean) return clean.id;
       }
 
-      // Never block new cards — high short-term load shows a non-blocking menu warning triangle instead
-      if (newIds.length > 0) {
-        const candidates = newIds.length > 1 ? newIds.filter(id => id !== lastAnsweredId) : newIds;
-        return candidates[Math.floor(Math.random() * candidates.length)];
+      // Introduce new cards only in Normal mode (paused in Safe Review: Wait / Free Play)
+      if (allowNewCards && newIds.length > 0) {
+        const cleanNew = newIds.filter(id => id !== lastAnsweredId && !isRecentlyHinted(id, now));
+        const nonRepeatNew = cleanNew.length > 0 ? cleanNew : newIds.filter(id => id !== lastAnsweredId);
+        const pool = nonRepeatNew.length > 0 ? nonRepeatNew : newIds;
+        return pool[Math.floor(Math.random() * pool.length)];
       }
 
-      if (dueIntraday.length > 0) {
-        return dueIntraday[0].id;
-      }
-
-      if (studyAheadMode) {
-        // Option B: Always respect freshly-missed cards' short-term retry timers (lastRating === 1)
-        // and pick the lowest-retention card among all other scheduled upcoming cards.
+      // Build upcoming pool for Study Ahead / Safe Free Play (Option B: respect freshly-missed ~20s timers)
+      let upcomingPool = [];
+      if (allowFreePlay) {
         const eligibleUpcoming = [
           ...futureIntraday.filter(c => c.lastRating !== 1),
           ...futureReview
         ];
-        const upcomingPool = eligibleUpcoming.length > 0 ? eligibleUpcoming : futureIntraday;
-        if (upcomingPool.length > 0) {
-          upcomingPool.sort((a, b) => {
-            const rA = getCardRetrievability(a, now) ?? 1;
-            const rB = getCardRetrievability(b, now) ?? 1;
-            if (Math.abs(rA - rB) > 0.0005) return rA - rB;
-            return a.due - b.due;
-          });
-          const nonRepeat = upcomingPool.find(c => c.id !== lastAnsweredId);
-          return (nonRepeat || upcomingPool[0]).id;
+        upcomingPool = eligibleUpcoming.length > 0 ? eligibleUpcoming : futureIntraday;
+        upcomingPool.sort((a, b) => {
+          const rA = getCardRetrievability(a, now) ?? 1;
+          const rB = getCardRetrievability(b, now) ?? 1;
+          if (Math.abs(rA - rB) > 0.0005) return rA - rB;
+          return a.due - b.due;
+        });
+
+        // If the only due cards right now were just hinted on a wrong click, prefer a clean Free Play card first
+        if (dueIntraday.length === 0) {
+          const cleanUpcoming = pickClean(upcomingPool);
+          if (cleanUpcoming && dueReview.length > 0) {
+            return cleanUpcoming.id;
+          }
         }
+      }
+
+      // Fallbacks when remaining due cards were recently hinted or matched lastAnsweredId
+      if (dueIntraday.length > 0) {
+        return pickNonRepeat(dueIntraday).id;
+      }
+      if (dueReview.length > 0) {
+        return pickNonRepeat(dueReview).id;
+      }
+
+      if (allowFreePlay && upcomingPool.length > 0) {
+        const cleanUpcoming = pickClean(upcomingPool);
+        return (cleanUpcoming || pickNonRepeat(upcomingPool)).id;
       }
 
       return null;
@@ -3801,6 +3865,46 @@
       updateMapVisuals();
     }
 
+    /**
+     * Recalculate which card should be active right now (e.g., when returning from Stats tab
+     * or toggling Safe Review mode). Preserves an already-shown unseen New card if nothing
+     * higher-priority became due so visiting Stats doesn't randomly re-roll new countries.
+     */
+    function recalculateCurrentCard() {
+      if (failedTargetId) {
+        updateStudyHUD();
+        updateMapVisuals();
+        return;
+      }
+      const now = Date.now();
+      const nextId = pickNextCard(now);
+      if (!nextId) {
+        currentCardId = null;
+        showCaughtUpView();
+        updateStudyHUD();
+        updateMapVisuals();
+        return;
+      }
+
+      const curCard = currentCardId ? store.cards[currentCardId] : null;
+      const nextCard = store.cards[nextId];
+      const curIsNew = Boolean(currentCardId) && (!curCard || curCard.state === "new");
+      const nextIsNew = !nextCard || nextCard.state === "new";
+      if (curIsNew && nextIsNew) {
+        hideCaughtUpView();
+        updatePromptCard();
+        updateStudyHUD();
+        updateMapVisuals();
+        return;
+      }
+
+      currentCardId = nextId;
+      hideCaughtUpView();
+      updatePromptCard();
+      updateStudyHUD();
+      updateMapVisuals();
+    }
+
     function wasRecentDrag() {
       return zoomMoved || (Date.now() - lastDragEndTime < 260);
     }
@@ -3968,6 +4072,7 @@
         cardBefore,
         penalizedCardId: penalizedCardBefore ? penalizedCardId : null,
         penalizedCardBefore,
+        recentHintedBefore: Array.from(recentHintedIds.entries()).map(([k, v]) => [k, { ...v }]),
         mapMode: activeMapMode,
         deck: currentDeck,
         revlogLengthBefore: store.revlog.length,
@@ -3988,6 +4093,7 @@
       // If currently locked on a failed item, user MUST click the target item to advance
       if (failedTargetId) {
         if (clickedId === failedTargetId) {
+          const confirmedNow = Date.now();
           const confirmedId = failedTargetId;
           const retryLabel = pendingFailedIntervalLabel;
           failedTargetId = null;
@@ -3995,7 +4101,8 @@
           lastWrongClickedId = null;
           lastAnsweredId = confirmedId;
           lastCorrectClickedId = confirmedId;
-          lastCorrectClickedAt = Date.now();
+          lastCorrectClickedAt = confirmedNow;
+          advanceHintCooldowns(confirmedNow);
 
           hideStatusPill();
           startFadeForId(confirmedId, "state-prev-amber");
@@ -4005,6 +4112,9 @@
           startNextCard();
         } else {
           lastWrongClickedId = clickedId;
+          if (isInActiveDeck(clickedEntity)) {
+            markRecentlyHinted(clickedId, Date.now());
+          }
           const outOfDeckNote = !isInActiveDeck(clickedEntity) ? " (outside deck)" : "";
           showStatusPill(`That's ${clickedEntity.name}${outOfDeckNote} — click ${targetEntity.name} to continue`, "amber");
           updateMapVisuals();
@@ -4035,7 +4145,8 @@
         pushUndoSnapshot(currentCardId);
         const card = getCard(currentCardId);
         const prevState = card.state;
-        const result = gradeCard(card, 3, now);
+        const wasRecentlyHinted = isRecentlyHinted(currentCardId, now);
+        const result = gradeCard(card, 3, now, { hintDampened: wasRecentlyHinted });
         store.cards[currentCardId] = result.card;
         store.stats.totalReviews += 1;
         store.stats.totalCorrect += 1;
@@ -4047,6 +4158,8 @@
         lastCorrectClickedId = answeredId;
         lastCorrectClickedAt = now;
         lastWrongClickedId = null;
+        recentHintedIds.delete(answeredId);
+        advanceHintCooldowns(now);
         hideStatusPill();
 
         startFadeForId(answeredId, "state-correct");
@@ -4077,6 +4190,9 @@
       store.cards[currentCardId] = result.card;
       if (shouldPenalizeWrong) {
         applyConfusedCountryPenalty(wrongClickedId, now, 0.01);
+      }
+      if (!wasReveal && wrongClickedId && wrongClickedId !== currentCardId) {
+        markRecentlyHinted(wrongClickedId, now);
       }
       store.stats.totalReviews += 1;
       recordRevlogEntry(currentCardId, 1, prevState, result.card, now);
@@ -4115,6 +4231,9 @@
       }
       if (snap.penalizedCardId && snap.penalizedCardBefore) {
         store.cards[snap.penalizedCardId] = { ...snap.penalizedCardBefore };
+      }
+      if (Array.isArray(snap.recentHintedBefore)) {
+        recentHintedIds = new Map(snap.recentHintedBefore.map(([k, v]) => [k, { ...v }]));
       }
       if (typeof snap.revlogLengthBefore === "number" && store.revlog.length > snap.revlogLengthBefore) {
         store.revlog.length = snap.revlogLengthBefore;
@@ -4296,21 +4415,32 @@
         lowestWrap.classList.remove("flex");
       }
 
-      // Show non-blocking warning triangle in the menu when 5+ missed cards are in short-term memory
+      // Warning triangle in the menu: shown when 5+ missed cards are in short-term memory OR while a Safe Review mode is active.
+      // Clicking cycles: Normal (amber) -> Safe Wait (sky blue) -> Safe Free Play (emerald green) -> Normal.
       const loadInfo = getIntradayLoadInfo(deckList);
       const warnBtn = document.getElementById("hud-shortterm-warning");
       if (warnBtn) {
-        if (loadInfo.atCap) {
+        const showBtn = loadInfo.atCap || safeReviewMode !== "normal";
+        if (showBtn) {
           const nounPlural = activeMapMode === "us" ? "states" : "countries";
-          const msg = `${loadInfo.missedIntraday} missed ${nounPlural} in short-term memory — consider letting them settle before adding more`;
+          const baseBtnCls = "inline-flex items-center justify-center p-1.5 rounded-xl border transition cursor-pointer";
+          let modeCls, msg;
+          if (safeReviewMode === "wait") {
+            modeCls = "bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/70 text-sky-300";
+            msg = `Safe Review (Wait): New ${nounPlural} paused — waiting for due (${loadInfo.missedIntraday} missed in short-term). Click for Free Play.`;
+          } else if (safeReviewMode === "freeplay") {
+            modeCls = "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/70 text-emerald-300";
+            msg = `Safe Review (Free Play): New ${nounPlural} paused — practicing studied ${nounPlural} while waiting for due. Click for Normal mode.`;
+          } else {
+            modeCls = "bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-amber-300";
+            msg = `${loadInfo.missedIntraday} missed ${nounPlural} in short-term memory — click to toggle Safe Review (Wait / Free Play).`;
+          }
+          warnBtn.className = `${baseBtnCls} ${modeCls}`;
           warnBtn.title = msg;
           warnBtn.setAttribute("aria-label", msg);
           warnBtn.dataset.warningMsg = msg;
-          warnBtn.classList.remove("hidden");
-          warnBtn.classList.add("inline-flex");
         } else {
-          warnBtn.classList.add("hidden");
-          warnBtn.classList.remove("inline-flex");
+          warnBtn.className = "hidden items-center justify-center p-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 transition cursor-pointer";
         }
       }
     }
@@ -4336,8 +4466,9 @@
       const now = Date.now();
       const deckList = getActiveStudyEntities(activeMapMode, currentDeck);
       const counts = getDeckQueueCounts(now, activeMapMode, currentDeck);
+      const allowNewCards = safeReviewMode === "normal";
 
-      if (counts.dueCount > 0 || counts.newCount > 0) {
+      if (counts.dueCount > 0 || (allowNewCards && counts.newCount > 0)) {
         hideCaughtUpView();
         startNextCard();
         return;
@@ -4347,9 +4478,12 @@
       const msgEl = document.getElementById("caught-up-msg");
       const summaryBox = document.getElementById("caught-up-summary");
       const studyAheadBtn = document.getElementById("btn-study-ahead");
+      const resumeNormalBtn = document.getElementById("btn-resume-normal");
       const noun = activeMapMode === "us" ? "state" : "country";
+      const nounPlural = activeMapMode === "us" ? "states" : "countries";
+      const isSafeWait = safeReviewMode === "wait" && counts.newCount > 0;
 
-      // Show Known Countries + Lowest Retention summary when all items in deck have been added
+      // Show Known Countries + Lowest Retention summary
       if (deckList.length > 0) {
         const knownDec = computeKnownCountriesDecimal(deckList, now);
         const lowest = getLowestRetentionInfo(deckList, now);
@@ -4384,18 +4518,30 @@
         }
       }
 
-      titleEl.textContent = "All Caught Up!";
-      studyAheadBtn.textContent = "Keep Playing (Study Ahead)";
-
-      if (soonest) {
-        const diffMs = Math.max(0, soonest - now);
-        if (diffMs < 60 * 60 * 1000) {
-          msgEl.textContent = `Next card due in ${soonestText}. It will appear automatically, or you can study ahead now.`;
+      if (isSafeWait) {
+        titleEl.textContent = "Safe Review — Waiting";
+        studyAheadBtn.textContent = "Switch to Free Play (Practice Studied)";
+        if (resumeNormalBtn) resumeNormalBtn.classList.remove("hidden");
+        if (soonest) {
+          msgEl.textContent = `New ${nounPlural} are paused. Next card due in ${soonestText} — it will appear automatically, or switch to Free Play while waiting.`;
         } else {
-          msgEl.textContent = `Next review is ${soonestText}. You can keep reviewing upcoming cards right now.`;
+          msgEl.textContent = `New ${nounPlural} are paused. Switch to Free Play or resume Normal mode to continue.`;
         }
       } else {
-        msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+        titleEl.textContent = "All Caught Up!";
+        studyAheadBtn.textContent = "Keep Playing (Study Ahead)";
+        if (resumeNormalBtn) resumeNormalBtn.classList.add("hidden");
+
+        if (soonest) {
+          const diffMs = Math.max(0, soonest - now);
+          if (diffMs < 60 * 60 * 1000) {
+            msgEl.textContent = `Next card due in ${soonestText}. It will appear automatically, or you can study ahead now.`;
+          } else {
+            msgEl.textContent = `Next review is ${soonestText}. You can keep reviewing upcoming cards right now.`;
+          }
+        } else {
+          msgEl.textContent = `Every ${noun} in this deck is scheduled for future review.`;
+        }
       }
     }
 
@@ -4430,6 +4576,7 @@
     }
 
     async function switchTab(tab) {
+      const prevTab = activeTab;
       const studyView = document.getElementById("study-view");
       const statsView = document.getElementById("stats-view");
 
@@ -4463,9 +4610,14 @@
         lastCorrectClickedId = null;
         lastCorrectClickedAt = 0;
         studyAheadMode = false;
+        safeReviewMode = "normal";
+        recentHintedIds.clear();
         hideStatusPill();
         hideReviewPopup();
         await loadMapMode(tab);
+      } else if (prevTab === "stats") {
+        // Returning from Stats back to World / US States -> recalculate which card should be active now
+        recalculateCurrentCard();
       } else {
         updateStudyHUD();
         updateMapVisuals();
@@ -5283,6 +5435,8 @@
           document.getElementById("deck-select").value = currentDeck;
           undoStack = [];
           studyAheadMode = false;
+          safeReviewMode = "normal";
+          recentHintedIds.clear();
             syncSettingsUI();
           updateTabButtonsUI();
           loadMapMode(activeMapMode).then(() => {
@@ -5328,6 +5482,8 @@
       lastCorrectClickedId = null;
       lastCorrectClickedAt = 0;
       studyAheadMode = false;
+      safeReviewMode = "normal";
+      recentHintedIds.clear();
 
       document.getElementById("reset-confirm-box").classList.add("hidden");
       document.getElementById("settings-modal").classList.add("hidden");
@@ -5356,6 +5512,8 @@
         lastCorrectClickedId = null;
         lastCorrectClickedAt = 0;
         studyAheadMode = false;
+        safeReviewMode = "normal";
+        recentHintedIds.clear();
         hideStatusPill();
         hideReviewPopup();
 
@@ -5386,15 +5544,39 @@
         enterFailedState(null, null, true);
       });
 
-      // Study Ahead button & Short-Term Memory Warning Triangle
+      // Study Ahead / Free Play & 3-Mode Clickable Warning Triangle
       document.getElementById("btn-study-ahead").addEventListener("click", () => {
-        studyAheadMode = true;
+        if (safeReviewMode === "wait") {
+          safeReviewMode = "freeplay";
+          showToast("Safe Review: Free Play — practicing studied cards while waiting");
+        } else {
+          studyAheadMode = true;
+        }
         startNextCard();
       });
+
+      document.getElementById("btn-resume-normal").addEventListener("click", () => {
+        safeReviewMode = "normal";
+        showToast("Normal Mode — new cards enabled");
+        recalculateCurrentCard();
+      });
+
       document.getElementById("hud-shortterm-warning").addEventListener("click", () => {
-        const warnBtn = document.getElementById("hud-shortterm-warning");
-        if (warnBtn && warnBtn.dataset.warningMsg) {
-          showToast(warnBtn.dataset.warningMsg);
+        const cycle = { normal: "wait", wait: "freeplay", freeplay: "normal" };
+        safeReviewMode = cycle[safeReviewMode] || "normal";
+        if (safeReviewMode !== "normal") {
+          studyAheadMode = false;
+        }
+        const labels = {
+          normal: "Normal Mode — new cards enabled",
+          wait: "Safe Review (Wait) — new cards paused until due",
+          freeplay: "Safe Review (Free Play) — practicing studied cards while waiting"
+        };
+        showToast(labels[safeReviewMode]);
+        if (activeTab === "stats") {
+          updateStudyHUD();
+        } else {
+          recalculateCurrentCard();
         }
       });
 
